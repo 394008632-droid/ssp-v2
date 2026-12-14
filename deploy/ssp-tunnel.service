@@ -1,0 +1,12 @@
+[Unit]
+Description=SSP SOCKS tunnel to HK server
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+Environment=HOME=/home/hatch
+ExecStart=/usr/bin/ssh -N -D 1080 -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/home/hatch/.ssh/known_hosts_ssp -i /home/hatch/.ssh/ssp_proxy -p 443 -o ProxyCommand="nc -X connect -x hatch-egress-proxy:3128 %%h %%p" Administrator@43.161.248.2
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target
