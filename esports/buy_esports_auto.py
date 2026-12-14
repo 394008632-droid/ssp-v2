@@ -48,7 +48,7 @@ def main():
 
     settings = load_settings(ROOT / "config" / "default.yaml")
     live_cfg = settings.live.model_copy(update={
-        "shares_per_order": 5.0, "maker_mode": False, "tiered_sizing": False})
+        "shares_per_order": 5.0, "maker_mode": True, "tiered_sizing": False})
     client = PolymarketClient(load_settings(ROOT / "config" / "nba.yaml"), mode="live")
     trader = LiveTrader(live_cfg, ESPORTS / "signals_live")
 
@@ -73,7 +73,7 @@ def main():
             print(f"skip {slug}: market closed/missing"); continue
         tokens = json.loads(gm["clobTokenIds"])
         token = tokens[0] if buy_a else tokens[1]
-        limit = round(min(price + 0.02, fair - 0.02), 3)
+        limit = round(min(price - 0.01, fair - 0.02), 3)  # maker: rest 1c below market, 0 fee
         if limit <= 0.02:
             print(f"skip {slug}: limit {limit} too low"); continue
         try:
