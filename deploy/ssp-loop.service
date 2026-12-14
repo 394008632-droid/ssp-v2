@@ -1,0 +1,24 @@
+[Unit]
+Description=soccer-signal-pipeline continuous loop
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ssp
+WorkingDirectory=/opt/soccer-signal-pipeline
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+# The API key lives in /opt/soccer-signal-pipeline/.env; python-dotenv loads it.
+ExecStart=/opt/soccer-signal-pipeline/.venv/bin/python -m soccer_signal_pipeline loop \
+    --simulate --window 24 --every 1800 --cycles 0 --out signals
+
+# systemd replaces the PowerShell watchdog on Linux: restart on crash, log to journal.
+Restart=always
+RestartSec=20
+# Do not set WatchdogSec here: it needs the process to call sd_notify, which this
+# Python loop does not do - systemd would kill it every interval. The loop already
+# bounds each network phase itself, so a hang is impossible.
+
+[Install]
+WantedBy=multi-user.target

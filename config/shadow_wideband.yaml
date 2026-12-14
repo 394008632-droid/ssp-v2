@@ -1,0 +1,153 @@
+﻿# soccer-signal-pipeline default configuration.
+# Every numeric threshold used by the pipeline lives here - no magic numbers in code.
+
+providers:
+  gemini:   {api_key_env: GEMINI_API_KEY,   model: gemini-2.5-pro,      base_url: null}
+  grok:     {api_key_env: XAI_API_KEY,      model: grok-3,              base_url: https://api.x.ai/v1}
+  claude:   {api_key_env: ANTHROPIC_API_KEY, model: claude-sonnet-4-5,  base_url: null}
+  deepseek: {api_key_env: DEEPSEEK_API_KEY, model: deepseek-chat,       base_url: https://api.deepseek.com}
+  chatgpt:  {api_key_env: OPENAI_API_KEY,   model: gpt-4.1,             base_url: null}
+
+  # One balance, many models. Used by --simulate to run all four agents, so you
+  # can exercise the full pipeline without five separate provider accounts.
+  # Model ids may be swapped for any id listed at https://openrouter.ai/models.
+  openrouter:
+    api_key_env: OPENROUTER_API_KEY
+    model: deepseek/deepseek-chat
+    base_url: https://openrouter.ai/api/v1
+    # Tried once when the model above is unavailable. Append ":free" for the
+    # zero-cost tier, at the price of tighter rate limits and looser JSON.
+    fallback_model: meta-llama/llama-3.3-70b-instruct
+    extra_headers:
+      HTTP-Referer: http://localhost/soccer-signal-pipeline
+      X-Title: soccer-signal-pipeline
+
+fallbacks:
+  stats: chatgpt
+  injury: gemini
+  tactics: chatgpt
+  verify: gemini
+
+# --simulate: real model calls (order book is mocked), one model per agent role.
+#
+# The "three-model core" - DeepSeek leads, Qwen cross-checks, Llama covers team
+# news. Verified reachable from this region; Google / Anthropic / OpenAI routes
+# return 403 "not available in your region" here, and qwen-2.5-72b plus
+# mistral-large currently refuse connections, so they are not used.
+#
+#   tactics = DeepSeek V4.1 Pro    primary prediction + reasoning
+#   stats   = DeepSeek V4.1 Flash  fast data collection
+#   verify  = Qwen3 235B           independent second opinion (different family
+#                                  from the primary, so disagreement is meaningful)
+#   injury  = Llama 4 Maverick     team news / line-ups, cheap fast scan
+simulate:
+  provider: openrouter
+  models:
+    stats: deepseek/deepseek-v4.1-flash-1017
+    injury: meta-llama/llama-4-maverick
+    tactics: deepseek/deepseek-v4.1-flash-1017
+    verify: qwen/qwen3-235b-a22b-2507
+  # Reasoning is enabled per role, not globally: DeepSeek handles it well, while
+  # qwen3-*-thinking spends the whole token budget on hidden reasoning and returns
+  # an empty answer. "effort" is low/medium/high where the model supports it.
+  reasoning:
+    # stats is pure data collection: reasoning adds latency and can starve the
+    # visible answer of tokens, so it stays off here.
+    stats: {enabled: false}
+    injury: {enabled: false}
+    tactics: {enabled: true, effort: medium}
+    verify: {enabled: true, effort: low}
+  # Completion-token caps per role (2026-11-30: uncapped calls default to
+  # 32768 on OpenRouter and 402 once credits run low; fixture answers are
+  # 50-165 tokens, so these caps leave ample headroom). Tactics gets the
+  # most room because reasoning tokens share the same budget.
+  max_tokens:
+  # 2026-12-03: stats raised 2048 -> 8192, same fix as default.yaml
+  # (DeepSeek stats calls returned empty and fell back to Llama ~131 times;
+  # reasoning is now sent explicitly off, bigger cap is the safety net).
+    stats: 8192
+    injury: 2048
+    tactics: 8192
+    verify: 4096
+
+consensus:
+  home_draw_th: 0.05
+  draw_th: 0.04
+  away_th: 0.05
+  high_th: 0.03
+  # medium ceiling is derived as max(home_draw_th, draw_th, away_th) - not configured here.
+
+market:
+  # binary  : every side is one CLOB outcome token (soccer markets are usually one Binary market)
+  # negrisk : one negative-risk event holding home / draw / away tokens
+  mode: binary
+  outcome_home: "Yes"
+  # In binary mode, an outcome slug is derived from the base slug when not supplied explicitly.
+  # "yes" means the base slug IS the outcome; otherwise the suffix is appended to the base slug.
+  slug_suffix:
+    home: "yes"
+    draw: "-draw"
+    away: "-away"
+  outcome_id_fields: ["clob_token_ids", "clobTokenIds", "outcomeTokenIds", "token_ids"]
+  outcome_names_field: "outcomes"
+  request_timeout_sec: 10
+  round_decimals: 4
+
+decision:
+  fee: 0.02
+  slippage: 0.01
+  slippage_high_spread: 0.03
+  high_spread_threshold: 0.02
+  min_liquidity: 500
+  max_kelly: 0.03
+  # Hard rejects. A thin football book can show bid 0.01 / ask 0.56: the mid
+  # (0.28) is then a price nobody can buy at, so the side is not tradeable.
+  # These are sanity gates, not edge filters: real football books run 0.33-0.99
+  # wide, so the ceilings stay loose until market_log.jsonl has real samples.
+  # Per-side: the draw book is the widest on the platform, so it is treated more
+  # generously than the win markets.
+  max_spread:
+    home: 0.15
+    draw: 0.20
+    away: 0.15
+  # top-of-book size (bid + ask) must reach this
+  min_spread_liquidity: 50
+  # you can only buy what is offered at the ask. Set these from YOUR typical order
+  # size: a floor far above it rejects tradeable books for no reason.
+  min_ask_size:
+    home: 100
+    draw: 50
+    away: 100
+  # Entry price band. A contract quoted near 0 means the market has all but
+  # settled that outcome: a model claiming 28% produces a huge fake edge, and the
+  # position cannot be exited. Near 1 there is no upside left to cover costs.
+  # Temporary guardrail while the track record is being rebuilt. Measured on 27
+  # settled signals: away 0/9 (loss 9.0 units), the 0.20-0.35 band 1/11, while
+  # home 5/11 and the 0.35-0.50 band 4/8 were the only profitable slices.
+  allow_sides: [home, draw]
+  min_confidence_by_side: {draw: high}
+  prefer_sides: [home, draw]
+  min_entry_price: 0.30
+  # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
+  # above it was positive. A near-zero edge is noise, not opportunity.
+  min_edge: 0.02
+  max_entry_price: 0.75
+
+runtime:
+  fail_fast: true
+  timeout_sec: 60
+  retries: 3
+  signal_dir: signals
+  log_level: INFO
+  # Leagues swept during discovery. Measured on 2026-11-03 by probing 151 candidate
+  # tags: only the ones below had fixtures within 48h. Add a slug here to widen
+  # coverage; an unknown tag simply returns nothing.
+  discovery_tags: [epl, ucl, uel, bundesliga, ligue-1, ligue-2, mls, primeira-liga, efl-championship, serie-a, copa-del-rey, brazil-serie-a, afc-champions-league-elite, soccer-el1, colombia-primera-a]
+  # Only analyse matches kicking off within this many hours. Team news firms up a
+  # few hours out, so analysing a fixture a day early gives the injury agent stale
+  # evidence. Set to null to disable the cap (the earlier behaviour).
+  analyse_within_hours: 6.0
+
+
+
+
