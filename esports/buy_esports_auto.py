@@ -52,6 +52,50 @@ def main():
     client = PolymarketClient(load_settings(ROOT / "config" / "nba.yaml"), mode="live")
     trader = LiveTrader(live_cfg, ESPORTS / "signals_live")
 
+
+    # convert pass: resting maker unfilled within 30 min of start -> cancel + taker
+    from py_clob_client_v2.clob_types import OrderPayload
+    rows_ledger = []
+    if ledger.exists():
+        rows_ledger = [json.loads(l) for l in ledger.read_text().splitlines() if l.strip()]
+    for row in rows_ledger:
+        if row.get("converted_from_order_id") or not row.get("order_id"):
+            continue
+        if any(r.get("converted_from_order_id") == row["order_id"] for r in rows_ledger):
+            continue
+        kickoff = row.get("kickoff")
+        if not kickoff:
+            continue
+        st = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+        if not (st - timedelta(minutes=30) <= now < st):
+            continue
+        try:
+            order = trader._get_client().get_order(row["order_id"])
+        except Exception:
+            order = None
+        if not order or order.get("status") not in ("LIVE", "OPEN"):
+            continue
+        if float(order.get("size_matched") or 0) >= float(order.get("original_size") or 5):
+            continue
+        trader._get_client().cancel_order(OrderPayload(orderID=row["order_id"]))
+        fair = row.get("model_prob") or 0.55
+        cap = round(fair - 0.02, 3)
+        try:
+            snap = client._to_snapshot(client._fetch_book(row["token_id"]), "home")
+            ask = snap.best_ask
+        except Exception:
+            snap, ask = None, None
+        if ask is None or ask > cap:
+            print(f"convert skip {row['slug']}: ask {ask} > cap {cap}, stays cancelled")
+            continue
+        taker_cfg = live_cfg.model_copy(update={"maker_mode": False})
+        taker = LiveTrader(taker_cfg, ESPORTS / "signals_live")
+        pred = Prediction(slug=row["slug"] + "-conv", match=row["match"], side="home",
+            model_prob=fair, entry_price=cap, confidence=row.get("confidence") or "medium",
+            made_at=now.isoformat(), mode="live", edge=row.get("edge"), kickoff=kickoff)
+        intent = taker.on_signal(pred, snap, row["token_id"], is_position=True)
+        print(f"CONVERTED {row['slug']} taker 5 @ {cap} order={intent.order_id} status={intent.order_status}")
+
     for r in rows:
         if not r.get("edge_threshold_met") or r.get("recommendation") not in ("BUY_A", "BUY_B"):
             continue
