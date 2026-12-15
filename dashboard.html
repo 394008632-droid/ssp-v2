@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="300">
+<title>足球·NBA·电竞看板</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1420;color:#e8ecf4;margin:0;padding:16px}
+h1{font-size:22px;margin:4px 0} h2{font-size:19px;margin:0 0 6px} h2 small{font-size:13px;color:#9fb0c9;font-weight:400}
+h3{font-size:15px;margin:16px 0 6px;color:#c7d3e8}
+.card{background:#171f30;border:1px solid #26334d;border-radius:14px;padding:16px;margin:14px 0}
+.muted{color:#9fb0c9;font-size:13px;line-height:1.5} .err{color:#ff9a9a}
+.frow{display:flex;align-items:center;gap:10px;margin:6px 0}
+.fname{width:110px;font-size:14px} .fbar{flex:1;background:#232f47;border-radius:6px;height:16px;overflow:hidden}
+.fbar i{display:block;height:100%;background:#3fa7ff} .frow b{width:36px;text-align:right;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th,td{border-bottom:1px solid #26334d;padding:8px 6px;text-align:left;vertical-align:top}
+th{color:#9fb0c9;font-weight:600} small{color:#9fb0c9}
+.pill{border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.ok{background:#123d27;color:#5eeaa0} .warn{background:#453a12;color:#ffd75e}
+.bad{background:#45202a;color:#ff9ab0} .dim{background:#26334d;color:#b9c7dd}
+ul{margin:6px 0;padding-left:20px;line-height:1.7;font-size:14px}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.sum{flex:1;min-width:100px;background:#171f30;border:1px solid #26334d;border-radius:14px;padding:12px;text-align:center}
+.sum b{font-size:26px;display:block} .sum span{color:#9fb0c9;font-size:13px}
+</style></head><body>
+<h1>足球 · NBA · 电竞看板</h1>
+<p class="muted">生成于 12-15 23:17 CST。数字来自三条线的真实日志与赛程扫描，只读，不下单。</p>
+<div class="summary">
+ <div class="sum"><b>8 → 1</b><span>足球 窗口内→下单</span></div>
+ <div class="sum"><b>2 → 0</b><span>NBA 窗口内→下单</span></div>
+ <div class="sum"><b>12 → 0</b><span>电竞 已分析→价值单</span></div>
+</div>
+
+<section class="card">
+ <h2>足球 <small>🟢 运行中 · ssp-soccer</small></h2>
+ <p class="muted">最近一轮 15:14:30 UTC（每30分钟一轮）：窗口内 8 场，到期分析 0 场。分析窗 = 开赛前6h；下单门槛 edge≥0.02、价 0.35–0.65。</p>
+ <div class="frow"><span class="fname">24h窗口内</span><span class="fbar"><i style="width:100%"></i></span><b>8</b></div><div class="frow"><span class="fname">到分析窗</span><span class="fbar"><i style="width:100%"></i></span><b>8</b></div><div class="frow"><span class="fname">已分析</span><span class="fbar"><i style="width:12%"></i></span><b>1</b></div><div class="frow"><span class="fname">符合下单</span><span class="fbar"><i style="width:12%"></i></span><b>1</b></div>
+ <h3>不符合原因汇总</h3><ul class="reasons"><li>待下一轮分析：<b>7</b> 场</li></ul>
+ <table><tr><th>开赛(CST)</th><th>比赛</th><th>状态</th><th>原因</th></tr><tr><td>12-16 02:00<br><small>copa-del-rey</small></td><td>CE Europa vs Málaga CF</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr><tr><td>12-16 02:00<br><small>copa-del-rey</small></td><td>Zamora CF vs Real Betis Balompié</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr><tr><td>12-16 03:45<br><small>soccer-el1</small></td><td>Doncaster Rovers FC vs Oxford United FC</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr><tr><td>12-16 03:45<br><small>soccer-el1</small></td><td>Peterborough United FC vs Notts County FC</td><td><span class="pill ok">已下单</span></td><td>已符合并下单</td></tr><tr><td>12-16 03:45<br><small>soccer-el1</small></td><td>Barnsley FC vs Milton Keynes Dons FC</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr><tr><td>12-16 04:00<br><small>copa-del-rey</small></td><td>Antequera CF vs Villarreal CF</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr><tr><td>12-16 04:00<br><small>copa-del-rey</small></td><td>Real Zaragoza vs FC Barcelona</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr><tr><td>12-16 04:00<br><small>copa-del-rey</small></td><td>FC Cartagena vs Sevilla FC</td><td><span class="pill warn">待分析</span></td><td>已进分析窗，等下一轮（每30分钟一轮）</td></tr></table>
+ <h3>最近下单</h3><ul class="orders"><li>12-15 22:12 Peterborough United FC vs Notts County FC home @0.39 35.0股 edge=0.055 状态=LIVE</li><li>12-13 16:28 Arsenal FC vs AFC Bournemouth home @0.6 35.0股 edge=0.041 状态=matched</li><li>12-12 23:41 Le Havre AC vs Le Mans FC home @0.35 20.0股 edge=0.044 状态=MATCHED</li></ul>
+</section>
+
+<section class="card">
+ <h2>NBA <small>🟢 运行中 · ssp-nba</small></h2>
+ <p class="muted">最近一轮 15:10:08 UTC（每30分钟一轮）：窗口内 2 场，到期分析 0 场。分析窗 = 开赛前6h；下单门槛 edge≥0.02、价 0.35–0.65。</p>
+ <div class="frow"><span class="fname">24h窗口内</span><span class="fbar"><i style="width:100%"></i></span><b>2</b></div><div class="frow"><span class="fname">到分析窗</span><span class="fbar"><i style="width:0%"></i></span><b>0</b></div><div class="frow"><span class="fname">已分析</span><span class="fbar"><i style="width:0%"></i></span><b>0</b></div><div class="frow"><span class="fname">符合下单</span><span class="fbar"><i style="width:0%"></i></span><b>0</b></div>
+ <h3>不符合原因汇总</h3><ul class="reasons"><li>未到分析窗（&gt;6h）：<b>2</b> 场</li></ul>
+ <table><tr><th>开赛(CST)</th><th>比赛</th><th>状态</th><th>原因</th></tr><tr><td>12-16 09:00<br><small>nba</small></td><td>Spurs vs Cavaliers</td><td><span class="pill dim">未到分析窗</span></td><td>开赛前6h才分析，12-16 03:00 进入分析窗（还差 3.7h）</td></tr><tr><td>12-16 12:00<br><small>nba</small></td><td>Nuggets vs Trail Blazers</td><td><span class="pill dim">未到分析窗</span></td><td>开赛前6h才分析，12-16 06:00 进入分析窗（还差 6.7h）</td></tr></table>
+ <h3>最近下单</h3><ul class="orders"><li>12-15 06:33 Hawks vs Suns home @0.48 5.0股 edge=0.05 状态=MATCHED</li><li>12-15 06:32 76ers vs Magic home @0.54 5.0股 edge=0.064 状态=matched</li><li>12-15 04:25 Timberwolves vs Jazz home @0.66 5.0股 edge=0.0505 状态=matched</li></ul>
+</section>
+
+<section class="card">
+ <h2>电竞 <small>🟢 每3小时一轮 · 最近一轮 12-15 22:20 CST</small></h2>
+ <p class="muted">价值单门槛 edge≥0.06；市价≈0/1 视为锁死直接过滤。</p>
+ <div class="frow"><span class="fname">API事件</span><span class="fbar"><i style="width:100%"></i></span><b>23</b></div><div class="frow"><span class="fname">流动性过滤后</span><span class="fbar"><i style="width:78%"></i></span><b>18</b></div><div class="frow"><span class="fname">已分析</span><span class="fbar"><i style="width:52%"></i></span><b>12</b></div><div class="frow"><span class="fname">符合价值单</span><span class="fbar"><i style="width:0%"></i></span><b>0</b></div>
+ <h3>不符合原因汇总</h3><ul class="reasons"><li>市价锁死（≈0/1）：<b>8</b> 场</li><li>edge 未达 0.06：<b>4</b> 场</li></ul>
+ <table><tr><th>开赛(CST)</th><th>比赛</th><th>状态</th><th>原因</th></tr><tr><td>12-15 19:45</td><td>CS2 Luminosity vs Monte<br><small>市价 0.9995 edge -0.1595 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 1.000 已锁死（≈0/1），不列价值单；数据 partial</td></tr><tr><td>12-15 16:15</td><td>DOTA2 7Hope eSports vs Legends Gaming<br><small>市价 0.0005 edge 0.0495 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 0.001 已锁死（≈0/1），不列价值单；数据 nodata</td></tr><tr><td>12-15 18:15</td><td>CS2 Ground Zero vs ex-Alter Ego<br><small>市价 0.0005 edge 0.0495 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 0.001 已锁死（≈0/1），不列价值单</td></tr><tr><td>12-15 18:00</td><td>CS2 NEXVOID vs Avengers<br><small>市价 0.9995 edge -0.1234 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 1.000 已锁死（≈0/1），不列价值单</td></tr><tr><td>12-15 22:00</td><td>CS2 VELQOR vs XMETA<br><small>市价 0.055 edge -0.0017 HOLD</small></td><td><span class="pill bad">不符合</span></td><td>edge -0.002，未达 0.06 阈值</td></tr><tr><td>12-15 18:00</td><td>DOTA2 Zero Tenacity vs InterActive Philippines<br><small>市价 0.9995 edge -0.0495 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 1.000 已锁死（≈0/1），不列价值单；数据 nodata</td></tr><tr><td>12-15 19:30</td><td>CS2 Nice Try vs Drama eSports<br><small>市价 0.9995 edge -0.1558 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 1.000 已锁死（≈0/1），不列价值单</td></tr><tr><td>12-15 22:00</td><td>CS2 MOUZ NXT vs Fire Flux Esports<br><small>市价 0.175 edge 0.0043 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>edge +0.004，未达 0.06 阈值；数据 nodata</td></tr><tr><td>12-15 19:45</td><td>DOTA2 MODUS vs Level UP<br><small>市价 0.9995 edge -0.1234 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 1.000 已锁死（≈0/1），不列价值单；数据 partial</td></tr><tr><td>12-15 21:00</td><td>DOTA2 casinOK vs Zero Tenacity<br><small>市价 0.0005 edge 0.0495 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>市价 0.001 已锁死（≈0/1），不列价值单；数据 nodata</td></tr><tr><td>12-16 01:00</td><td>DOTA2 Spirit Academy vs Level UP<br><small>市价 0.745 edge -0.0132 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>edge -0.013，未达 0.06 阈值；数据 partial</td></tr><tr><td>12-15 22:10</td><td>DOTA2 MODUS vs 4Pirates<br><small>市价 0.715 edge 0.0032 AVOID</small></td><td><span class="pill bad">不符合</span></td><td>edge +0.003，未达 0.06 阈值；数据 nodata</td></tr></table>
+ <h3>最近下单</h3><ul class="orders"><li>12-14 19:38 NAVI Junior vs Prestige (CS2 BO3) home @0.5 5.0股 edge=0.0797 状态=delayed</li><li>12-10 19:41 FURIA vs Spirit home @0.515 5.0股 edge=0.0746 状态=matched</li><li>12-10 19:41 FUT Esports vs Natus Vincere home @0.495 5.0股 edge=0.0649 状态=matched</li></ul>
+</section>
+<p class="muted">口径：足球/NBA 窗口=未来24h有盘口的比赛，分析窗=开赛前6h，每30分钟扫一轮；电竞每3小时一轮，edge≥0.06 才算价值单。</p>
+</body></html>
