@@ -327,3 +327,134 @@
 === round done ===
 2026-12-16 17:37:15.070 +00:00 | WARNING  | soccer_signal_pipeline.live_trading:blocked:813 - live order blocked for dota2-ina-mkd-2026-12-16: order would be rejected: 5.00 shares / $0.20 is below the Polymarket minimum (5 shares / $1.00)
 LIVE BUY dota2-ina-mkd-2026-12-16 B 5 @ 0.035 order=None status=None blocked=below_minimum
+=== esports round 2026-12-16T19:33:19Z ===
+19:33:20 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261216_193320 ===
+19:33:20 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+19:33:20 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+19:33:20 | ERROR   | 抓取 cs2 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10310&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+19:33:20 | ERROR   | 抓取 lol 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10311&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+19:33:20 | ERROR   | 抓取 dota2 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10309&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+19:33:20 | ERROR   | 抓取 valorant 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10369&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+19:33:20 | INFO    | 流動性過濾後: 0/0 場
+19:33:20 | ERROR   | 無比賽可預測 (Gamma 無返回或過濾後為空), 結束 — 不使用假數據
+{
+  "checked_open": 1,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+skip dota2-ina-mkd-2026-12-16: market closed/missing
+=== round done ===
+=== esports round 2026-12-16T19:33:41Z ===
+19:33:42 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261216_193342 ===
+19:33:42 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+19:33:42 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+19:33:42 | ERROR   | 抓取 cs2 失敗: Missing dependencies for SOCKS support.
+19:33:42 | ERROR   | 抓取 lol 失敗: Missing dependencies for SOCKS support.
+19:33:42 | ERROR   | 抓取 dota2 失敗: Missing dependencies for SOCKS support.
+19:33:42 | ERROR   | 抓取 valorant 失敗: Missing dependencies for SOCKS support.
+19:33:42 | INFO    | 流動性過濾後: 0/0 場
+19:33:42 | ERROR   | 無比賽可預測 (Gamma 無返回或過濾後為空), 結束 — 不使用假數據
+{
+  "checked_open": 1,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+skip dota2-ina-mkd-2026-12-16: market closed/missing
+=== round done ===
+=== esports round 2026-12-16T19:34:06Z ===
+19:34:07 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261216_193407 ===
+19:34:07 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+19:34:07 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+19:34:07 | ERROR   | 抓取 cs2 失敗: SOCKSHTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10310&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by NewConnectionError("SOCKSHTTPSConnection(host='gamma-api.polymarket.com', port=443): Failed to establish a new connection: [Errno -5] No address associated with hostname"))
+19:34:07 | ERROR   | 抓取 lol 失敗: SOCKSHTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10311&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by NewConnectionError("SOCKSHTTPSConnection(host='gamma-api.polymarket.com', port=443): Failed to establish a new connection: [Errno -5] No address associated with hostname"))
+19:34:07 | ERROR   | 抓取 dota2 失敗: SOCKSHTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10309&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by NewConnectionError("SOCKSHTTPSConnection(host='gamma-api.polymarket.com', port=443): Failed to establish a new connection: [Errno -5] No address associated with hostname"))
+19:34:07 | ERROR   | 抓取 valorant 失敗: SOCKSHTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10369&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by NewConnectionError("SOCKSHTTPSConnection(host='gamma-api.polymarket.com', port=443): Failed to establish a new connection: [Errno -5] No address associated with hostname"))
+19:34:07 | INFO    | 流動性過濾後: 0/0 場
+19:34:07 | ERROR   | 無比賽可預測 (Gamma 無返回或過濾後為空), 結束 — 不使用假數據
+{
+  "checked_open": 1,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+skip dota2-ina-mkd-2026-12-16: market closed/missing
+=== round done ===
+=== esports round 2026-12-16T19:34:15Z ===
+19:34:16 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261216_193416 ===
+19:34:16 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+19:34:16 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+19:34:17 | INFO    | [CS2] API 返回 6 個事件
+19:34:19 | INFO    | [LOL] API 返回 5 個事件
+19:34:21 | INFO    | [DOTA2] API 返回 6 個事件
+19:34:23 | INFO    | [VALORANT] API 返回 6 個事件
+19:34:23 | INFO    | 流動性過濾後: 19/23 場
+19:34:38 | INFO    | [1/12] CS2 [nodata] | Monte vs Infinite | 市價=1.000
+19:34:43 | INFO    | [2/12] CS2 [nodata] | Eternal Fire vs STATE | 市價=0.001
+19:34:52 | INFO    | [3/12] CS2 [nodata] | B8 vs Hype Tech | 市價=1.000
+19:35:03 | INFO    | [4/12] DOTA2 [nodata] | 7Hope eSports vs 4Pirates | 市價=0.000
+19:35:09 | INFO    | [5/12] DOTA2 [partial] | casinOK vs Zero Tenacity | 市價=0.001
+19:35:16 | INFO    | [6/12] DOTA2 [nodata] | Team Synapse vs Team Lynx | 市價=0.001
+19:35:22 | INFO    | [7/12] CS2 [nodata] | Metizport vs Inner Circle Academy | 市價=0.105
+19:35:30 | INFO    | [8/12] DOTA2 [partial] | Team Synapse vs CyberHero | 市價=0.240
+19:35:39 | INFO    | [9/12] CS2 [nodata] | Inner Circle Esports vs PURE | 市價=0.845
+19:35:44 | INFO    | [10/12] CS2 [nodata] | WBT Academy vs Inner Circle Academy | 市價=0.580
+19:35:50 | INFO    | [11/12] DOTA2 [partial] | Dawn Bulls vs MODUS | 市價=0.400
+19:35:57 | INFO    | [12/12] DOTA2 [real] | Indonesia vs North Macedonia | 市價=0.955
+19:36:06 | INFO    | ========================================================================
+19:36:06 | INFO    | 預測摘要
+19:36:06 | INFO    | ========================================================================
+19:36:06 | INFO    |   [CS2 BO3 nodata] Monte vs Infinite | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.50 | AVOID
+19:36:06 | INFO    |      本場無任何真實戰績或地圖數據可參考，僅能依市場價格與隊伍名氣判斷。Polymarket 價格 1.000 且成交量高，顯示市場視 Monte 為絕對熱門，故給予接近上限的單圖勝率。惟缺乏數據驗證，且 BO3 存在單圖變數...
+19:36:06 | INFO    |   [CS2 BO3 nodata] Eternal Fire vs STATE | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+19:36:06 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可靠訊號是 Polymarket 系列賽價格 0.001 與高額成交量，市場明顯認為 Eternal Fire 勝算極低。依 BO3 結構回推，單圖勝率應落在 0.1 附近，故取 0...
+19:36:06 | INFO    |   [CS2 BO3 nodata] B8 vs Hype Tech | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+19:36:06 | INFO    |      本場無真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格與成交量作為主要依據。市場將 B8 勝系列賽定價在 1.000，反映極強實力差距預期；但為避免過度外推，單圖勝率校準至上限 0.92。因資料品質為 n...
+19:36:06 | INFO    |   [DOTA2 BO3 nodata] 7Hope eSports vs 4Pirates | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.38 | AVOID
+19:36:06 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可依據的是 Polymarket 系列賽價格，而該價格對 7Hope eSports 幾乎為零，顯示市場認為 4Pirates 實力明顯占優。將系列賽的極端定價折算為單圖勝率時，需保...
+19:36:06 | INFO    |   [DOTA2 BO3 partial] casinOK vs Zero Tenacity | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.45 | AVOID
+19:36:06 | INFO    |      Zero Tenacity 有可驗證的近期 6勝4負，而 casinOK 無任何真實近期數據，資訊嚴重不對稱。市場對 casinOK 系列賽勝率僅給 0.001，單圖勝率理應極低；依規則下限校準至 0.08。因缺失一方數...
+19:36:06 | INFO    |   [DOTA2 BO3 nodata] Team Synapse vs Team Lynx | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+19:36:06 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，只能以市場價格為主要依據。Polymarket 對 A 勝系列賽的定價僅 0.001，換算單圖勝率遠低於 0.08，因此按規則取下限 0.08。資料品質為 nodata，判斷把握有限，...
+19:36:06 | INFO    |   [CS2 BO3 nodata] Metizport vs Inner Circle Academy | 市價 0.105 → 模型 0.104 (edge -0.001) | conf 0.45 | AVOID
+19:36:06 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，只能以 Polymarket 系列賽價格為主要錨點。A 勝系列賽約 0.105，在 BO3 且假設單圖勝率一致下，反推單圖勝率約 0.20。因資料品質為 nodata，對真實狀態與地...
+19:36:06 | INFO    |   [DOTA2 BO3 partial] Team Synapse vs CyberHero | 市價 0.240 → 模型 0.229 (edge -0.011) | conf 0.46 | AVOID
+19:36:06 | INFO    |      CyberHero 有可驗證的近期戰績，且最近曾擊敗 Team Synapse，而 Synapse 完全沒有真實近期數據可支撐其競爭力，因此 A 的單圖勝率應低於五成。依系列賽價格 0.24 回推，BO3 單圖勝率約落在...
+19:36:06 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs PURE | 市價 0.845 → 模型 0.809 (edge -0.036) | conf 0.33 | AVOID
+19:36:06 | INFO    |      本場完全缺乏兩隊真實近期戰績與地圖數據，唯一可用訊號是市場價格。以 BO3 獨立同分佈換算，0.845 的系列賽勝率約對應單圖 0.75，但為避免過度相信單一價格，向 0.5 適度收縮至 0.72。資料不足使信心偏低，僅...
+19:36:06 | INFO    |   [CS2 BO3 nodata] WBT Academy vs Inner Circle Academy | 市價 0.580 → 模型 0.575 (edge -0.005) | conf 0.35 | AVOID
+19:36:06 | INFO    |      在無真實近期戰績與地圖數據下，僅能以市場系列賽價格 0.580 反推 BO3 單圖勝率，約落在 0.55。A 僅屬小幅優勢，且學院隊資訊透明度低，因此不應過度偏離五五波。confidence 受限於 nodata，維持低...
+19:36:06 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs MODUS | 市價 0.400 → 模型 0.381 (edge -0.019) | conf 0.50 | AVOID
+19:36:06 | INFO    |      MODUS 有真實 10 連勝紀錄，近期狀態權重較高，因此 Dawn Bulls 不宜被視為五五波。惟 Dawn Bulls 完全缺乏近期數據，且 MODUS 連勝對手強度不明，不能過度下調 A 的單圖勝率。參考市場系列...
+19:36:06 | INFO    |   [DOTA2 BO1 real] Indonesia vs North Macedonia | 市價 0.955 → 模型 0.900 (edge -0.055) | conf 0.60 | HOLD
+19:36:06 | INFO    |      市場給 Indonesia 的勝率極高，但雙方近期戰績同為7勝3負，且沒有地圖、H2H 或對手強度細分數據可驗證巨大差距。BO1 放大了不確定性，因此將市場隱含勝率向下校準至 0.90，而非直接採用 0.955。信心中等...
+19:36:06 | INFO    | ------------------------------------------------------------------------
+19:36:06 | INFO    | 總場次: 12 | 價值單: 0
+19:36:06 | INFO    | 平均 |edge|: 0.0354 | 最大 |edge|: 0.0550
+19:36:06 | INFO    | JSON → outputs/predictions_20261216_193416.json
+19:36:06 | INFO    | CSV  → outputs/predictions_20261216_193416.csv
+19:36:06 | INFO    | 完成 | run_id=20261216_193416 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 1,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+=== round done ===

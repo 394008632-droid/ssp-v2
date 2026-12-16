@@ -1,0 +1,9 @@
+2026-12-16 19:33:20,179 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261216_193320 ===
+2026-12-16 19:33:20,180 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+2026-12-16 19:33:20,180 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+2026-12-16 19:33:20,624 | ERROR   | 抓取 cs2 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10310&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+2026-12-16 19:33:20,657 | ERROR   | 抓取 lol 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10311&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+2026-12-16 19:33:20,688 | ERROR   | 抓取 dota2 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10309&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+2026-12-16 19:33:20,722 | ERROR   | 抓取 valorant 失敗: HTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10369&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden')))
+2026-12-16 19:33:20,723 | INFO    | 流動性過濾後: 0/0 場
+2026-12-16 19:33:20,723 | ERROR   | 無比賽可預測 (Gamma 無返回或過濾後為空), 結束 — 不使用假數據
