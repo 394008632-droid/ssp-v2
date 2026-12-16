@@ -316,16 +316,40 @@ _CS2_GENERIC = {"team", "esports", "esport", "gaming", "club", "gg"}
 
 
 def _ps_get(path: str, params: dict) -> Optional[dict]:
-    if not PANDASCORE_TOKEN:
-        return None
-    q = dict(params)
-    q["token"] = PANDASCORE_TOKEN
-    url = PANDASCORE_BASE + path + "?" + urllib.parse.urlencode(q)
-    r = _http_get(url, timeout=20)
-    if not r:
-        return None
+    if PANDASCORE_TOKEN:
+        q = dict(params)
+        q["token"] = PANDASCORE_TOKEN
+        url = PANDASCORE_BASE + path + "?" + urllib.parse.urlencode(q)
+        r = _http_get(url, timeout=20)
+        if not r:
+            return None
+        try:
+            return r.json()
+        except Exception:
+            return None
+    # No env token: use the Muse custom connector (custom.pandascore),
+    # whose credential lives in Secure Vault and is attached via surrogate.
     try:
-        return r.json()
+        import sys
+        import urllib.request
+
+        sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+        from dynamic_credentials import add_surrogate_to_request, read_json_response
+
+        url = PANDASCORE_BASE + path + "?" + urllib.parse.urlencode(params)
+        request = urllib.request.Request(url)
+        add_surrogate_to_request(
+            request, "custom.pandascore", allowed_hosts=["api.pandascore.co"]
+        )
+
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args):
+                raise RuntimeError("redirect refused")
+
+        with urllib.request.build_opener(_NoRedirect()).open(
+            request, timeout=20
+        ) as resp:
+            return read_json_response(resp)
     except Exception:
         return None
 
