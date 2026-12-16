@@ -1,6 +1,6 @@
-# runtime output
-signals/
-!signals/.gitkeep
+# runtime data IS tracked (Ryan 2026-12-16: all data pushed to repo):
+# signals/, signals_nba/, signals_sim/, logs/, *.jsonl, *.log are committed
+# by the watchdog auto-sync. Only secrets and process/cache files stay out.
 
 # python
 __pycache__/
@@ -17,17 +17,19 @@ venv/
 .ruff_cache/
 .mypy_cache/
 
-# local secrets
+# local secrets (never commit)
 .env
+.env.*
+!.env.example
+**/.env
+
+# process / cache state
+*.pid
+.last_restart
+logs/api_football_injuries_*.json
+logs/api_football_injuries_*.fail
 
 # scratch
 _smoke_out/
-signals_sim/
 *.tmp
 check_style.py
-logs/
-signals_nba/
-signals_nba_spread/
-*.jsonl
-*.log
-.last_restart
