@@ -22,7 +22,20 @@ from ._compat import logger
 
 CACHE_DIR = Path(__file__).resolve().parents[2] / "logs"
 CACHE_TTL_SEC = 6 * 3600
+FAIL_CACHE_TTL_SEC = 3600
 HOST = "v3.football.api-sports.io"
+
+
+def _mark_failed(date_str: str) -> None:
+    """Negative-cache a failed fetch so a suspended/quota-blocked account
+    is not retried (and quota not burned) on every analysis for an hour."""
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        (CACHE_DIR / f"api_football_injuries_{date_str}.fail").write_text(
+            str(int(time.time())), encoding="utf-8"
+        )
+    except Exception:
+        pass
 
 
 def _fetch_injuries(date_str: str) -> list[dict]:
@@ -30,6 +43,15 @@ def _fetch_injuries(date_str: str) -> list[dict]:
     try:
         if cache.exists() and time.time() - cache.stat().st_mtime < CACHE_TTL_SEC:
             return json.loads(cache.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    fail_marker = CACHE_DIR / f"api_football_injuries_{date_str}.fail"
+    try:
+        if (
+            fail_marker.exists()
+            and time.time() - fail_marker.stat().st_mtime < FAIL_CACHE_TTL_SEC
+        ):
+            return []
     except Exception:
         pass
     try:
@@ -49,12 +71,14 @@ def _fetch_injuries(date_str: str) -> list[dict]:
         rows = payload.get("response") or []
         if payload.get("errors"):
             logger.warning("api-football injuries {}: {}", date_str, payload["errors"])
+            _mark_failed(date_str)
             return []
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
         return rows
     except Exception as exc:
         logger.warning("api-football injuries fetch failed {}: {}", date_str, exc)
+        _mark_failed(date_str)
         return []
 
 
