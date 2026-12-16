@@ -28,7 +28,10 @@ def gamma_market(slug):
 
 
 def main():
-    files = sorted(glob.glob(str(ESPORTS / "outputs" / "predictions_*.json")))
+    # Newest by mtime, not filename: run_id uses local time, so a VM
+    # timezone change can make newer files sort before older ones.
+    files = sorted(glob.glob(str(ESPORTS / "outputs" / "predictions_*.json")),
+                   key=lambda p: Path(p).stat().st_mtime)
     if not files:
         print("no predictions file"); return 0
     data = json.load(open(files[-1]))
@@ -38,7 +41,10 @@ def main():
     if ledger.exists():
         for line in ledger.read_text().splitlines():
             if line.strip():
-                bought.add(json.loads(line)["slug"])
+                row = json.loads(line)
+                # Blocked intents (no order_id) are not buys; allow retry.
+                if row.get("order_id"):
+                    bought.add(row["slug"])
     now = datetime.now(timezone.utc)
 
     from soccer_signal_pipeline.config import load_settings
