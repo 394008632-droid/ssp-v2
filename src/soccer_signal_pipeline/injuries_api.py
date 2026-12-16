@@ -117,3 +117,58 @@ def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
                 f"{team}: {p.get('name')} - {p.get('type')}, {p.get('reason')}"
             )
     return "\n".join(lines)
+
+
+ESPN_NBA_INJURIES_URL = (
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
+)
+ESPN_CACHE_TTL_SEC = 3 * 3600
+
+
+def _fetch_espn_nba_injuries() -> list[dict]:
+    """ESPN NBA injury report (no key needed), cached on disk for 3h.
+
+    ESPN soccer injuries are empty for every league tested 2026-12-16, but
+    the NBA report is complete (30 teams). Any failure returns [].
+    """
+    cache = CACHE_DIR / "espn_nba_injuries.json"
+    try:
+        if cache.exists() and time.time() - cache.stat().st_mtime < ESPN_CACHE_TTL_SEC:
+            return json.loads(cache.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    try:
+        request = urllib.request.Request(
+            ESPN_NBA_INJURIES_URL, headers={"User-Agent": "Mozilla/5.0"}
+        )
+        with urllib.request.urlopen(request, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        rows = payload.get("injuries") or []
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        return rows
+    except Exception as exc:
+        logger.warning("espn nba injuries fetch failed: {}", exc)
+        return []
+
+
+def espn_nba_injuries_block(home_team: str, away_team: str) -> str:
+    """Formatted ESPN NBA injury block for the prompt, or a no-data line."""
+    rows = _fetch_espn_nba_injuries()
+    if not rows:
+        return "No ESPN injury data returned."
+    lines = []
+    for team in (home_team, away_team):
+        hits = [r for r in rows if _team_matches(r.get("displayName", ""), team)]
+        entries = [e for r in hits for e in (r.get("injuries") or [])]
+        if not entries:
+            lines.append(f"{team}: no absences listed by ESPN.")
+            continue
+        for e in entries:
+            athlete = (e.get("athlete") or {}).get("displayName", "?")
+            status = e.get("status", "")
+            comment = (e.get("shortComment") or "").strip()
+            if len(comment) > 160:
+                comment = comment[:157] + "..."
+            lines.append(f"{team}: {athlete} - {status}. {comment}".rstrip())
+    return "\n".join(lines)

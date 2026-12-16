@@ -9,6 +9,11 @@ As of: {today}
 === Upstream statistics (context only) ===
 {stats_block}
 
+=== Real injury data (ESPN injury report) ===
+{injuries_block}
+Treat the ESPN report above as ground truth for who is out/doubtful; do not
+invent absences it does not list.
+
 Check team news, injury reports and press conferences from the last few days.
 Prefer club official sites, the league injury report, and reliable reporters.
 

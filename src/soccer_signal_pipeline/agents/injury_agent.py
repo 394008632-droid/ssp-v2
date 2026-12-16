@@ -41,8 +41,12 @@ def run(
         from ..injuries_api import injuries_block
         context["injuries_block"] = injuries_block(
             match.home_team, match.away_team, match.polymarket_slug)
+    elif sport == "nba":
+        from ..injuries_api import espn_nba_injuries_block
+        context["injuries_block"] = espn_nba_injuries_block(
+            match.home_team, match.away_team)
     else:
-        context["injuries_block"] = "No API-Football injury data for this sport."
+        context["injuries_block"] = "No injury data for this sport."
     prompt = clamp_prompt(render_prompt("injury", context, sport=sport))
     logger.bind(agent=AGENT, match=match.label).debug("injury prompt {} chars", len(prompt))
     return call_json(provider, prompt, InjuryResult, agent=AGENT, sport=sport)
