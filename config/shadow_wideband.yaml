@@ -124,9 +124,9 @@ decision:
   # Temporary guardrail while the track record is being rebuilt. Measured on 27
   # settled signals: away 0/9 (loss 9.0 units), the 0.20-0.35 band 1/11, while
   # home 5/11 and the 0.35-0.50 band 4/8 were the only profitable slices.
-  allow_sides: [home, draw]
+  allow_sides: [home, draw, away]
   min_confidence_by_side: {draw: high}
-  prefer_sides: [home, draw]
+  prefer_sides: [home, draw, away]
   min_entry_price: 0.30
   # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
   # above it was positive. A near-zero edge is noise, not opportunity.
