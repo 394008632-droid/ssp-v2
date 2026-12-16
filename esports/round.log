@@ -128,3 +128,68 @@
   "roi": null
 }
 === round done ===
+=== esports round 2026-12-16T13:33:09Z ===
+13:33:12 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261216_133312 ===
+13:33:12 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+13:33:12 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+13:33:13 | INFO    | [CS2] API 返回 6 個事件
+13:33:13 | INFO    | [LOL] API 返回 5 個事件
+13:33:14 | INFO    | [DOTA2] API 返回 6 個事件
+13:33:15 | INFO    | [VALORANT] API 返回 6 個事件
+13:33:15 | INFO    | 流動性過濾後: 19/23 場
+13:33:37 | INFO    | [1/12] CS2 [nodata] | FORZE Reload vs Tulpar | 市價=1.000
+13:33:42 | INFO    | [2/12] CS2 [nodata] | HOTU vs 9INE | 市價=0.996
+13:33:48 | INFO    | [3/12] CS2 [nodata] | Lynn Vision vs ex-Alter Ego | 市價=0.001
+13:33:58 | INFO    | [4/12] CS2 [nodata] | Heroic vs PURE | 市價=0.955
+13:34:03 | INFO    | [5/12] CS2 [nodata] | XPANDA vs Passion Academy | 市價=1.000
+13:34:07 | INFO    | [6/12] DOTA2 [partial] | 7Hope eSports vs MODUS | 市價=0.000
+13:34:13 | INFO    | [7/12] DOTA2 [partial] | Zero Tenacity vs Team Synapse | 市價=1.000
+13:34:19 | INFO    | [8/12] CS2 [nodata] | Inner Circle Esports vs ILLYRIANS | 市價=0.895
+13:34:24 | INFO    | [9/12] DOTA2 [real] | Indonesia vs North Macedonia | 市價=0.865
+13:34:30 | INFO    | [10/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.480
+13:34:36 | INFO    | [11/12] VALORANT [real] | Eternal Fire vs Boston Nine | 市價=0.765
+13:34:41 | INFO    | [12/12] LOL [real] | Lille Esport vs Galions Sharks | 市價=0.000
+13:34:46 | INFO    | ========================================================================
+13:34:46 | INFO    | 預測摘要
+13:34:46 | INFO    | ========================================================================
+13:34:46 | INFO    |   [CS2 BO3 nodata] FORZE Reload vs Tulpar | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.50 | AVOID
+13:34:46 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是市場對 FORZE Reload 的系列賽定價已接近確定。依市場隱含機率回推，單圖勝率應明顯偏高，故給出接近上限的數值。惟資料品質為 nodata，價格亦可能失真，因此 c...
+13:34:46 | INFO    |   [CS2 BO3 nodata] HOTU vs 9INE | 市價 0.996 → 模型 0.950 (edge -0.046) | conf 0.40 | AVOID
+13:34:46 | INFO    |      本場缺乏任何可驗證的真實戰績與地圖數據，唯一可靠訊號是 Polymarket 高達 0.996 的系列賽價格與近 20 萬的成交量，市場明顯視 HOTU 為壓倒性熱門。以 BO3 機率結構反推，單圖勝率理論上應在 0.9...
+13:34:46 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs ex-Alter Ego | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.30 | AVOID
+13:34:46 | INFO    |      市場以極高成交量把 Lynn Vision 的系列賽勝率壓到 0.001，這種極端定價通常反映場外資訊而非單純實力評估，因此優先跟隨市場而非名氣。但兩隊均無真實近期戰績與地圖數據，無法驗證，且 BO3 中單圖機率必然高於...
+13:34:46 | INFO    |   [CS2 BO3 nodata] Heroic vs PURE | 市價 0.955 → 模型 0.950 (edge -0.005) | conf 0.50 | AVOID
+13:34:46 | INFO    |      在沒有真實近期戰績與地圖數據下，只能以市場價格反推。0.955 的 BO3 系列賽勝率大致對應單圖約 0.87。Heroic 名氣較高，但資料不足使信心僅中等偏低。
+13:34:46 | INFO    |   [CS2 BO3 nodata] XPANDA vs Passion Academy | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+13:34:46 | INFO    |      本場無任何真實戰績或地圖數據可佐證，唯一有效訊號是市場對 XPANDA 系列賽近乎確定的定價。將系列賽優勢折算為單圖勝率後給出約 0.87，但因缺乏地圖池與近期狀態資訊，信心度僅 0.45，且不排除市場價格過度集中的風險...
+13:34:46 | INFO    |   [DOTA2 BO3 partial] 7Hope eSports vs MODUS | 市價 0.000 → 模型 0.061 (edge +0.061) | conf 0.55 | AVOID
+13:34:46 | INFO    |      MODUS 有真實且壓倒性的近期戰績，且最近兩次直接擊敗 7Hope，因此單圖勝率明顯偏向 MODUS。7Hope 完全沒有可驗證的近期數據，只能依對手強勢與對戰紀錄推估，故給予偏低但不為零的勝率。市場價格接近零可能受流...
+13:34:46 | INFO    |   [DOTA2 BO3 partial] Zero Tenacity vs Team Synapse | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+13:34:46 | INFO    |      市場對系列賽給出 1.000 的極端定價，反映雙方實力落差明顯；Zero Tenacity 有可查證的 6勝4負近期戰績，而 Team Synapse 完全缺乏真實數據。考量單圖隨機性與資料缺口，將系列賽的壓倒性優勢折減...
+13:34:46 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs ILLYRIANS | 市價 0.895 → 模型 0.896 (edge +0.001) | conf 0.45 | AVOID
+13:34:46 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格 0.895 作為主要錨點。若以 BO3 獨立地圖模型反推，單圖勝率約為 0.80，因此給出接近該值的校準結果。但因資料品質為 nodata，信心度...
+13:34:46 | INFO    |   [DOTA2 BO1 real] Indonesia vs North Macedonia | 市價 0.865 → 模型 0.840 (edge -0.025) | conf 0.62 | HOLD
+13:34:46 | INFO    |      雙方近10場同為7勝3負，但 Indonesia 近期對手包含 Philippines、Laos，且市場價格強烈偏向 A。BO1 波動高，因此將市場隱含勝率輕度下調至 0.84，反映 Indonesia 仍明顯占優但不宜...
+13:34:46 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.480 → 模型 0.455 (edge -0.025) | conf 0.38 | AVOID
+13:34:46 | INFO    |      HULIGANI 有真實近況但僅4勝6負且近期連敗，狀態訊號偏負面；Team Synapse 則完全沒有近期數據，無法做出可靠的實力比較。以市場系列賽價格0.48回推，單圖勝率大致接近五五波，因此將 HULIGANI 單...
+13:34:46 | INFO    |   [VALORANT BO5 real] Eternal Fire vs Boston Nine | 市價 0.765 → 模型 0.765 (edge -0.000) | conf 0.62 | HOLD
+13:34:46 | INFO    |      以系列賽 0.765 反推 BO5 單圖勝率約 0.65，與近期交手 Eternal Fire 2:1 勝 Boston Nine 大致相符。Boston Nine 近10場 8勝2負雖亮眼，但對手強度偏低，說服力有限。...
+13:34:46 | INFO    |   [LOL BO1 real] Lille Esport vs Galions Sharks | 市價 0.000 → 模型 0.320 (edge +0.320) | conf 0.55 | AVOID
+13:34:46 | INFO    |      以近期真實戰績與直接交手來看，Galions Sharks 明顯佔優，Lille Esport 處於下風。但 BO1 變異大且缺乏地圖與選角資訊，因此不給極端低機率，將 Lille 單圖勝率校準在約三成。 [已鎖死市場過...
+13:34:46 | INFO    | ------------------------------------------------------------------------
+13:34:46 | INFO    | 總場次: 12 | 價值單: 0
+13:34:46 | INFO    | 平均 |edge|: 0.0568 | 最大 |edge|: 0.3200
+13:34:46 | INFO    | JSON → outputs/predictions_20261216_133312.json
+13:34:46 | INFO    | CSV  → outputs/predictions_20261216_133312.csv
+13:34:46 | INFO    | 完成 | run_id=20261216_133312 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+=== round done ===
