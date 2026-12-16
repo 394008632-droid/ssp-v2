@@ -534,3 +534,57 @@ skip dota2-ina-mkd-2026-12-16: market closed/missing
 23:33:22 | INFO    | 流動性過濾後: 18/23 場
 23:33:49 | INFO    | [1/12] CS2 [nodata] | Team Nemesis vs Sökerorg | 市價=0.001
 23:33:56 | INFO    | [2/12] CS2 [nodata] | DENDELE CS vs Turma do Pagode | 市價=0.989
+23:34:01 | INFO    | [3/12] DOTA2 [partial] | Team Synapse vs CyberHero | 市價=0.280
+23:34:07 | INFO    | [4/12] CS2 [nodata] | WBT Academy vs Inner Circle Academy | 市價=0.580
+23:34:13 | INFO    | [5/12] VALORANT [partial] | 9z Team vs Leones | 市價=1.000
+23:34:22 | INFO    | [6/12] CS2 [nodata] | Rebels Gaming vs ABT Esports | 市價=0.001
+23:34:27 | INFO    | [7/12] DOTA2 [real] | Indonesia vs North Macedonia | 市價=0.875
+23:34:33 | INFO    | [8/12] CS2 [nodata] | jouluposti2005 vs Haze | 市價=0.001
+23:34:39 | INFO    | [9/12] CS2 [nodata] | Rebels Gaming vs BIG Academy | 市價=1.000
+23:34:46 | INFO    | [10/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.440
+23:34:52 | INFO    | [11/12] DOTA2 [nodata] | casinOK vs Team Lynx | 市價=0.425
+23:34:58 | INFO    | [12/12] LOL [real] | Lille Esport vs Galions Sharks | 市價=0.000
+23:35:04 | INFO    | ========================================================================
+23:35:04 | INFO    | 預測摘要
+23:35:04 | INFO    | ========================================================================
+23:35:04 | INFO    |   [CS2 BO3 nodata] Team Nemesis vs Sökerorg | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.55 | AVOID
+23:35:04 | INFO    |      本場僅有市場價格可用，A 的系列賽勝率被定價在 0.001，顯示市場認為雙方實力差距極大。依 BO3 獨立單圖模型換算，A 單圖勝率約 0.018，但受輸出下限約束取 0.08。由於完全沒有真實近期戰績與地圖數據，判斷主...
+23:35:04 | INFO    |   [CS2 BO3 nodata] DENDELE CS vs Turma do Pagode | 市價 0.989 → 模型 0.950 (edge -0.038) | conf 0.40 | AVOID
+23:35:04 | INFO    |      本場無任何真實近期戰績或地圖數據, 唯一可靠訊號是 Polymarket 系列賽價格 0.989, 反推單圖勝率約 0.94, 故將 A 隊單圖勝率校準至上限 0.92。由於缺乏狀態與地圖池資訊, 無法進一步驗證市場定價...
+23:35:04 | INFO    |   [DOTA2 BO3 partial] Team Synapse vs CyberHero | 市價 0.280 → 模型 0.282 (edge +0.002) | conf 0.48 | AVOID
+23:35:04 | INFO    |      CyberHero 有可驗證的近況且近期贏過 Synapse，而 Synapse 缺乏真實數據，只能以市場價格與對手狀態推估。系列賽 A 勝價格 0.280 對應 BO3 單圖勝率約 0.35，故將 Game 1 A 勝...
+23:35:04 | INFO    |   [CS2 BO3 nodata] WBT Academy vs Inner Circle Academy | 市價 0.580 → 模型 0.575 (edge -0.005) | conf 0.35 | AVOID
+23:35:04 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用信號是 Polymarket 系列賽價格 0.580。以 BO3 獨立圖模型換算，對應單圖勝率約 0.55，故以此為基準微調。由於缺乏隊伍層級資訊，無法判斷名氣或狀態差異，判斷把...
+23:35:04 | INFO    |   [VALORANT BO5 partial] 9z Team vs Leones | 市價 1.000 → 模型 0.593 (edge -0.406) | conf 0.38 | AVOID
+23:35:04 | INFO    |      Leones 近期 5-0 且多場大比分取勝，狀態面明顯佔優，但對手多為低階隊伍，數據含金量有限。9z Team 完全無真實近期戰績，無法評估其當前強度，僅能依賽事層級與組織底蘊給予輕微優勢。市場價格 1.000 過於極...
+23:35:04 | INFO    |   [CS2 BO1 nodata] Rebels Gaming vs ABT Esports | 市價 0.001 → 模型 0.100 (edge +0.100) | conf 0.35 | AVOID
+23:35:04 | INFO    |      資料品質為 nodata，兩隊均無可驗證戰績，判斷只能以市場價格為主錨。市場以 0.001 定價 A 隊，顯示 ABT Esports 具壓倒性優勢，但 BO1 單圖制本身波動大，真實勝率不宜低到千分之一。因此在 0.0...
+23:35:04 | INFO    |   [DOTA2 BO1 real] Indonesia vs North Macedonia | 市價 0.875 → 模型 0.840 (edge -0.035) | conf 0.55 | HOLD
+23:35:04 | INFO    |      兩隊近10場同為7勝3負，但Indonesia近期擊敗Philippines與Laos的樣本略優於North Macedonia對Guatemala/Israel的樣本，且市場價格強烈偏向Indonesia。由於缺少交手...
+23:35:04 | INFO    |   [CS2 BO3 nodata] jouluposti2005 vs Haze | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+23:35:04 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場價格為主要訊號。A 的系列賽勝率價格僅 0.001，顯示市場認為其勝算極低；換算單圖勝率雖可能略高於系列賽，但依規則下限校準至 0.08。因缺乏可驗證資訊，confidence...
+23:35:04 | INFO    |   [CS2 BO1 nodata] Rebels Gaming vs BIG Academy | 市價 1.000 → 模型 0.820 (edge -0.179) | conf 0.35 | AVOID
+23:35:04 | INFO    |      本場完全缺乏真實近期戰績與地圖數據，唯一可用訊號是 Polymarket 對 A 隊給出 1.000 的極端定價，顯示市場認為雙方實力差距明顯。但 BO1 賽制放大了單圖變異，且 1.000 這種價格常見於流動性偏薄或單...
+23:35:04 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.440 → 模型 0.425 (edge -0.015) | conf 0.38 | AVOID
+23:35:04 | INFO    |      HULIGANI 有真實近期戰績但內容偏弱，近5場僅1勝；Team Synapse 則完全沒有可驗證數據，不能編造其狀態。市場系列賽價格0.44對應 BO3 單圖勝率約0.45~0.46，因此將 A 隊首圖勝率校準在0....
+23:35:04 | INFO    |   [DOTA2 BO3 nodata] casinOK vs Team Lynx | 市價 0.425 → 模型 0.425 (edge +0.000) | conf 0.35 | AVOID
+23:35:04 | INFO    |      本場無真實近期戰績與地圖數據，不能編造隊伍狀態。以 Polymarket 系列賽 A 勝價格 0.425 反推 BO3 單圖勝率，約落在 0.45 附近。因資料嚴重不足，僅能給出低信心度的校準估計。
+23:35:04 | INFO    |   [LOL BO1 real] Lille Esport vs Galions Sharks | 市價 0.000 → 模型 0.320 (edge +0.320) | conf 0.55 | AVOID
+23:35:04 | INFO    |      Galions Sharks 近期戰績與直接交手皆優於 Lille Esport，因此 Lille 應為明顯劣勢方。但 BO1 變異大，且 Lille 近期也有連勝弱旅的紀錄，故不將勝率壓得過低。綜合近期狀態優先於名氣，...
+23:35:04 | INFO    | ------------------------------------------------------------------------
+23:35:04 | INFO    | 總場次: 12 | 價值單: 0
+23:35:04 | INFO    | 平均 |edge|: 0.1000 | 最大 |edge|: 0.4064
+23:35:04 | INFO    | JSON → outputs/predictions_20261216_233314.json
+23:35:04 | INFO    | CSV  → outputs/predictions_20261216_233314.csv
+23:35:04 | INFO    | 完成 | run_id=20261216_233314 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 1,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+=== round done ===
