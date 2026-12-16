@@ -369,8 +369,13 @@ def _precheck(
         books = client.get_market_snapshots(request)
     except MarketUnavailable as exc:
         return f"no books: {exc}"
+    allowed = settings.decision.allow_sides
     reasons = {
-        side: rejection_reason(side, snapshot, settings)
+        side: (
+            f"side not in allow_sides {allowed}"
+            if allowed and side not in allowed
+            else rejection_reason(side, snapshot, settings)
+        )
         for side, snapshot in books.items()
     }
     if all(reason is not None for reason in reasons.values()):
