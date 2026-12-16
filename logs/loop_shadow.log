@@ -79,3 +79,42 @@
 [32m20:53:29[0m | [1mINFO   [0m | [1mresolved event cdr-red-rso-2026-12-16 -> {'home': 'cdr-red-rso-2026-12-16-red', 'draw': 'cdr-red-rso-2026-12-16-draw', 'away': 'cdr-red-rso-2026-12-16-rso'}[0m
 [32m20:53:31[0m | [1mINFO   [0m | [1mReus FC Reddis vs Real Sociedad de Fútbol skipped: no tradable side (home: ask 0.090 below min entry 0.300 (market treats this outcome as settled); draw: ask 0.150 below min entry 0.300 (market treats this outcome as settled); away: ask 0.780 above max entry 0.750 (too little upside left to cover costs)) (no model calls)[0m
 [32m20:53:31[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m21:04:17[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m21:04:35[0m | [1mINFO   [0m | [1mfound 8 match(es) within 24h (swept 15 tags)[0m
+[32m21:04:35[0m | [1mINFO   [0m | [1mcycle 1: 8 match(es) in window, 3 due for analysis (discovery+settle took 18s)[0m
+[32m21:04:36[0m | [1mINFO   [0m | [1mresolved event cdr-gir-ala-2026-12-16 -> {'home': 'cdr-gir-ala-2026-12-16-gir', 'draw': 'cdr-gir-ala-2026-12-16-draw', 'away': 'cdr-gir-ala-2026-12-16-ala'}[0m
+[32m21:04:38[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m21:04:43[0m | [1mINFO   [0m | [1mstats ok in 5171 ms[0m
+[32m21:04:45[0m | [1mINFO   [0m | [1minjury ok in 1517 ms[0m
+[32m21:04:49[0m | [1mINFO   [0m | [1mtactics ok in 4823 ms[0m
+[32m21:04:52[0m | [1mINFO   [0m | [1mverify ok in 2402 ms[0m
+[32m21:04:52[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home (max gap 0.050); mean used[0m
+[32m21:04:58[0m | [33m[1mWARNING[0m | [33m[1mmodel 'qwen/qwen3-235b-a22b-2507' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
+[32m21:05:00[0m | [1mINFO   [0m | [1mreconciled in 7893 ms: confidence medium (capped at medium), max gap 0.009[0m
+[32m21:05:00[0m | [1mINFO   [0m | [1mresolved event cdr-gir-ala-2026-12-16 -> {'home': 'cdr-gir-ala-2026-12-16-gir', 'draw': 'cdr-gir-ala-2026-12-16-draw', 'away': 'cdr-gir-ala-2026-12-16-ala'}[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mbook home: bid 0.3300 x2667 | ask 0.3400 x111 | mid 0.3350 | spread 0.0100[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mbook draw: bid 0.2600 x6408 | ask 0.2700 x362 | mid 0.2650 | spread 0.0100[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mbook away: bid 0.3900 x859 | ask 0.4000 x2497 | mid 0.3950 | spread 0.0100[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mchose home: model 0.516 vs entry costs, edge +0.1465 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1msignal side=home edge=+0.1465 kelly=0.0300 confidence=medium[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mrecorded prediction: Girona FC vs Deportivo Alavés -> home @ 0.340 (edge +0.1465, conf medium)[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mGirona FC vs Deportivo Alavés -> home edge +0.1465 (kicks off in 4.9h)[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mresolved event cdr-gir-ala-2026-12-16 -> {'home': 'cdr-gir-ala-2026-12-16-gir', 'draw': 'cdr-gir-ala-2026-12-16-draw', 'away': 'cdr-gir-ala-2026-12-16-ala'}[0m
+[32m21:05:03[0m | [1mINFO   [0m | [1mlive intent (log_only): Girona FC vs Deportivo Alavés -> home @ 0.340 x 10.00 shares ($3.40)[0m
+[32m21:05:04[0m | [1mINFO   [0m | [1mresolved event cdr-cd4-alb-2026-12-16 -> {'home': 'cdr-cd4-alb-2026-12-16-cd4', 'draw': 'cdr-cd4-alb-2026-12-16-draw', 'away': 'cdr-cd4-alb-2026-12-16-alb'}[0m
+[32m21:05:06[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m21:05:08[0m | [1mINFO   [0m | [1mstats ok in 2553 ms[0m
+[32m21:05:10[0m | [1mINFO   [0m | [1minjury ok in 1194 ms[0m
+[32m21:05:12[0m | [1mINFO   [0m | [1mtactics ok in 2886 ms[0m
+[32m21:05:18[0m | [1mINFO   [0m | [1mverify ok in 5148 ms[0m
+[32m21:05:18[0m | [1mINFO   [0m | [1mconsensus medium (max gap 0.040)[0m
+[32m21:05:18[0m | [1mINFO   [0m | [1mresolved event cdr-cd4-alb-2026-12-16 -> {'home': 'cdr-cd4-alb-2026-12-16-cd4', 'draw': 'cdr-cd4-alb-2026-12-16-draw', 'away': 'cdr-cd4-alb-2026-12-16-alb'}[0m
+[32m21:05:20[0m | [1mINFO   [0m | [1mbook home: bid 0.6100 x966 | ask 0.6200 x2357 | mid 0.6150 | spread 0.0100[0m
+[32m21:05:20[0m | [1mINFO   [0m | [1mbook draw: bid 0.2300 x811 | ask 0.2400 x4514 | mid 0.2350 | spread 0.0100[0m
+[32m21:05:20[0m | [1mINFO   [0m | [1mbook away: bid 0.1600 x1958 | ask 0.1700 x3180 | mid 0.1650 | spread 0.0100[0m
+[32m21:05:20[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m21:05:20[0m | [1mINFO   [0m | [1msignal side=none edge=-0.2100 kelly=0.0000 confidence=medium[0m
+[32m21:05:20[0m | [1mINFO   [0m | [1mCD Castellón vs Albacete Balompié -> no trade[0m
+[32m21:05:21[0m | [1mINFO   [0m | [1mresolved event cdr-red-rso-2026-12-16 -> {'home': 'cdr-red-rso-2026-12-16-red', 'draw': 'cdr-red-rso-2026-12-16-draw', 'away': 'cdr-red-rso-2026-12-16-rso'}[0m
+[32m21:05:23[0m | [1mINFO   [0m | [1mReus FC Reddis vs Real Sociedad de Fútbol skipped: no tradable side (home: ask 0.090 below min entry 0.300 (market treats this outcome as settled); draw: ask 0.150 below min entry 0.300 (market treats this outcome as settled); away: ask 0.780 above max entry 0.750 (too little upside left to cover costs)) (no model calls)[0m
+[32m21:05:23[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
