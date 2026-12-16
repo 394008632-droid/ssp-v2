@@ -8,6 +8,8 @@ source /home/hatch/workspace/ssp/.env 2>/dev/null || true
 source /home/hatch/workspace/esports/.env 2>/dev/null || true
 set +a
 export NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
+# fresh VM egress proxy 403s; route via HK SOCKS tunnel like the loops
+export http_proxy=socks5h://127.0.0.1:1080 https_proxy=socks5h://127.0.0.1:1080 HTTP_PROXY=socks5h://127.0.0.1:1080 HTTPS_PROXY=socks5h://127.0.0.1:1080 ALL_PROXY=socks5h://127.0.0.1:1080 all_proxy=socks5h://127.0.0.1:1080
 VENV=/home/hatch/workspace/ssp/.venv/bin/python
 echo "=== esports round $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
 $VENV polymarket_esports_predictor_v2.py --mode sim --limit 3
