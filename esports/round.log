@@ -792,3 +792,71 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
   "roi": null
 }
 === round done ===
+=== esports round 2026-12-17T07:33:25Z ===
+07:33:28 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261217_073328 ===
+07:33:28 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+07:33:28 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+07:33:43 | INFO    | [CS2] API 返回 6 個事件
+07:34:01 | INFO    | [LOL] API 返回 5 個事件
+07:34:04 | INFO    | [DOTA2] API 返回 6 個事件
+07:34:05 | INFO    | [VALORANT] API 返回 6 個事件
+07:34:05 | INFO    | 流動性過濾後: 19/23 場
+07:34:18 | INFO    | [1/12] CS2 [nodata] | fnatic vs magic | 市價=0.515
+07:34:28 | INFO    | [2/12] CS2 [nodata] | B8 vs Monte | 市價=0.675
+07:34:34 | INFO    | [3/12] CS2 [nodata] | Envy vs Eternal Fire | 市價=0.455
+07:34:40 | INFO    | [4/12] CS2 [nodata] | Luminosity vs Hype Tech | 市價=0.745
+07:34:45 | INFO    | [5/12] CS2 [nodata] | Nora Gaming vs Stallions | 市價=0.001
+07:34:51 | INFO    | [6/12] CS2 [nodata] | WBT Academy vs BIG Academy | 市價=0.705
+07:35:00 | INFO    | [7/12] DOTA2 [nodata] | Greece vs Belarus | 市價=0.065
+07:35:07 | INFO    | [8/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.325
+07:35:16 | INFO    | [9/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.430
+07:35:25 | INFO    | [10/12] DOTA2 [nodata] | casinOK vs Team Lynx | 市價=0.215
+07:35:32 | INFO    | [11/12] DOTA2 [real] | Kalmychata vs Inner Circle | 市價=0.600
+07:35:40 | INFO    | [12/12] DOTA2 [nodata] | New Zealand vs Argentina | 市價=0.001
+07:35:48 | INFO    | ========================================================================
+07:35:48 | INFO    | 預測摘要
+07:35:48 | INFO    | ========================================================================
+07:35:48 | INFO    |   [CS2 BO3 nodata] fnatic vs magic | 市價 0.515 → 模型 0.515 (edge +-0.000) | conf 0.35 | AVOID
+07:35:48 | INFO    |      本場完全缺乏可驗證的近期戰績與地圖數據，只能以市場價格為主要錨點。依 BO3 獨立地圖模型，系列賽 0.515 對應單圖勝率約 0.51，因此給出貼近五五開的校準值。fnatic 的名氣可能造成輕微溢價，但無數據支撐反向...
+07:35:48 | INFO    |   [CS2 BO3 nodata] B8 vs Monte | 市價 0.675 → 模型 0.648 (edge -0.027) | conf 0.32 | AVOID
+07:35:48 | INFO    |      本次僅有市場價格可用，無任何真實近期戰績、地圖池或交手紀錄，因此以 0.675 的系列賽價格反推單圖勝率約 0.62，再因資料完全缺失而向 0.5 收縮至 0.60。BO3 的 veto 與圖池深度是關鍵變數，但無數據可...
+07:35:48 | INFO    |   [CS2 BO3 nodata] Envy vs Eternal Fire | 市價 0.455 → 模型 0.455 (edge +0.000) | conf 0.33 | AVOID
+07:35:48 | INFO    |      本場完全缺乏可驗證的近期戰績與地圖數據，唯一可靠訊號是市場價格 0.455，換算 BO3 單圖勝率約 0.47。依優先權重無法用狀態或地圖池做出偏離市場的判斷，故貼近市場定價給出 0.47。名氣面上 Eternal Fi...
+07:35:48 | INFO    |   [CS2 BO3 nodata] Luminosity vs Hype Tech | 市價 0.745 → 模型 0.745 (edge +0.000) | conf 0.38 | AVOID
+07:35:48 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以 Polymarket 系列賽勝率 0.745 作為主要錨點。依 BO3 獨立地圖模型反推，A 隊單圖勝率約落在 0.67。由於資料品質為 nodata，對校準結果把握度低，不宜給...
+07:35:48 | INFO    |   [CS2 BO1 nodata] Nora Gaming vs Stallions | 市價 0.001 → 模型 0.090 (edge +0.089) | conf 0.35 | AVOID
+07:35:48 | INFO    |      本場無任何可驗證的近期戰績、地圖數據或陣容資訊，只能以市場價格為主要錨點。市場給 Nora Gaming 的隱含勝率僅約 0.1%，反映雙方實力被認為差距懸殊。惟 BO1 賽制下爆冷機率結構性偏高，故將單圖勝率自近乎零上...
+07:35:48 | INFO    |   [CS2 BO3 nodata] WBT Academy vs BIG Academy | 市價 0.705 → 模型 0.705 (edge -0.001) | conf 0.40 | AVOID
+07:35:48 | INFO    |      本場沒有可用的真實近期戰績或地圖數據，因此只能以 Polymarket 的系列賽價格為主要錨點。將 A 隊系列賽勝率 0.705 以 BO3 獨立同勝率模型反推，單圖勝率約為 0.64。由於資料嚴重不足，調降信心並保留對...
+07:35:48 | INFO    |   [DOTA2 BO1 nodata] Greece vs Belarus | 市價 0.065 → 模型 0.100 (edge +0.035) | conf 0.35 | AVOID
+07:35:48 | INFO    |      本場無任何真實近期戰績可佐證，僅能以市場價格為錨。市場給 Greece 約 6.5% 勝率，反映其為明顯劣勢方；但 BO1 單局制爆冷機率結構性偏高，故將估計自 0.065 小幅上調至 0.10。資料嚴重不足，confi...
+07:35:48 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.325 → 模型 0.309 (edge -0.016) | conf 0.45 | AVOID
+07:35:48 | INFO    |      Yellow Submarine 有可驗證的近期戰績且勝場對手具一定強度，Dawn Bulls 則完全缺少真實近期數據，難以支撐更高勝率。以市場系列賽價格粗略反推，A 的單圖勝率應落在三成多，因此校準至 0.37。資料僅...
+07:35:48 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.430 → 模型 0.425 (edge -0.005) | conf 0.38 | AVOID
+07:35:48 | INFO    |      HULIGANI 有真實近期戰績但僅4勝6負，狀態不算理想；Team Synapse 則完全沒有可驗證數據，因此不能主觀認定其強弱。以 Polymarket 系列賽價格 0.430 回推 BO3 單圖勝率約為 0.45，...
+07:35:48 | INFO    |   [DOTA2 BO3 nodata] casinOK vs Team Lynx | 市價 0.215 → 模型 0.216 (edge +0.001) | conf 0.35 | AVOID
+07:35:48 | INFO    |      市場將 casinOK 的系列賽勝率定在 0.215，換算 BO3 單圖勝率約 0.30。兩隊均無真實近期戰績與地圖數據，無法用狀態或版本資訊校正，因此僅能以市場隱含機率為主要依據。資料不足使信心偏低。
+07:35:48 | INFO    |   [DOTA2 BO3 real] Kalmychata vs Inner Circle | 市價 0.600 → 模型 0.604 (edge +0.004) | conf 0.55 | HOLD
+07:35:48 | INFO    |      兩隊近10場皆為7勝3負，近期狀態接近，沒有明顯一面倒的證據。以系列賽價格0.600回推BO3單圖勝率約0.57，因此將A的Game 1勝率校準在0.57附近。由於缺少地圖池、BP與交手數據，信心僅中等偏低。
+07:35:48 | INFO    |   [DOTA2 BO1 nodata] New Zealand vs Argentina | 市價 0.001 → 模型 0.080 (edge +0.080) | conf 0.30 | AVOID
+07:35:48 | INFO    |      市場價格顯示 A 勝率極低，但 BO1 賽制偶有爆冷，且無真實戰績數據，故給出接近下限的勝率，信心偏低。 [已鎖死市場過濾: 市價 0.001 已鎖死, 不列價值單]
+07:35:48 | INFO    | ------------------------------------------------------------------------
+07:35:48 | INFO    | 總場次: 12 | 價值單: 0
+07:35:48 | INFO    | 平均 |edge|: 0.0215 | 最大 |edge|: 0.0895
+07:35:48 | INFO    | JSON → outputs/predictions_20261217_073328.json
+07:35:48 | INFO    | CSV  → outputs/predictions_20261217_073328.csv
+07:35:48 | INFO    | 完成 | run_id=20261217_073328 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 3,
+  "newly_settled": 3,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+  settled: DOTA2 Indonesia vs North Macedonia BUY_B @ 0.045 -> win +21.22U [real]
+  settled: DOTA2 Indonesia vs North Macedonia BUY_B @ 0.135 -> win +6.41U [real]
+  settled: DOTA2 Indonesia vs Venezuela BUY_B @ 0.044 -> loss -1.00U [partial]
+=== round done ===
