@@ -10,6 +10,7 @@ previous model-only behaviour, never blocks the pipeline.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
@@ -160,6 +161,97 @@ def fpl_absences_lines(home_team: str, away_team: str) -> list[str]:
     return lines
 
 
+BSD_BASE = "https://sports.bzzoiro.com/api/v2"
+
+
+def _bsd_token() -> str:
+    """BSD token from env or the SSP .env (never committed).
+
+    The Secure Vault surrogate cannot deliver BSD's ``Authorization: Token``
+    format (verified 2026-12-17: valid token, every vault route 401), so the
+    token lives in .env like the other SSP keys when the user provides it.
+    """
+    token = os.environ.get("BSD_API_TOKEN", "").strip()
+    if token:
+        return token
+    env_file = Path(__file__).resolve().parents[2] / ".env"
+    try:
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("BSD_API_TOKEN="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return ""
+
+
+def _bsd_get(path: str) -> dict | None:
+    token = _bsd_token()
+    if not token:
+        return None
+    try:
+        request = urllib.request.Request(
+            f"{BSD_BASE}{path}",
+            headers={"Authorization": f"Token {token}", "User-Agent": "Mozilla/5.0"},
+        )
+        with urllib.request.urlopen(request, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        logger.warning("bsd fetch failed {}: {}", path, exc)
+        return None
+
+
+def bsd_absences_lines(home_team: str, away_team: str, date_str: str) -> list[str]:
+    """BSD unavailable players for this match (all leagues), or [].
+
+    Finds the event by date + team names, then reads
+    ``events/{id}/lineups/`` unavailable_players. Note: a player not listed
+    is "not currently listed unavailable", not confirmed fit.
+    """
+    if not _bsd_token():
+        return []
+    cache = CACHE_DIR / f"bsd_absences_{date_str}.json"
+    events = None
+    try:
+        if cache.exists() and time.time() - cache.stat().st_mtime < FPL_CACHE_TTL_SEC:
+            events = json.loads(cache.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    if events is None:
+        payload = _bsd_get(
+            f"/events/?date_from={date_str}&date_to={date_str}&limit=200"
+        )
+        if not payload:
+            return []
+        events = payload.get("results") or []
+        try:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+    match = None
+    for e in events:
+        home_name = e.get("home_team") or (e.get("home_team_obj") or {}).get("name", "")
+        away_name = e.get("away_team") or (e.get("away_team_obj") or {}).get("name", "")
+        if _team_matches(str(home_name), home_team) and _team_matches(str(away_name), away_team):
+            match = e
+            break
+    if not match:
+        return []
+    lines = []
+    unavailable = match.get("unavailable_players")
+    if not unavailable:
+        payload = _bsd_get(f"/events/{match.get('id')}/lineups/")
+        unavailable = (payload or {}).get("unavailable_players")
+    if not unavailable:
+        return []
+    for side, team in (("home", home_team), ("away", away_team)):
+        for r in unavailable.get(side) or []:
+            lines.append(
+                f"{team}: {r.get('name')} - {r.get('status')}. {r.get('reason') or ''}".rstrip()
+            )
+    return lines
+
+
 def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
     """Formatted real-injury block for the prompt, or a no-data line."""
     fpl_lines = fpl_absences_lines(home_team, away_team)
@@ -168,8 +260,14 @@ def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
         return "\n".join(fpl_lines) or "No injury data (match date unknown)."
     rows = _fetch_injuries(m.group(1))
     if not rows:
+        extra = []
+        bsd_lines = bsd_absences_lines(home_team, away_team, m.group(1))
+        if bsd_lines:
+            extra.append("BSD absence data:\n" + "\n".join(bsd_lines))
         if fpl_lines:
-            return "FPL absence data (Premier League):\n" + "\n".join(fpl_lines)
+            extra.append("FPL absence data (Premier League):\n" + "\n".join(fpl_lines))
+        if extra:
+            return "\n".join(extra)
         return "No API-Football injury data returned for this date."
     lines = []
     for team in (home_team, away_team):
