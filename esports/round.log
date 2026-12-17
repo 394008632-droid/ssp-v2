@@ -1057,3 +1057,68 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
   "roi": 8.877
 }
 === round done ===
+=== esports round 2026-12-17T15:33:23Z ===
+15:33:28 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261217_153328 ===
+15:33:28 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+15:33:28 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+15:33:29 | ERROR   | 抓取 cs2 失敗: SOCKSHTTPSConnectionPool(host='gamma-api.polymarket.com', port=443): Max retries exceeded with url: /events?series_id=10310&active=true&closed=false&limit=6&order=volume24hr&ascending=false (Caused by SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)')))
+15:33:31 | INFO    | [LOL] API 返回 5 個事件
+15:33:33 | INFO    | [DOTA2] API 返回 6 個事件
+15:33:35 | INFO    | [VALORANT] API 返回 6 個事件
+15:33:35 | INFO    | 流動性過濾後: 13/17 場
+15:34:42 | INFO    | [1/12] DOTA2 [real] | Zero Tenacity vs CyberHero | 市價=0.000
+15:34:48 | INFO    | [2/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.395
+15:34:57 | INFO    | [3/12] VALORANT [real] | FUT Esports vs Eternal Fire | 市價=0.445
+15:35:05 | INFO    | [4/12] DOTA2 [nodata] | 7Hope eSports vs Spirit Academy | 市價=0.001
+15:35:13 | INFO    | [5/12] DOTA2 [nodata] | casinOK vs Team Lynx | 市價=0.345
+15:35:19 | INFO    | [6/12] LOL [real] | Lille Esport vs Galions Sharks | 市價=0.000
+15:35:25 | INFO    | [7/12] DOTA2 [partial] | MODUS vs Monaspa | 市價=0.725
+15:35:33 | INFO    | [8/12] DOTA2 [real] | HULIGANI vs Zero Tenacity | 市價=0.650
+15:35:41 | INFO    | [9/12] VALORANT [real] | BBL Esports vs Pcific Esports | 市價=0.805
+15:35:48 | INFO    | [10/12] VALORANT [real] | YFP Gaming vs Elevate | 市價=0.645
+15:35:55 | INFO    | [11/12] VALORANT [real] | FUT Esports vs Aurora Gaming | 市價=0.655
+15:36:00 | INFO    | [12/12] VALORANT [real] | Leones vs Elevate | 市價=0.375
+15:36:11 | INFO    | ========================================================================
+15:36:11 | INFO    | 預測摘要
+15:36:11 | INFO    | ========================================================================
+15:36:11 | INFO    |   [DOTA2 BO3 real] Zero Tenacity vs CyberHero | 市價 0.000 → 模型 0.500 (edge +0.500) | conf 0.35 | AVOID
+15:36:11 | INFO    |      Zero Tenacity與CyberHero近期戰績同為6勝4負，且最近交手互有勝負，沒有足夠證據顯示任一方在單圖有明顯優勢。資料缺少地圖池、選邊與版本細節，因此將Game 1勝率校準在接近五五波，並降低信心。 [已鎖...
+15:36:11 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.395 → 模型 0.396 (edge +0.001) | conf 0.45 | AVOID
+15:36:11 | INFO    |      僅 Yellow Submarine 有真實近況，6勝4負且近期連敗給 MODUS，不足以大幅看衰或看好。Dawn Bulls 完全缺資料，因此以 Polymarket 系列賽 0.395 反推的單圖約 0.43 作基準...
+15:36:11 | INFO    |   [VALORANT BO3 real] FUT Esports vs Eternal Fire | 市價 0.445 → 模型 0.440 (edge -0.005) | conf 0.55 | HOLD
+15:36:11 | INFO    |      兩隊近10場戰績接近，Eternal Fire 6勝4負略占上風，但 FUT 近期失利包含較強對手，不能單純以勝負判定。市場系列賽價格約 0.445，對應單圖勝率約 0.46，與基本面差距不大。由於缺少地圖與選圖數據，僅...
+15:36:11 | INFO    |   [DOTA2 BO3 nodata] 7Hope eSports vs Spirit Academy | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+15:36:11 | INFO    |      本場缺乏任何可驗證的近期戰績與地圖數據，只能以市場價格作為主要訊號。系列賽 A 勝價格僅 0.001，代表市場認為 A 隊實力差距極大；反推單圖勝率也應極低。因格式要求下限 0.08，故給出最低允許值，並因資料不足將信心...
+15:36:11 | INFO    |   [DOTA2 BO3 nodata] casinOK vs Team Lynx | 市價 0.345 → 模型 0.352 (edge +0.007) | conf 0.30 | AVOID
+15:36:11 | INFO    |      本場無任何真實近期戰績或地圖數據可引用，唯一可靠訊號是 Polymarket 系列賽價格 0.345，隱含 casinOK 單圖勝率約 0.40。依 BO3 系列賽與單圖勝率的數學關係，將單圖勝率微調高於系列賽價格較為合...
+15:36:11 | INFO    |   [LOL BO1 real] Lille Esport vs Galions Sharks | 市價 0.000 → 模型 0.360 (edge +0.360) | conf 0.55 | AVOID
+15:36:11 | INFO    |      以近期狀態與 H2H 為主要權重，Galions Sharks 明顯占優，因此 Lille 的單圖勝率應低於五成。但 BO1 波動大且缺乏地圖與陣容細節，不宜給過低機率，校準在約三成六。Polymarket 的 0.00...
+15:36:11 | INFO    |   [DOTA2 BO3 partial] MODUS vs Monaspa | 市價 0.725 → 模型 0.718 (edge -0.007) | conf 0.55 | HOLD
+15:36:11 | INFO    |      MODUS 有真實且強勢的近10場9勝1負，但 Monaspa 完全沒有近期數據，無法交叉驗證。以系列賽價格0.725反推，單圖勝率約在0.65附近，因此給出校準後約0.65。資料品質僅 partial，且缺失方無數據，...
+15:36:11 | INFO    |   [DOTA2 BO3 real] HULIGANI vs Zero Tenacity | 市價 0.650 → 模型 0.648 (edge -0.002) | conf 0.55 | HOLD
+15:36:11 | INFO    |      市場給 HULIGANI 系列賽 0.65，依 BO3 獨立圖近似可推單圖約 0.60，因此以市場為錨。近期狀態 Zero Tenacity 6勝4負略優於 HULIGANI 4勝6負，且 HULIGANI 近期有連敗，...
+15:36:11 | INFO    |   [VALORANT BO3 real] BBL Esports vs Pcific Esports | 市價 0.805 → 模型 0.809 (edge +0.004) | conf 0.63 | HOLD
+15:36:11 | INFO    |      兩隊近10場同為7勝3負，但 BBL 近期勝場含 Eternal Fire、PEAKY 等較有說服力，Pcific 則有0:2負 FUT 的近期紀錄。市場系列賽價0.805隱含單圖勝率約0.72，與基本面方向相符。因缺少...
+15:36:11 | INFO    |   [VALORANT BO3 real] YFP Gaming vs Elevate | 市價 0.645 → 模型 0.633 (edge -0.011) | conf 0.55 | HOLD
+15:36:11 | INFO    |      市場價格顯示 YFP 在系列賽略占優勢，依 BO3 獨立地圖近似可推得單圖勝率約 0.60。雙方近況同為 6勝4負，YFP 面對較知名對手但輸多贏少，Elevate 則有連敗與險勝並存，整體差距不宜放大。缺乏地圖與選圖數...
+15:36:11 | INFO    |   [VALORANT BO3 real] FUT Esports vs Aurora Gaming | 市價 0.655 → 模型 0.648 (edge -0.007) | conf 0.55 | HOLD
+15:36:11 | INFO    |      以 BO3 系列賽價格回推，FUT 單圖勝率約落在 0.60 附近，與市場定價一致。Aurora 近10場勝率較高但近期連敗給較低層級隊伍，FUT 則呈現對弱隊取勝、對強隊落敗的穩定但平庸狀態。由於缺少地圖池與 H2H ...
+15:36:11 | INFO    |   [VALORANT BO3 real] Leones vs Elevate | 市價 0.375 → 模型 0.396 (edge +0.021) | conf 0.42 | AVOID
+15:36:11 | INFO    |      Leones 近期 5勝1負且多次零封或小分差取勝，氣勢明顯優於近10場6勝4負、兩度栽在 2Game Esports 手上的 Elevate。不過 Leones 的唯一敗仗是 0:3 慘敗給 9z Globant，說明...
+15:36:11 | INFO    | ------------------------------------------------------------------------
+15:36:11 | INFO    | 總場次: 12 | 價值單: 0
+15:36:11 | INFO    | 平均 |edge|: 0.0811 | 最大 |edge|: 0.5000
+15:36:11 | INFO    | JSON → outputs/predictions_20261217_153328.json
+15:36:11 | INFO    | CSV  → outputs/predictions_20261217_153328.csv
+15:36:11 | INFO    | 完成 | run_id=20261217_153328 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+=== round done ===
