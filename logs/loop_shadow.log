@@ -1737,3 +1737,34 @@
 [32m22:21:27[0m | [1mINFO   [0m | [1mresolved event cdr-rea-rma-2026-12-17 -> {'home': 'cdr-rea-rma-2026-12-17-rea', 'draw': 'cdr-rea-rma-2026-12-17-draw', 'away': 'cdr-rea-rma-2026-12-17-rma'}[0m
 [32m22:21:33[0m | [1mINFO   [0m | [1mReal Ávila CF vs Real Madrid CF skipped: no tradable side (home: ask 0.020 below min entry 0.300 (market treats this outcome as settled); draw: ask 0.027 below min entry 0.300 (market treats this outcome as settled); away: ask 0.960 above max entry 0.750 (too little upside left to cover costs)) (no model calls)[0m
 [32m22:21:33[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m22:32:23[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m22:35:32[0m | [1mINFO   [0m | [1mfound 4 match(es) within 24h (swept 15 tags)[0m
+[32m22:35:32[0m | [1mINFO   [0m | [1mcycle 1: 4 match(es) in window, 4 due for analysis (discovery+settle took 189s)[0m
+[32m22:35:34[0m | [1mINFO   [0m | [1mresolved event cdr-cad-spo-2026-12-17 -> {'home': 'cdr-cad-spo-2026-12-17-cad', 'draw': 'cdr-cad-spo-2026-12-17-draw', 'away': 'cdr-cad-spo-2026-12-17-spo'}[0m
+[32m22:35:38[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m22:35:44[0m | [1mINFO   [0m | [1mstats ok in 6495 ms[0m
+[32m22:35:44[0m | [33m[1mWARNING[0m | [33m[1mfpl absences fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m22:35:44[0m | [33m[1mWARNING[0m | [33m[1mbsd fetch failed /events/?date_from=2026-12-17&date_to=2026-12-17&limit=200: <urlopen error Remote end closed connection without response>[0m
+[32m22:35:46[0m | [33m[1mWARNING[0m | [33m[1mmodel 'meta-llama/llama-4-maverick' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
+[32m22:36:20[0m | [1mINFO   [0m | [1minjury ok in 35522 ms[0m
+[32m22:36:30[0m | [1mINFO   [0m | [1mtactics ok in 10637 ms[0m
+[32m22:36:40[0m | [1mINFO   [0m | [1mverify ok in 9428 ms[0m
+[32m22:36:40[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.022)[0m
+[32m22:36:43[0m | [1mINFO   [0m | [1mresolved event cdr-cad-spo-2026-12-17 -> {'home': 'cdr-cad-spo-2026-12-17-cad', 'draw': 'cdr-cad-spo-2026-12-17-draw', 'away': 'cdr-cad-spo-2026-12-17-spo'}[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1mbook home: bid 0.3500 x1717 | ask 0.3600 x639 | mid 0.3550 | spread 0.0100[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1mbook draw: bid 0.2900 x702 | ask 0.3000 x2109 | mid 0.2950 | spread 0.0100[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1mbook away: bid 0.3400 x2956 | ask 0.3500 x71 | mid 0.3450 | spread 0.0100[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1mchose home: model 0.416 vs entry costs, edge +0.0260 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1msignal side=home edge=+0.0260 kelly=0.0300 confidence=high[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1mrecorded prediction: Cádiz CF vs Real Sporting de Gijón -> home @ 0.360 (edge +0.0260, conf high)[0m
+[32m22:36:47[0m | [1mINFO   [0m | [1mCádiz CF vs Real Sporting de Gijón -> home edge +0.0260 (kicks off in 3.4h)[0m
+[32m22:36:48[0m | [1mINFO   [0m | [1mresolved event cdr-cad-spo-2026-12-17 -> {'home': 'cdr-cad-spo-2026-12-17-cad', 'draw': 'cdr-cad-spo-2026-12-17-draw', 'away': 'cdr-cad-spo-2026-12-17-spo'}[0m
+[32m22:36:49[0m | [1mINFO   [0m | [1mlive intent (log_only): Cádiz CF vs Real Sporting de Gijón -> home @ 0.360 x 10.00 shares ($3.60)[0m
+[32m22:36:49[0m | [1mINFO   [0m | [1mresolved event cdr-and-cdt-2026-12-17 -> {'home': 'cdr-and-cdt-2026-12-17-and', 'draw': 'cdr-and-cdt-2026-12-17-draw', 'away': 'cdr-and-cdt-2026-12-17-cdt'}[0m
+[32m22:36:54[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m22:36:58[0m | [1mINFO   [0m | [1mstats ok in 4085 ms[0m
+[32m22:36:58[0m | [33m[1mWARNING[0m | [33m[1mfpl absences fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m22:36:58[0m | [33m[1mWARNING[0m | [33m[1mbsd fetch failed /events/?date_from=2026-12-17&date_to=2026-12-17&limit=200: <urlopen error Remote end closed connection without response>[0m
+[32m22:36:59[0m | [33m[1mWARNING[0m | [33m[1mmodel 'meta-llama/llama-4-maverick' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
+[32m22:37:02[0m | [33m[1mWARNING[0m | [33m[1minjury attempt 1 produced invalid output: answer is not valid JSON: Expecting value at char 7[0m
+[32m22:37:04[0m | [33m[1mWARNING[0m | [33m[1mmodel 'meta-llama/llama-4-maverick' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
