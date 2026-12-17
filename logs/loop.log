@@ -1563,3 +1563,27 @@
 [32m23:34:32[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
 [32m23:46:50[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
 [32m23:47:38[0m | [1mINFO   [0m | [1mfound 4 match(es) within 24h (swept 15 tags)[0m
+[32m23:47:45[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 2 order(s)[0m
+[32m23:47:45[0m | [1mINFO   [0m | [1mcycle 1: 4 match(es) in window, 4 due for analysis (discovery+settle took 55s)[0m
+[32m23:47:45[0m | [1mINFO   [0m | [1mCádiz CF vs Real Sporting de Gijón skipped: already has a prediction (no model calls)[0m
+[32m23:47:46[0m | [1mINFO   [0m | [1mresolved event cdr-and-cdt-2026-12-17 -> {'home': 'cdr-and-cdt-2026-12-17-and', 'draw': 'cdr-and-cdt-2026-12-17-draw', 'away': 'cdr-and-cdt-2026-12-17-cdt'}[0m
+[32m23:47:50[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m23:47:55[0m | [1mINFO   [0m | [1mstats ok in 4490 ms[0m
+[32m23:47:55[0m | [33m[1mWARNING[0m | [33m[1mfpl absences fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m23:47:55[0m | [33m[1mWARNING[0m | [33m[1mbsd fetch failed /events/?date_from=2026-12-17&date_to=2026-12-17&limit=200: <urlopen error Remote end closed connection without response>[0m
+[32m23:47:57[0m | [1mINFO   [0m | [1minjury ok in 2284 ms[0m
+[32m23:48:03[0m | [1mINFO   [0m | [1mtactics ok in 5430 ms[0m
+[32m23:48:07[0m | [1mINFO   [0m | [1mverify ok in 4226 ms[0m
+[32m23:48:07[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on away (max gap 0.050); mean used[0m
+[32m23:48:23[0m | [1mINFO   [0m | [1mreconciled in 16092 ms: confidence low (capped at medium), max gap 0.055[0m
+[32m23:48:25[0m | [1mINFO   [0m | [1mresolved event cdr-and-cdt-2026-12-17 -> {'home': 'cdr-and-cdt-2026-12-17-and', 'draw': 'cdr-and-cdt-2026-12-17-draw', 'away': 'cdr-and-cdt-2026-12-17-cdt'}[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1mbook home: bid 0.5200 x3157 | ask 0.5400 x3000 | mid 0.5300 | spread 0.0200[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1mbook draw: bid 0.2700 x310 | ask 0.2800 x2228 | mid 0.2750 | spread 0.0100[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1mbook away: bid 0.2000 x42 | ask 0.2100 x3060 | mid 0.2050 | spread 0.0100[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1msignal side=none edge=-0.1650 kelly=0.0000 confidence=low[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1mFC Andorra vs CD Tenerife -> no trade[0m
+[32m23:48:28[0m | [1mINFO   [0m | [1mGranada CF vs Athletic Club skipped: already has a prediction (no model calls)[0m
+[32m23:48:31[0m | [1mINFO   [0m | [1mresolved event cdr-rea-rma-2026-12-17 -> {'home': 'cdr-rea-rma-2026-12-17-rea', 'draw': 'cdr-rea-rma-2026-12-17-draw', 'away': 'cdr-rea-rma-2026-12-17-rma'}[0m
+[32m23:48:35[0m | [1mINFO   [0m | [1mReal Ávila CF vs Real Madrid CF skipped: no tradable side (home: ask 0.018 below min entry 0.100 (market treats this outcome as settled); draw: top-of-book size 14 < min 50; away: ask depth 23 < min 100 at 0.956) (no model calls)[0m
+[32m23:48:35[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
