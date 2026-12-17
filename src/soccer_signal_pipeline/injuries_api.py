@@ -97,13 +97,79 @@ def _team_matches(api_team: str, wanted: str) -> bool:
     return a == b or a <= b or b <= a or len(a & b) >= 2
 
 
+FPL_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
+FPL_CACHE_TTL_SEC = 3 * 3600
+_FPL_STATUS = {"i": "injured", "d": "doubtful", "s": "suspended", "n": "ineligible"}
+
+
+def _fetch_fpl_absences() -> list[dict]:
+    """FPL (Fantasy Premier League) absences, no key needed, cached 3h.
+
+    Premier League only. ``status`` i/d/s/n plus ``news`` and
+    ``chance_of_playing_next_round`` give timely injury/suspension data
+    (verified live 2026-12-17). Status ``u`` (left the club) is excluded.
+    Any failure returns [].
+    """
+    cache = CACHE_DIR / "fpl_absences.json"
+    try:
+        if cache.exists() and time.time() - cache.stat().st_mtime < FPL_CACHE_TTL_SEC:
+            return json.loads(cache.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    try:
+        request = urllib.request.Request(FPL_URL, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=30) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        teams = {t["id"]: t["name"] for t in payload.get("teams") or []}
+        rows = []
+        for e in payload.get("elements") or []:
+            status = e.get("status")
+            if status not in _FPL_STATUS:
+                continue
+            rows.append({
+                "team": teams.get(e.get("team"), ""),
+                "player": e.get("web_name", ""),
+                "status": _FPL_STATUS[status],
+                "chance": e.get("chance_of_playing_next_round"),
+                "news": (e.get("news") or "").strip(),
+            })
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        return rows
+    except Exception as exc:
+        logger.warning("fpl absences fetch failed: {}", exc)
+        return []
+
+
+def fpl_absences_lines(home_team: str, away_team: str) -> list[str]:
+    """FPL absence lines for EPL teams in this match (empty if neither is EPL)."""
+    rows = _fetch_fpl_absences()
+    if not rows:
+        return []
+    lines = []
+    for team in (home_team, away_team):
+        hits = [r for r in rows if _team_matches(r.get("team", ""), team)]
+        if not hits:
+            continue
+        for r in hits:
+            chance = r.get("chance")
+            chance_txt = f", {chance}% chance of playing" if chance is not None else ""
+            lines.append(
+                f"{team}: {r['player']} - {r['status']}{chance_txt}. {r['news']}".rstrip()
+            )
+    return lines
+
+
 def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
     """Formatted real-injury block for the prompt, or a no-data line."""
+    fpl_lines = fpl_absences_lines(home_team, away_team)
     m = re.search(r"(\d{4}-\d{2}-\d{2})$", slug or "")
     if not m:
-        return "No API-Football injury data (match date unknown)."
+        return "\n".join(fpl_lines) or "No injury data (match date unknown)."
     rows = _fetch_injuries(m.group(1))
     if not rows:
+        if fpl_lines:
+            return "FPL absence data (Premier League):\n" + "\n".join(fpl_lines)
         return "No API-Football injury data returned for this date."
     lines = []
     for team in (home_team, away_team):
@@ -116,6 +182,9 @@ def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
             lines.append(
                 f"{team}: {p.get('name')} - {p.get('type')}, {p.get('reason')}"
             )
+    if fpl_lines:
+        lines.append("FPL absence data (Premier League):")
+        lines.extend(fpl_lines)
     return "\n".join(lines)
 
 
