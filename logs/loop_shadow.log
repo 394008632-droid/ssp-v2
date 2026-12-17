@@ -2321,3 +2321,26 @@
 [32m02:18:33[0m | [1mINFO   [0m | [1mresolved event cdr-rea-rma-2026-12-17 -> {'home': 'cdr-rea-rma-2026-12-17-rea', 'draw': 'cdr-rea-rma-2026-12-17-draw', 'away': 'cdr-rea-rma-2026-12-17-rma'}[0m
 [32m02:18:36[0m | [1mINFO   [0m | [1mReal Ávila CF vs Real Madrid CF skipped: no tradable side (home: ask 0.018 below min entry 0.300 (market treats this outcome as settled); draw: ask 0.023 below min entry 0.300 (market treats this outcome as settled); away: ask depth 30 < min 100 at 0.963) (no model calls)[0m
 [32m02:18:36[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m02:32:03[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m02:32:27[0m | [1mINFO   [0m | [1mfound 4 match(es) within 24h (swept 15 tags)[0m
+[32m02:32:29[0m | [1mINFO   [0m | [1mcycle 1: 4 match(es) in window, 2 due for analysis (discovery+settle took 26s)[0m
+[32m02:32:30[0m | [1mINFO   [0m | [1mresolved event cdr-gra-ath-2026-12-17 -> {'home': 'cdr-gra-ath-2026-12-17-gra', 'draw': 'cdr-gra-ath-2026-12-17-draw', 'away': 'cdr-gra-ath-2026-12-17-ath'}[0m
+[32m02:32:34[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m02:32:40[0m | [1mINFO   [0m | [1mstats ok in 5716 ms[0m
+[32m02:32:40[0m | [33m[1mWARNING[0m | [33m[1mfpl absences fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:32:40[0m | [33m[1mWARNING[0m | [33m[1mbsd fetch failed /events/?date_from=2026-12-17&date_to=2026-12-17&limit=200: <urlopen error Remote end closed connection without response>[0m
+[32m02:32:42[0m | [1mINFO   [0m | [1minjury ok in 2008 ms[0m
+[32m02:32:47[0m | [1mINFO   [0m | [1mtactics ok in 4911 ms[0m
+[32m02:32:49[0m | [1mINFO   [0m | [1mverify ok in 2585 ms[0m
+[32m02:32:49[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.070); mean used[0m
+[32m02:33:00[0m | [1mINFO   [0m | [1mreconciled in 10776 ms: confidence medium (capped at medium), max gap 0.045[0m
+[32m02:33:01[0m | [1mINFO   [0m | [1mresolved event cdr-gra-ath-2026-12-17 -> {'home': 'cdr-gra-ath-2026-12-17-gra', 'draw': 'cdr-gra-ath-2026-12-17-draw', 'away': 'cdr-gra-ath-2026-12-17-ath'}[0m
+[32m02:33:05[0m | [1mINFO   [0m | [1mbook home: bid 0.1200 x8 | ask 0.1300 x9112 | mid 0.1250 | spread 0.0100[0m
+[32m02:33:05[0m | [1mINFO   [0m | [1mbook draw: bid 0.2000 x2397 | ask 0.2100 x2646 | mid 0.2050 | spread 0.0100[0m
+[32m02:33:05[0m | [1mINFO   [0m | [1mbook away: bid 0.6700 x1824 | ask 0.6800 x6891 | mid 0.6750 | spread 0.0100[0m
+[32m02:33:05[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:33:05[0m | [1mINFO   [0m | [1msignal side=none edge=-0.3500 kelly=0.0000 confidence=medium[0m
+[32m02:33:05[0m | [1mINFO   [0m | [1mGranada CF vs Athletic Club -> no trade[0m
+[32m02:33:07[0m | [1mINFO   [0m | [1mresolved event cdr-rea-rma-2026-12-17 -> {'home': 'cdr-rea-rma-2026-12-17-rea', 'draw': 'cdr-rea-rma-2026-12-17-draw', 'away': 'cdr-rea-rma-2026-12-17-rma'}[0m
+[32m02:33:11[0m | [1mINFO   [0m | [1mReal Ávila CF vs Real Madrid CF skipped: no tradable side (home: ask depth 60 < min 100 at 0.012; draw: ask 0.028 below min entry 0.300 (market treats this outcome as settled); away: ask 0.963 above max entry 0.750 (too little upside left to cover costs)) (no model calls)[0m
+[32m02:33:11[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
