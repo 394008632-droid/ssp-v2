@@ -191,6 +191,10 @@ def compute_edge(
             update={"rejection": "every tradable side is filtered by policy"}
         )
     floor = max(EDGE_EPSILON, settings.decision.min_edge)
+    # Longshot guard (user 2026-12-17): below 0.35 the model-vs-market gap
+    # is mostly noise (measured 1/11 in 0.20-0.35), so demand a bigger edge.
+    if best.entry < 0.35:
+        floor = max(floor, 0.05)
     if best.edge <= floor:
         return _no_trade(
             consensus, settings, missing,

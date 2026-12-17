@@ -83,6 +83,7 @@ names of missing variables are ever mentioned.
 from __future__ import annotations
 
 import json
+import math
 import os
 import socket
 import subprocess
@@ -343,6 +344,11 @@ class LiveTrader:
             if self.cfg.maker_mode
             else entry
         )
+        # Longshot minimum sizing (user 2026-12-17): below 0.35, trade
+        # only the minimum that satisfies Polymarket's >=5 shares and
+        # >=$1 order value, whatever the normal sizing table says.
+        if limit < 0.35:
+            shares = max(MIN_SHARES, float(math.ceil(MIN_ORDER_VALUE_USDC / limit)))
         size = shares * limit
         ask_size = float(snapshot.ask_size) if snapshot is not None else None
         below_min_shares = shares < MIN_SHARES

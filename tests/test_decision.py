@@ -108,12 +108,12 @@ def test_kelly_is_half_kelly_and_capped(settings: Settings) -> None:
 
 def test_missing_side_is_skipped(open_settings: Settings) -> None:
     """Draw without a market is reported as missing and never selected."""
-    consensus = _consensus(open_settings, home=0.30, draw=0.50, away=0.20)
-    markets = {"home": make_market(0.25), "away": make_market(0.25)}
+    consensus = _consensus(open_settings, home=0.45, draw=0.35, away=0.20)
+    markets = {"home": make_market(0.40), "away": make_market(0.40)}
     result = compute_edge(consensus, markets, open_settings)
     assert result.missing_sides == ["draw"]
     assert result.side == "home"
-    assert result.model_prob == pytest.approx(0.30)
+    assert result.model_prob == pytest.approx(0.45)
 
 
 def test_pick_best_side_and_single_wrapper(open_settings: Settings) -> None:
@@ -123,7 +123,7 @@ def test_pick_best_side_and_single_wrapper(open_settings: Settings) -> None:
     side, gap = pick_best_side(consensus, markets)
     assert side == "draw"
     assert gap == pytest.approx(0.04)
-    single = compute_edge_single(consensus, make_market(0.26), open_settings, "draw")
+    single = compute_edge_single(consensus, make_market(0.20), open_settings, "draw")
     assert single.side == "draw"
 
 

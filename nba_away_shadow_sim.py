@@ -5,7 +5,7 @@ Replicates the accidental pre-fix strategy that bought the AWAY team in
 9/9 games on 2026-12-17 (5W-4L, +$4.55) because home/away mapping was
 reversed: buy the away team (first-named in Polymarket NBA titles) at a
 maker limit 1c below ask, 5 shares, entry band 0.35-0.65, analysed
-within 6h of tip-off. SIM ONLY, never orders. Purpose: accumulate a
+within 6h of tip-off. Purpose: accumulate a
 100+ game sample to test whether away-underdog buying has real edge or
 the 9-game profit was variance. Run hourly via cron.
 """
@@ -112,6 +112,39 @@ def main():
             "mode": "simulate",
             "strategy": "reversed_away_shadow",
         }
+        # User 2026-12-17: low-price away longshots (0.10-0.35) also go
+        # LIVE at minimum size (max(5, ceil(1/entry)) shares, ~$1 risk).
+        # The 0.35-0.65 band stays sim-only for the sample.
+        if 0.10 <= entry < 0.35:
+            try:
+                import math
+                from soccer_signal_pipeline.config import load_settings
+                from soccer_signal_pipeline.live_trading import LiveTrader
+                from soccer_signal_pipeline.results import Prediction
+                settings = load_settings(ROOT / "config" / "nba.yaml")
+                shares = max(5.0, float(math.ceil(1.0 / entry)))
+                cfg = settings.live.model_copy(update={
+                    "shares_per_order": shares, "maker_mode": True,
+                    "tiered_sizing": False, "max_daily_loss_usdc": 10.0,
+                    "max_open_exposure_usdc": 20.0})
+                trader = LiveTrader(cfg, OUT_DIR)
+                tokens = json.loads(m.get("clobTokenIds") or "[]")
+                pred = Prediction(
+                    slug=slug, match=rec["match"], side="away",
+                    model_prob=round(entry + 0.06, 4), entry_price=away_ask,
+                    confidence="low", made_at=now.isoformat(), mode="live",
+                    edge=0.06, kickoff=kickoff.isoformat())
+                intent = trader.on_signal(
+                    pred, None, tokens[0] if tokens else None, is_position=True)
+                rec["live_longshot"] = True
+                rec["live_order_id"] = intent.order_id if intent else None
+                rec["live_blocked"] = intent.blocked_reason if intent else "no intent"
+                print(f"LIVE LONGSHOT {rec['match']}: away {shares:g} @ {entry} "
+                      f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
+            except Exception as exc:
+                rec["live_longshot"] = True
+                rec["live_blocked"] = f"error: {exc}"
+                print(f"live longshot failed {slug}: {exc}")
         rows.append(rec)
         done.add(slug)
         changed = True

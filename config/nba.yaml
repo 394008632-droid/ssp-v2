@@ -134,7 +134,8 @@ decision:
   allow_sides: [home, away]
   min_confidence_by_side: {draw: high}
   prefer_sides: [home, away]
-  min_entry_price: 0.35
+  # User 2026-12-17: low-price longshots also trade live at minimum size.
+  min_entry_price: 0.10
   # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
   # above it was positive. A near-zero edge is noise, not opportunity.
   min_edge: 0.02

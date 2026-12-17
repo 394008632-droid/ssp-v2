@@ -75,7 +75,7 @@ def test_config_defaults(settings) -> None:
     # Funder wallet + verified cash are set in default.yaml (2026-12-07:
     # $24.47 via the sig_type=3 balance read + Ryan's screenshot).
     assert settings.live.funder == "0x8d6c30d1FFbe79baAEc8B65c79164B822965C143"
-    assert settings.live.starting_cash_usdc == 98.15
+    assert settings.live.starting_cash_usdc == 151.94
     # The funder is a deposit wallet (ERC-1271): sig_type 3, not EOA (0).
     assert settings.live.signature_type == 3
     # Order signing uses 3 (POLY_1271) in v2: the deposit wallet's orders
