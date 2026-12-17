@@ -669,3 +669,60 @@ LIVE BUY dota2-ina-mkd-2026-12-16 B 5 @ 0.125 order=None status=None blocked=bel
 03:33:46 | INFO    | [1/12] CS2 [nodata] | DNK vs yngods | 市價=1.000
 03:33:53 | INFO    | [2/12] CS2 [nodata] | Voca vs Chicken Coop Esports | 市價=0.953
 03:34:00 | INFO    | [3/12] CS2 [nodata] | fnatic vs magic | 市價=0.515
+03:34:06 | INFO    | [4/12] CS2 [nodata] | Marsborne vs Iowa Stormboar | 市價=0.685
+03:34:14 | INFO    | [5/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.440
+03:34:22 | INFO    | [6/12] CS2 [nodata] | NEXVOID vs TYLOO | 市價=0.180
+03:34:27 | INFO    | [7/12] DOTA2 [nodata] | casinOK vs Team Lynx | 市價=0.425
+03:34:33 | INFO    | [8/12] DOTA2 [real] | Indonesia vs North Macedonia | 市價=0.865
+03:34:39 | INFO    | [9/12] CS2 [nodata] | Envy vs Eternal Fire | 市價=0.405
+03:34:45 | INFO    | [10/12] DOTA2 [nodata] | Mongolia vs Egypt | 市價=0.960
+03:34:50 | INFO    | [11/12] DOTA2 [real] | Kalmychata vs Inner Circle | 市價=0.595
+03:34:57 | INFO    | [12/12] DOTA2 [partial] | Indonesia vs Venezuela | 市價=0.956
+03:35:03 | INFO    | ========================================================================
+03:35:03 | INFO    | 預測摘要
+03:35:03 | INFO    | ========================================================================
+03:35:03 | INFO    |   [CS2 BO3 nodata] DNK vs yngods | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.50 | AVOID
+03:35:03 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，唯一有效訊號是 Polymarket 系列賽價格已頂到 1.000 且成交量充足，顯示市場認定 DNK 具壓倒性優勢。依 BO3 結構回推，單圖勝率應低於系列賽隱含值，故取上限區間 ...
+03:35:03 | INFO    |   [CS2 BO3 nodata] Voca vs Chicken Coop Esports | 市價 0.953 → 模型 0.947 (edge -0.006) | conf 0.55 | HOLD
+03:35:03 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場價格為主要錨點。系列賽 0.953 的定價隱含 Voca 單圖勝率約 0.86–0.88，故取校準後 0.86。因缺乏可驗證數據，confidence 壓低至 0.55，並保留弱隊...
+03:35:03 | INFO    |   [CS2 BO3 nodata] fnatic vs magic | 市價 0.515 → 模型 0.515 (edge +-0.000) | conf 0.35 | AVOID
+03:35:03 | INFO    |      本場無真實近期戰績或地圖數據，只能以 Polymarket 系列賽價格為主要錨點。BO3 系列價 0.515 約對應單圖勝率 0.51，故給出接近五五開的校準值。因資料嚴重不足，confidence 壓低至 0.35，避...
+03:35:03 | INFO    |   [CS2 BO3 nodata] Marsborne vs Iowa Stormboar | 市價 0.685 → 模型 0.676 (edge -0.009) | conf 0.35 | AVOID
+03:35:03 | INFO    |      本場無任何真實近期戰績或地圖數據，僅能依市場價格反推。以 BO3 公式將系列賽 0.685 換算，單圖勝率約為 0.62，並因資料不足略微向 0.5 收縮。由於完全無法驗證兩隊狀態與地圖池，判斷把握度低，信心值設為 0....
+03:35:03 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.440 → 模型 0.425 (edge -0.015) | conf 0.50 | AVOID
+03:35:03 | INFO    |      HULIGANI 有真實近期戰績但僅4勝6負且近期連敗，基本面略偏負面；Team Synapse 完全無數據，不能編造其強弱。以 Polymarket 系列賽 0.440 反推 BO3 單圖勝率約 0.46，再因 A 近...
+03:35:03 | INFO    |   [CS2 BO3 nodata] NEXVOID vs TYLOO | 市價 0.180 → 模型 0.104 (edge -0.076) | conf 0.33 | AVOID
+03:35:03 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，唯一可靠訊號是 Polymarket 的 0.18 定價，隱含 NEXVOID 單圖勝率約兩成。TYLOO 作為成熟亞太組織在名氣與經驗上佔優，但這屬歷史名氣權重，不足以大幅偏離市場...
+03:35:03 | INFO    |   [DOTA2 BO3 nodata] casinOK vs Team Lynx | 市價 0.425 → 模型 0.425 (edge +0.000) | conf 0.35 | AVOID
+03:35:03 | INFO    |      本場缺乏雙方近期戰績與地圖數據，只能以 Polymarket 系列賽勝率反推。BO3 系列賽 0.425 約對應單圖勝率 0.45，故給出接近市場隱含值的校準。由於資料品質為 nodata，信心度低，且不編造任何戰績或地...
+03:35:03 | INFO    |   [DOTA2 BO1 real] Indonesia vs North Macedonia | 市價 0.865 → 模型 0.780 (edge -0.085) | conf 0.42 | AVOID
+03:35:03 | INFO    |      兩隊近10場同為7勝3負，表面狀態接近，但市場仍給 Indonesia 高達0.865的隱含勝率，說明其整體實力或對手品質可能被市場看好。考量 BO1 高變異與缺乏交手、地圖池資料，將勝率由市場價向下校準至0.78，避免...
+03:35:03 | INFO    |   [CS2 BO3 nodata] Envy vs Eternal Fire | 市價 0.405 → 模型 0.396 (edge -0.009) | conf 0.35 | AVOID
+03:35:03 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以市場價格為主要錨點。Polymarket 系列賽價格 0.405 反推單圖勝率約 0.43-0.44，與 Eternal Fire 在層級與經驗上的名氣優勢方向一致，故微調至 0.4...
+03:35:03 | INFO    |   [DOTA2 BO1 nodata] Mongolia vs Egypt | 市價 0.960 → 模型 0.870 (edge -0.090) | conf 0.35 | AVOID
+03:35:03 | INFO    |      市場以 0.960 定價 Mongolia 為大熱, 但本場為 BO1 且兩隊均無可驗證的近況數據, 單圖變異性高。依優先權重無法以狀態或地圖數據支撐極端機率, 故將勝率由市場價向下校準至 0.87。資料嚴重不足, 信心...
+03:35:03 | INFO    |   [DOTA2 BO3 real] Kalmychata vs Inner Circle | 市價 0.595 → 模型 0.590 (edge -0.005) | conf 0.55 | HOLD
+03:35:03 | INFO    |      雙方近10場皆為7勝3負，近期狀態接近，沒有明顯一方碾壓的證據。以 Polymarket 系列賽 A 勝率 0.595 反推 BO3 單圖勝率約在 0.56 附近，因此給予 Kalmychata 輕微優勢。由於缺少地圖池...
+03:35:03 | INFO    | ★ [DOTA2 BO1 partial] Indonesia vs Venezuela | 市價 0.956 → 模型 0.880 (edge -0.076) | conf 0.55 | BUY_B
+03:35:03 | INFO    |      Indonesia 有可驗證的近期 7勝3負，狀態與市場定價方向一致，因此給予明顯偏高的單圖勝率。但 Venezuela 完全沒有真實近期數據，且 BO1 波動大，不能直接採用市場 0.956 的極端價格。校準後將 A ...
+03:35:03 | INFO    | ------------------------------------------------------------------------
+03:35:03 | INFO    | 總場次: 12 | 價值單: 1
+03:35:03 | INFO    | 價值單:
+03:35:03 | INFO    |   → 買 Venezuela            | edge=-0.076 | conf=0.55 | vol=6,974 | partial
+03:35:03 | INFO    | 平均 |edge|: 0.0350 | 最大 |edge|: 0.0900
+03:35:03 | INFO    | JSON → outputs/predictions_20261217_033314.json
+03:35:03 | INFO    | CSV  → outputs/predictions_20261217_033314.csv
+03:35:03 | INFO    | 完成 | run_id=20261217_033314 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 3,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+2026-12-17 03:35:17.917 +00:00 | WARNING  | soccer_signal_pipeline.live_trading:blocked:813 - live order blocked for dota2-ina-ven1-2026-12-16: order would be rejected: 5.00 shares / $0.15 is below the Polymarket minimum (5 shares / $1.00)
+LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=below_minimum
+=== round done ===
