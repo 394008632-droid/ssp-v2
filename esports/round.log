@@ -597,3 +597,63 @@ skip dota2-ina-mkd-2026-12-16: market closed/missing
 01:33:35 | INFO    | [DOTA2] API 返回 6 個事件
 01:33:37 | INFO    | [VALORANT] API 返回 6 個事件
 01:33:37 | INFO    | 流動性過濾後: 18/23 場
+01:34:00 | INFO    | [1/12] CS2 [nodata] | DENDELE CS vs Turma do Pagode | 市價=1.000
+01:34:08 | INFO    | [2/12] VALORANT [partial] | 9z Team vs Leones | 市價=1.000
+01:34:16 | INFO    | [3/12] CS2 [nodata] | DNK vs yngods | 市價=1.000
+01:34:22 | INFO    | [4/12] CS2 [nodata] | Rebels Gaming vs ABT Esports | 市價=0.001
+01:34:29 | INFO    | [5/12] CS2 [nodata] | ABT Esports vs SemperFi Esports | 市價=1.000
+01:34:36 | INFO    | [6/12] CS2 [nodata] | Rebels Gaming vs FC Famalicão Esports | 市價=0.001
+01:34:41 | INFO    | [7/12] CS2 [nodata] | Without a Roof vs Detonate | 市價=0.565
+01:34:46 | INFO    | [8/12] DOTA2 [real] | Indonesia vs North Macedonia | 市價=0.865
+01:34:53 | INFO    | [9/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.440
+01:35:01 | INFO    | [10/12] DOTA2 [nodata] | casinOK vs Team Lynx | 市價=0.425
+01:35:07 | INFO    | [11/12] DOTA2 [nodata] | Mongolia vs Egypt | 市價=0.900
+01:35:13 | INFO    | [12/12] DOTA2 [real] | Kalmychata vs Inner Circle | 市價=0.585
+01:35:20 | INFO    | ========================================================================
+01:35:20 | INFO    | 預測摘要
+01:35:20 | INFO    | ========================================================================
+01:35:20 | INFO    |   [CS2 BO3 nodata] DENDELE CS vs Turma do Pagode | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+01:35:20 | INFO    |      市場以 1.000 定價 DENDELE CS 勝出系列賽，顯示共識認為雙方實力差距極大；但本場無任何真實近期戰績或地圖數據，無法獨立驗證。依 BO3 結構，系列賽近確定者的單圖勝率通常落在 0.85~0.92，故取上限...
+01:35:20 | INFO    |   [VALORANT BO5 partial] 9z Team vs Leones | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+01:35:20 | INFO    |      市場價格與 Leones 曾 0:3 敗給 9z 體系，均指向 A 方大幅領先；但 A 方近期真實數據缺失，且單圖波動高於系列賽，因此將單圖勝率校準在 0.87 而非貼近 1.0。信心受資料不完整限制，僅給中等偏低。 [...
+01:35:20 | INFO    |   [CS2 BO3 nodata] DNK vs yngods | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.35 | AVOID
+01:35:20 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，無法編造或量化實力差距。市場對 DNK 勝系列賽的價格達 1.000，顯示其被視為極端熱門，因此單圖勝率應偏高但受 BO3 單圖波動限制。依規則將單圖勝率壓在 0.92 以下並給出 0...
+01:35:20 | INFO    |   [CS2 BO1 nodata] Rebels Gaming vs ABT Esports | 市價 0.001 → 模型 0.080 (edge +0.080) | conf 0.30 | AVOID
+01:35:20 | INFO    |      兩隊均無可驗證的真實近期戰績或地圖數據，唯一可靠訊號是市場價格：A 的系列賽勝率被壓到 0.001，等於市場認定 ABT Esports 實力明顯占優。依模型限制將機率下限鎖在 0.08，反映極端定價但仍保留 BO1 的...
+01:35:20 | INFO    |   [CS2 BO1 nodata] ABT Esports vs SemperFi Esports | 市價 1.000 → 模型 0.880 (edge -0.119) | conf 0.45 | AVOID
+01:35:20 | INFO    |      本場無任何真實戰績或地圖數據可佐證，唯一有效訊號是 Polymarket 價格已達 1.000，顯示市場認定 ABT Esports 具壓倒性優勢。考量 BO1 的高變異性與資料品質為 nodata，將勝率校準至 0.8...
+01:35:20 | INFO    |   [CS2 BO1 nodata] Rebels Gaming vs FC Famalicão Esports | 市價 0.001 → 模型 0.080 (edge +0.080) | conf 0.42 | AVOID
+01:35:20 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，唯一有效訊號是市場價格 0.001，顯示 B 隊被視為壓倒性熱門。依規則將勝率下限鎖在 0.08，反映極端定價但不承認近乎零的勝率。由於缺乏真實數據佐證，且 BO1 變異大，信心度壓...
+01:35:20 | INFO    |   [CS2 BO3 nodata] Without a Roof vs Detonate | 市價 0.565 → 模型 0.545 (edge -0.020) | conf 0.30 | AVOID
+01:35:20 | INFO    |      本場完全缺乏真實戰績與地圖數據，唯一可靠訊號是市場對 A 隊系列賽的 0.565 定價，反推單圖勝率約 0.54。由於無從驗證兩隊實力，我將估計向 0.5 收縮至 0.53，以降低對單一市場價格的過度信任。信心偏低，反映...
+01:35:20 | INFO    | ★ [DOTA2 BO1 real] Indonesia vs North Macedonia | 市價 0.865 → 模型 0.800 (edge -0.065) | conf 0.55 | BUY_B
+01:35:20 | INFO    |      Indonesia 近期狀態穩定且市場定價明顯看好，但雙方近10場同為7勝3負，且缺乏直接交手與地圖數據。BO1 制下強隊容錯低，因此將勝率由市場隱含的約0.865下調至0.80。整體判斷偏向 Indonesia，但信心...
+01:35:20 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.440 → 模型 0.381 (edge -0.059) | conf 0.50 | AVOID
+01:35:20 | INFO    |      HULIGANI 雖有真實近期戰績，但近10場4勝6負且最近5場僅1勝，狀態訊號偏負面。Team Synapse 完全缺乏真實數據，無法建立可靠強度基準，因此只能以市場系列賽價格 0.440 作為主要錨點並略微下調。單圖...
+01:35:20 | INFO    |   [DOTA2 BO3 nodata] casinOK vs Team Lynx | 市價 0.425 → 模型 0.410 (edge -0.015) | conf 0.30 | AVOID
+01:35:20 | INFO    |      本場完全缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格 0.425 作為唯一錨點。由於 BO3 首圖的隨機性高於系列賽，單圖勝率應向 0.5 回歸，故取約 0.44。資料嚴重不足，confidenc...
+01:35:20 | INFO    |   [DOTA2 BO1 nodata] Mongolia vs Egypt | 市價 0.900 → 模型 0.840 (edge -0.060) | conf 0.38 | AVOID
+01:35:20 | INFO    |      兩隊均無真實近期戰績可查，唯一可依據的訊號是市場價格 0.900，代表市場對 Mongolia 有明顯但非壓倒性的信心。考量 BO1 的高變異性與資料完全缺失，將勝率自 0.90 向下校準至 0.84，以反映爆冷與資訊不...
+01:35:20 | INFO    |   [DOTA2 BO3 real] Kalmychata vs Inner Circle | 市價 0.585 → 模型 0.575 (edge -0.010) | conf 0.35 | AVOID
+01:35:20 | INFO    |      兩隊近10場戰績完全相同，皆為7勝3負，沒有足夠數據顯示明顯實力差距。市場系列賽價格 0.585 僅反映 Kalmychata 輕微領先，換算 BO3 單圖勝率約在 0.55 附近。由於缺少地圖池、選邊與直接交手資訊，只...
+01:35:20 | INFO    | ------------------------------------------------------------------------
+01:35:20 | INFO    | 總場次: 12 | 價值單: 1
+01:35:20 | INFO    | 價值單:
+01:35:20 | INFO    |   → 買 North Macedonia      | edge=-0.065 | conf=0.55 | vol=26,853 | real
+01:35:20 | INFO    | 平均 |edge|: 0.0547 | 最大 |edge|: 0.1195
+01:35:20 | INFO    | JSON → outputs/predictions_20261217_013330.json
+01:35:20 | INFO    | CSV  → outputs/predictions_20261217_013330.csv
+01:35:20 | INFO    | 完成 | run_id=20261217_013330 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 2,
+  "newly_settled": 0,
+  "total_settled": 0,
+  "wins": 0,
+  "losses": 0,
+  "win_rate": null,
+  "total_pnl_per_unit": 0,
+  "roi": null
+}
+2026-12-17 01:35:31.364 +00:00 | WARNING  | soccer_signal_pipeline.live_trading:blocked:813 - live order blocked for dota2-ina-mkd-2026-12-16: order would be rejected: 5.00 shares / $0.60 is below the Polymarket minimum (5 shares / $1.00)
+LIVE BUY dota2-ina-mkd-2026-12-16 B 5 @ 0.125 order=None status=None blocked=below_minimum
+=== round done ===
