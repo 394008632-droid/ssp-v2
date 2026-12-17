@@ -1133,3 +1133,57 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
 17:33:19 | INFO    | 流動性過濾後: 19/23 場
 17:33:44 | INFO    | [1/12] CS2 [nodata] | fnatic vs magic | 市價=0.001
 17:33:50 | INFO    | [2/12] DOTA2 [real] | Zero Tenacity vs CyberHero | 市價=0.000
+17:33:59 | INFO    | [3/12] CS2 [nodata] | M80 vs ZOTIX | 市價=0.855
+17:34:06 | INFO    | [4/12] CS2 [nodata] | WBT Academy vs BIG Academy | 市價=1.000
+17:34:12 | INFO    | [5/12] CS2 [nodata] | Inner Circle Academy vs Sökerorg | 市價=0.001
+17:34:20 | INFO    | [6/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.295
+17:34:29 | INFO    | [7/12] CS2 [nodata] | PURE vs HOTU | 市價=0.075
+17:34:34 | INFO    | [8/12] CS2 [nodata] | Heroic vs BBL | 市價=0.695
+17:34:41 | INFO    | [9/12] VALORANT [real] | FUT Esports vs Eternal Fire | 市價=1.000
+17:34:50 | INFO    | [10/12] DOTA2 [nodata] | 7Hope eSports vs Spirit Academy | 市價=0.000
+17:34:56 | INFO    | [11/12] DOTA2 [real] | HULIGANI vs Zero Tenacity | 市價=0.705
+17:35:05 | INFO    | [12/12] DOTA2 [partial] | MODUS vs Monaspa | 市價=0.710
+17:35:14 | INFO    | ========================================================================
+17:35:14 | INFO    | 預測摘要
+17:35:14 | INFO    | ========================================================================
+17:35:14 | INFO    |   [CS2 BO3 nodata] fnatic vs magic | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+17:35:14 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場價格為主要訊號。Polymarket 對 fnatic 系列賽勝率僅 0.001，代表市場認為 magic 具壓倒性優勢；在 BO3 下，fnatic 的單圖勝率應接近下限。因資料...
+17:35:14 | INFO    |   [DOTA2 BO3 real] Zero Tenacity vs CyberHero | 市價 0.000 → 模型 0.410 (edge +0.410) | conf 0.55 | AVOID
+17:35:14 | INFO    |      以近期狀態與交手紀錄來看，CyberHero 近10場與近三次 H2H 都略優於 Zero Tenacity，因此 Game 1 給 B 小幅優勢。Zero Tenacity 仍有連勝與反彈能力，且單圖波動大，所以 A ...
+17:35:14 | INFO    |   [CS2 BO3 nodata] M80 vs ZOTIX | 市價 0.855 → 模型 0.832 (edge -0.023) | conf 0.45 | AVOID
+17:35:14 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場價格與隊伍層級落差推估。將系列賽 0.855 依 BO3 公式回推，單圖勝率約 0.75，但考量資料完全缺失與市場可能的溢價，略微下調至 0.74。ZOTIX 資訊不足是最大不...
+17:35:14 | INFO    |   [CS2 BO3 nodata] WBT Academy vs BIG Academy | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+17:35:14 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場價格與成交量為主。A 的系列賽價格達 1.000，理論上單圖勝率應偏高，但受單圖方差與資料不足限制，將機率校準至上限 0.92。confidence 設為 0.55，反映市場訊號強...
+17:35:14 | INFO    |   [CS2 BO3 nodata] Inner Circle Academy vs Sökerorg | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.38 | AVOID
+17:35:14 | INFO    |      市場把 Inner Circle Academy 的系列賽勝率定在 0.001，換算 BO3 單圖勝率約為低個位數百分比，顯示 A 是壓倒性劣勢方。由於完全沒有近期戰績、地圖與陣容資料，只能以市場價格為主，並依規定把單圖...
+17:35:14 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.295 → 模型 0.295 (edge +0.001) | conf 0.40 | AVOID
+17:35:14 | INFO    |      Yellow Submarine 有可驗證的 6勝4負近期戰績，但最近兩場輸給 MODUS，顯示狀態不穩。Dawn Bulls 無真實近期數據，無法合理評估其競爭力，因此只能以市場價格為主要錨點。將系列賽 0.295 粗...
+17:35:14 | INFO    |   [CS2 BO3 nodata] PURE vs HOTU | 市價 0.075 → 模型 0.077 (edge +0.002) | conf 0.40 | AVOID
+17:35:14 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場定價為主要錨點。系列賽價 0.075 在 BO3 獨立地圖假設下，約對應單圖勝率 0.17。因資料品質為 nodata，將估計壓低至保守範圍並限制信心。
+17:35:14 | INFO    |   [CS2 BO3 nodata] Heroic vs BBL | 市價 0.695 → 模型 0.691 (edge -0.004) | conf 0.35 | AVOID
+17:35:14 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是市場系列賽價格 0.695。以 BO3 獨立圖模型反推，單圖勝率約落在 0.63，並依『資料不足需向 0.5 收縮』原則略微保守處理。Heroic 的隊伍層級與名氣高於 B...
+17:35:14 | INFO    |   [VALORANT BO3 real] FUT Esports vs Eternal Fire | 市價 1.000 → 模型 0.648 (edge -0.351) | conf 0.55 | AVOID
+17:35:14 | INFO    |      FUT 近期直接以 2:1 擊敗 Eternal Fire，且近5場勝率略優於對手，因此單圖應小幅領先。Eternal Fire 近10場 6勝4負並非弱旅，但近期有 BBL 與 Galatasaray 的失利，穩定性較...
+17:35:14 | INFO    |   [DOTA2 BO3 nodata] 7Hope eSports vs Spirit Academy | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+17:35:14 | INFO    |      本場無任何真實近期戰績可參考，唯一有效訊號是 Polymarket 系列賽價格對 7Hope 幾乎為零，顯示市場認為雙方實力差距懸殊。Spirit Academy 背靠知名體系，名氣與資源優勢明顯，因此把 A 隊單圖勝率...
+17:35:14 | INFO    |   [DOTA2 BO3 real] HULIGANI vs Zero Tenacity | 市價 0.705 → 模型 0.676 (edge -0.029) | conf 0.55 | HOLD
+17:35:14 | INFO    |      系列賽市場價 0.705 對應單圖約 0.64，但 HULIGANI 近期 4勝6負且正處連敗後剛止敗，Visible 狀態不如價格般強勢。Zero Tenacity 5勝5負同樣不穩，沒有交手與地圖數據可支撐更精細調整...
+17:35:14 | INFO    |   [DOTA2 BO3 partial] MODUS vs Monaspa | 市價 0.710 → 模型 0.718 (edge +0.008) | conf 0.53 | AVOID
+17:35:14 | INFO    |      MODUS 有真實且強勢的近期戰績，但樣本對手強度偏低；Monaspa 完全缺乏近期數據，因此不能過度推高勝率。以系列賽價格0.71回推，單圖勝率約落在0.64至0.65，故校準至0.65。資料完整度不足，信心維持中等偏...
+17:35:14 | INFO    | ------------------------------------------------------------------------
+17:35:14 | INFO    | 總場次: 12 | 價值單: 0
+17:35:14 | INFO    | 平均 |edge|: 0.0855 | 最大 |edge|: 0.4104
+17:35:14 | INFO    | JSON → outputs/predictions_20261217_173312.json
+17:35:14 | INFO    | CSV  → outputs/predictions_20261217_173312.csv
+17:35:14 | INFO    | 完成 | run_id=20261217_173312 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+=== round done ===
