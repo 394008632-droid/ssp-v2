@@ -213,7 +213,7 @@ def test_nba_token_resolution_uses_team_name_outcomes(settings: Settings) -> Non
 
 
 def test_nba_side_index_matches_team_names_and_position(settings: Settings) -> None:
-    """Team-name matching wins; without names the verified [home, away] order applies."""
+    """Team-name matching wins; without names the verified [away, home] order applies."""
     client = PolymarketClient(_nba_settings(settings), dry_run=True)
     names = ["Kings", "Nuggets"]
     assert client._side_index(names, "home", home_team="Kings", away_team="Nuggets") == 0
@@ -225,9 +225,9 @@ def test_nba_side_index_matches_team_names_and_position(settings: Settings) -> N
     assert client._side_index(
         ["Nuggets", "Kings"], "away", home_team="Kings", away_team="Nuggets"
     ) == 0
-    # No team names supplied: positional fallback on the verified shape.
-    assert client._side_index(names, "home") == 0
-    assert client._side_index(names, "away") == 1
+    # No team names supplied: positional fallback, outcomes are [away, home].
+    assert client._side_index(names, "home") == 1
+    assert client._side_index(names, "away") == 0
     # String-form outcomes (as Gamma returns them) parse the same way.
     assert (
         client._side_index('["Kings", "Nuggets"]', "away", home_team="Kings", away_team="Nuggets")
@@ -327,7 +327,8 @@ def test_nba_discovery_finds_games_with_the_moneyline(nba_feed) -> None:
     )
     found = find_upcoming(window_hours=24, tags=("nba",), sport="nba")
     assert [m.slug for m in found] == ["nba-mia-ind-2026-12-07", BASE_UPCOMING]
-    assert found[0].home_team == "Heat" and found[0].away_team == "Pacers"
+    # NBA titles are "Away vs. Home": Heat are away, Pacers home.
+    assert found[0].home_team == "Pacers" and found[0].away_team == "Heat"
 
 
 def test_nba_discovery_defaults_to_the_nba_tag(nba_feed) -> None:

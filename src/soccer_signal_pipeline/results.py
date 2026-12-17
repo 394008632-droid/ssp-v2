@@ -272,9 +272,9 @@ def _fetch_outcome_nba(event: dict, slug: str, home: str, away: str) -> str | No
     """Resolve an NBA game from its moneyline market ONLY.
 
     Live shape (verified 2026-12-07 on 47 resolved games): the moneyline is
-    the one market whose slug is the event slug, with outcomes ``[home, away]``
-    as team names; a home win resolves to prices ``[1, 0]``, an away win to
-    ``[0, 1]``. Spread markets (outcomes also team names, e.g. ``[favorite,
+    the one market whose slug is the event slug, with outcomes ``[away, home]``
+    as team names; an away win resolves to prices ``[1, 0]``, a home win to
+    ``[0, 1]`` (winner is matched by team name below, not position). Spread markets (outcomes also team names, e.g. ``[favorite,
     underdog]``) and totals (``["Over", "Under"]``) resolve to 1.0 on their own
     first outcome just as often, so looking at ANY resolved market - as the
     soccer path does - would settle an away win as a home win whenever an
@@ -284,7 +284,7 @@ def _fetch_outcome_nba(event: dict, slug: str, home: str, away: str) -> str | No
     for market in event.get("markets") or []:
         mslug = str(market.get("slug") or "")
         question = str(market.get("question") or "").strip()
-        if mslug != slug and question.lower() != f"{home} vs. {away}".lower():
+        if mslug != slug and question.lower() not in (f"{away} vs. {home}".lower(), f"{home} vs. {away}".lower()):
             continue
         names = _parse_outcome_names(market.get("outcomes"))
         if names is not None:
@@ -298,8 +298,8 @@ def _fetch_outcome_nba(event: dict, slug: str, home: str, away: str) -> str | No
         prices = _parse_price_list(market.get("outcomePrices"))
         if prices is None or len(prices) != 2:
             continue
-        home_idx = 0
-        away_idx = 1
+        home_idx = 1
+        away_idx = 0
         if names is not None:
             for idx, name in enumerate(names):
                 if _team_name_matches(home, name):

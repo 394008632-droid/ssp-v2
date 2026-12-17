@@ -188,7 +188,7 @@ def match_moneyline_nba(
     Live shape (verified 2026-12-07): an NBA game event publishes a single
     moneyline market whose slug IS the event slug, whose question is the event
     title (``"Kings vs. Nuggets"``) and whose outcomes are the team names,
-    home first (``["Kings", "Nuggets"]``). Both sides share that market, so
+    away first (``["Kings", "Nuggets"]``; Kings are the away team). Both sides share that market, so
     both map to the same slug; the token for each side is picked later by
     :meth:`PolymarketClient._side_index` from the team-name outcomes.
 
@@ -206,7 +206,10 @@ def match_moneyline_nba(
         if not slug:
             continue
         question = str(market.get("question") or "").strip()
-        is_moneyline = slug == base or question.lower() == f"{home_team} vs. {away_team}".lower()
+        is_moneyline = slug == base or question.lower() in (
+            f"{away_team} vs. {home_team}".lower(),
+            f"{home_team} vs. {away_team}".lower(),
+        )
         if not is_moneyline:
             continue
         names = _parse_outcome_names(market.get("outcomes"))
@@ -566,9 +569,9 @@ class PolymarketClient:
         then on the conventional aliases, and fall back to position only for
         negative-risk events where position is the documented contract.
 
-        An NBA moneyline names its tokens with the team names, home first
+        An NBA moneyline names its tokens with the team names, away first
         (``["Kings", "Nuggets"]``), so the side is matched against the team
-        names when they are known, and by the verified [home, away] position
+        names when they are known, and by the verified [away, home] position
         when they are not.
         """
         if self.settings.sport == "nba":
@@ -600,7 +603,7 @@ class PolymarketClient:
     ) -> int:
         """Map ``home``/``away`` to an index in an NBA moneyline's outcomes.
 
-        Outcomes are the team names, home first (``["Kings", "Nuggets"]``),
+        Outcomes are the team names, away first (``["Kings", "Nuggets"]``; Kings are the away team),
         verified live across 47 resolved games. The side is matched against
         the team names when they are known, so a flipped order still resolves
         correctly; without team names the verified [home, away] position is
@@ -618,7 +621,7 @@ class PolymarketClient:
                         )
             # Teams unknown or names differ from the request: fall through to
             # the verified positional shape.
-        return {"home": 0, "away": 1}[outcome]
+        return {"home": 1, "away": 0}[outcome]
 
     @staticmethod
     def _first_list(payload: dict[str, Any], fields: list[str]) -> list[Any]:

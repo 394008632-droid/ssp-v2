@@ -221,13 +221,19 @@ def _to_match(
     kickoff = _kickoff(event)
     if kickoff is None or not (floor <= kickoff <= horizon):
         return None
-    home, away = (part.strip() for part in title.split(" vs. ", 1))
+    first, second = (part.strip() for part in title.split(" vs. ", 1))
     if sport == "nba":
+        # Polymarket NBA titles are "Away vs. Home" (verified live
+        # 2026-12-17: "Clippers vs. Hornets", spread-home market is Hornets),
+        # the reverse of soccer's "Home vs. Away".
+        away, home = first, second
         # The nba tag also carries derivative events ("Kings vs. Nuggets -
         # Exact Margin") whose title is not a bare fixture; only a title that
-        # is exactly "Home vs. Away" is a game.
+        # is exactly "Away vs. Home" is a game.
         if " - " in home or " - " in away:
             return None
+    else:
+        home, away = first, second
     if not _has_moneyline(event, home, away, sport=sport):
         return None
     seen.add(slug)
