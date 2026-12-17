@@ -7,7 +7,7 @@ limit at picked-side price + 0.02 (capped at fair - 0.02). Skips decided
 markets (price >=0.98/<=0.02) and matches started >30 min ago.
 Dedupe ledger: signals_live/live_orders.jsonl (written by LiveTrader).
 """
-import glob, json, subprocess, sys
+import glob, json, math, subprocess, sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -94,7 +94,7 @@ def main():
         if ask is None or ask > cap:
             print(f"convert skip {row['slug']}: ask {ask} > cap {cap}, stays cancelled")
             continue
-        taker_cfg = live_cfg.model_copy(update={"maker_mode": False})
+        taker_cfg = live_cfg.model_copy(update={"maker_mode": False, "shares_per_order": float(row.get("shares") or 5.0)})
         taker = LiveTrader(taker_cfg, ESPORTS / "signals_live")
         pred = Prediction(slug=row["slug"] + "-conv", match=row["match"], side="home",
             model_prob=fair, entry_price=cap, confidence=row.get("confidence") or "medium",
@@ -130,13 +130,19 @@ def main():
             snap = client._to_snapshot(client._fetch_book(token), "home")
         except Exception as exc:
             print(f"{slug}: book fail {exc}"); snap = None
+        # User 2026-12-17: low-price value plays auto-increase shares to
+        # meet Polymarket's $1 minimum order value (risk stays ~$1).
+        shares = max(5.0, float(math.ceil(1.0 / limit)))
+        order_trader = LiveTrader(
+            live_cfg.model_copy(update={"shares_per_order": shares}),
+            ESPORTS / "signals_live")
         pred = Prediction(slug=slug, match=f"{m['team_a']} vs {m['team_b']} ({m['game']})",
             side="home", model_prob=round(fair, 4), entry_price=limit,
             confidence="medium" if r["confidence"] >= 0.55 else "low",
             made_at=now.isoformat(), mode="live",
             edge=round(fair - price, 4), kickoff=start)
-        intent = trader.on_signal(pred, snap, token, is_position=True)
-        print(f"LIVE BUY {slug} {'A' if buy_a else 'B'} 5 @ {limit} "
+        intent = order_trader.on_signal(pred, snap, token, is_position=True)
+        print(f"LIVE BUY {slug} {'A' if buy_a else 'B'} {shares:g} @ {limit} "
               f"order={intent.order_id} status={intent.order_status} blocked={intent.blocked_reason}")
     return 0
 
