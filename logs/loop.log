@@ -1199,3 +1199,23 @@
 [32m20:16:52[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
 [32m20:18:27[0m | [1mINFO   [0m | [1mfound 4 match(es) within 24h (swept 15 tags)[0m
 [32m20:18:28[0m | [1mINFO   [0m | [1mcycle 1: 4 match(es) in window, 2 due for analysis (discovery+settle took 96s)[0m
+[32m20:18:29[0m | [1mINFO   [0m | [1mresolved event cdr-cad-spo-2026-12-17 -> {'home': 'cdr-cad-spo-2026-12-17-cad', 'draw': 'cdr-cad-spo-2026-12-17-draw', 'away': 'cdr-cad-spo-2026-12-17-spo'}[0m
+[32m20:18:33[0m | [1mINFO   [0m | [1mCádiz CF vs Real Sporting de Gijón skipped: no tradable side (home: ask depth 9 < min 100 at 0.360; draw: ask 0.300 below min entry 0.350 (market treats this outcome as settled); away: side not in allow_sides ['home', 'draw']) (no model calls)[0m
+[32m20:18:33[0m | [1mINFO   [0m | [1mresolved event cdr-and-cdt-2026-12-17 -> {'home': 'cdr-and-cdt-2026-12-17-and', 'draw': 'cdr-and-cdt-2026-12-17-draw', 'away': 'cdr-and-cdt-2026-12-17-cdt'}[0m
+[32m20:18:37[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=soccer)[0m
+[32m20:18:41[0m | [1mINFO   [0m | [1mstats ok in 3771 ms[0m
+[32m20:18:41[0m | [33m[1mWARNING[0m | [33m[1mfpl absences fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m20:18:41[0m | [33m[1mWARNING[0m | [33m[1mbsd fetch failed /events/?date_from=2026-12-17&date_to=2026-12-17&limit=200: <urlopen error Remote end closed connection without response>[0m
+[32m20:18:43[0m | [1mINFO   [0m | [1minjury ok in 1877 ms[0m
+[32m20:18:49[0m | [1mINFO   [0m | [1mtactics ok in 6023 ms[0m
+[32m20:18:52[0m | [1mINFO   [0m | [1mverify ok in 3491 ms[0m
+[32m20:18:52[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on away (max gap 0.060); mean used[0m
+[32m20:19:04[0m | [1mINFO   [0m | [1mreconciled in 11846 ms: confidence medium (capped at medium), max gap 0.015[0m
+[32m20:19:06[0m | [1mINFO   [0m | [1mresolved event cdr-and-cdt-2026-12-17 -> {'home': 'cdr-and-cdt-2026-12-17-and', 'draw': 'cdr-and-cdt-2026-12-17-draw', 'away': 'cdr-and-cdt-2026-12-17-cdt'}[0m
+[32m20:19:09[0m | [1mINFO   [0m | [1mbook home: bid 0.5200 x2548 | ask 0.5300 x737 | mid 0.5250 | spread 0.0100[0m
+[32m20:19:09[0m | [1mINFO   [0m | [1mbook draw: bid 0.2600 x2347 | ask 0.2700 x10 | mid 0.2650 | spread 0.0100[0m
+[32m20:19:09[0m | [1mINFO   [0m | [1mbook away: bid 0.2000 x1175 | ask 0.2100 x1286 | mid 0.2050 | spread 0.0100[0m
+[32m20:19:09[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m20:19:09[0m | [1mINFO   [0m | [1msignal side=none edge=-0.1550 kelly=0.0000 confidence=medium[0m
+[32m20:19:10[0m | [1mINFO   [0m | [1mFC Andorra vs CD Tenerife -> no trade[0m
+[32m20:19:10[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
