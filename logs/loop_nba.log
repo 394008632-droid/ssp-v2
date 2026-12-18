@@ -1614,3 +1614,188 @@
 [32m01:50:19[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 12 order(s)[0m
 [32m01:50:19[0m | [1mINFO   [0m | [1mcycle 5: 12 match(es) in window, 0 due for analysis (discovery+settle took 14s)[0m
 [32m01:50:19[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m02:03:51[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m02:04:27[0m | [1mINFO   [0m | [1mfound 12 match(es) within 24h (swept 1 tags)[0m
+[py_clob_client_v2] request error: _ssl.c:983: The handshake operation timed out
+[py_clob_client_v2] request error: The read operation timed out
+[32m02:05:05[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 10 order(s)[0m
+[32m02:05:05[0m | [33m[1mWARNING[0m | [33m[1mlive reconcile: nba-lac-cha-2026-12-16: PolyApiException[status_code=None, error_message=Request exception!][0m
+[32m02:05:05[0m | [33m[1mWARNING[0m | [33m[1mlive reconcile: nba-atl-den-2026-12-17: PolyApiException[status_code=None, error_message=Request exception!][0m
+[32m02:05:05[0m | [1mINFO   [0m | [1mcycle 1: 12 match(es) in window, 3 due for analysis (discovery+settle took 74s)[0m
+[32m02:05:27[0m | [1mINFO   [0m | [1mresolved NBA event nba-okc-cha-2026-12-18 -> {'home': 'nba-okc-cha-2026-12-18', 'away': 'nba-okc-cha-2026-12-18'}[0m
+[32m02:05:39[0m | [31m[1mERROR  [0m | [31m[1mcycle 1 crashed: Malformed reply[0m
+[33m[1mTraceback (most recent call last):[0m
+
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1m__main__.py[0m", line [33m10[0m, in [35m<module>[0m
+    [1msys[0m[35m[1m.[0m[1mexit[0m[1m([0m[1mmain[0m[1m([0m[1m)[0m[1m)[0m
+    [36m│   │    └ [0m[36m[1m<function main at 0x7d45b9922700>[0m
+    [36m│   └ [0m[36m[1m<built-in function exit>[0m
+    [36m└ [0m[36m[1m<module 'sys' (built-in)>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mcli.py[0m", line [33m796[0m, in [35mmain[0m
+    [35m[1mreturn[0m [1m_COMMANDS[0m[1m[[0m[1margs[0m[35m[1m.[0m[1mcommand[0m[1m][0m[1m([0m[1margs[0m[1m)[0m
+    [36m       │         │    │        └ [0m[36m[1mNamespace(config='config/nba.yaml', command='loop', out='signals_nba', window=24.0, every=1800.0, cycles=0, simulate=True, dr...[0m
+    [36m       │         │    └ [0m[36m[1m'loop'[0m
+    [36m       │         └ [0m[36m[1mNamespace(config='config/nba.yaml', command='loop', out='signals_nba', window=24.0, every=1800.0, cycles=0, simulate=True, dr...[0m
+    [36m       └ [0m[36m[1m{'run': <function cmd_run at 0x7d45b99219e0>, 'loop': <function cmd_loop at 0x7d45b9922520>, 'settle': <function cmd_settle a...[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mcli.py[0m", line [33m705[0m, in [35mcmd_loop[0m
+    [1mstats[0m [35m[1m=[0m [1mrun_loop[0m[1m([0m
+    [36m        └ [0m[36m[1m<function run_loop at 0x7d45b993e020>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m557[0m, in [35mrun_loop[0m
+    [1m_safe_cycle[0m[1m([0m[1msettings[0m[1m,[0m [1mout_dir[0m[1m,[0m [1mstats[0m[1m,[0m [1mwindow_hours[0m[1m,[0m [1msimulate[0m[1m,[0m [1mclock[0m[1m,[0m [1manalyse_within_hours[0m[1m)[0m
+    [36m│           │         │        │      │             │         │      └ [0m[36m[1m6.0[0m
+    [36m│           │         │        │      │             │         └ [0m[36m[1m<built-in function time>[0m
+    [36m│           │         │        │      │             └ [0m[36m[1mTrue[0m
+    [36m│           │         │        │      └ [0m[36m[1m24.0[0m
+    [36m│           │         │        └ [0m[36m[1mLoopStats(cycles=1, matches_checked=1, signals=0, recorded=0, settled=0, skipped=0, failures=1, handled={}, no_trade={})[0m
+    [36m│           │         └ [0m[36m[1mPosixPath('signals_nba')[0m
+    [36m│           └ [0m[36m[1mSettings(sport='nba', providers={'gemini': ProviderCfg(api_key_env='GEMINI_API_KEY', model='gemini-2.5-pro', base_url=None, t...[0m
+    [36m└ [0m[36m[1m<function _safe_cycle at 0x7d45b993e0c0>[0m
+
+> File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m581[0m, in [35m_safe_cycle[0m
+    [1mrun_cycle[0m[1m([0m
+    [36m└ [0m[36m[1m<function run_cycle at 0x7d45b993d760>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m188[0m, in [35mrun_cycle[0m
+    [1mrun_with_deadline[0m[1m([0m
+    [36m└ [0m[36m[1m<function run_with_deadline at 0x7d45b993d940>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m263[0m, in [35mrun_with_deadline[0m
+    [35m[1mraise[0m [1moutcome[0m[1m[[0m[36m"error"[0m[1m][0m
+    [36m      └ [0m[36m[1m{'error': ProtocolError('Malformed reply')}[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m253[0m, in [35mtarget[0m
+    [1moutcome[0m[1m[[0m[36m"value"[0m[1m][0m [35m[1m=[0m [1mfn[0m[1m([0m[1m)[0m
+    [36m│                  └ [0m[36m[1m<function run_cycle.<locals>.<lambda> at 0x7d45b151e200>[0m
+    [36m└ [0m[36m[1m{'error': ProtocolError('Malformed reply')}[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m189[0m, in [35m<lambda>[0m
+    [35m[1mlambda[0m [1mm[0m[35m[1m=[0m[1mmatch[0m[1m:[0m [1m_analyse[0m[1m([0m
+    [36m                └ [0m[36m[1m<function _analyse at 0x7d45b993dd00>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m403[0m, in [35m_analyse[0m
+    [1mblocked[0m [35m[1m=[0m [1m_precheck[0m[1m([0m[1mclient[0m[1m,[0m [1mmatch[0m[1m,[0m [1m_event_settings[0m[1m([0m[1msettings[0m[1m)[0m[1m)[0m
+    [36m          │         │       │      │               └ [0m[36m[1mSettings(sport='nba', providers={'gemini': ProviderCfg(api_key_env='GEMINI_API_KEY', model='gemini-2.5-pro', base_url=None, t...[0m
+    [36m          │         │       │      └ [0m[36m[1m<function _event_settings at 0x7d45b993d8a0>[0m
+    [36m          │         │       └ [0m[36m[1mUpcomingMatch(home_team='Hornets', away_team='Thunder', slug='nba-okc-cha-2026-12-18', kickoff=datetime.datetime(2026, 12, 19...[0m
+    [36m          │         └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+    [36m          └ [0m[36m[1m<function _precheck at 0x7d45b993dc60>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mloop.py[0m", line [33m369[0m, in [35m_precheck[0m
+    [1mbooks[0m [35m[1m=[0m [1mclient[0m[35m[1m.[0m[1mget_market_snapshots[0m[1m([0m[1mrequest[0m[1m)[0m
+    [36m        │      │                    └ [0m[36m[1mMatchRequest(home_team='Hornets', away_team='Thunder', polymarket_slug='nba-okc-cha-2026-12-18', condition_id=None, market='m...[0m
+    [36m        │      └ [0m[36m[1m<function PolymarketClient.get_market_snapshots at 0x7d45b9ac8180>[0m
+    [36m        └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m312[0m, in [35mget_market_snapshots[0m
+    [1msnapshots[0m[1m[[0m[1mside[0m[1m][0m [35m[1m=[0m [1mself[0m[35m[1m.[0m[1mget_mid_price[0m[1m([0m
+    [36m│         │       │    └ [0m[36m[1m<function PolymarketClient.get_mid_price at 0x7d45b9ac80e0>[0m
+    [36m│         │       └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+    [36m│         └ [0m[36m[1m'away'[0m
+    [36m└ [0m[36m[1m{'home': MarketSnapshot(mid_price=0.395, best_bid=0.39, best_ask=0.4, spread=0.01, liquidity=104357.118196, bid_size=43800.14...[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m293[0m, in [35mget_mid_price[0m
+    [1mtoken_id[0m [35m[1m=[0m [1mself[0m[35m[1m.[0m[1m_resolve_token[0m[1m([0m
+    [36m           │    └ [0m[36m[1m<function PolymarketClient._resolve_token at 0x7d45b9ac8540>[0m
+    [36m           └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m446[0m, in [35m_resolve_token[0m
+    [1mtoken_id[0m[1m,[0m [1m_[0m [35m[1m=[0m [1mself[0m[35m[1m.[0m[1m_resolve_token_and_market[0m[1m([0m
+    [36m              │    └ [0m[36m[1m<function PolymarketClient._resolve_token_and_market at 0x7d45b9ac85e0>[0m
+    [36m              └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m476[0m, in [35m_resolve_token_and_market[0m
+    [1mmarket[0m [35m[1m=[0m [1mself[0m[35m[1m.[0m[1m_fetch_market_by_slug[0m[1m([0m[1mslug_or_condition_id[0m[1m)[0m
+    [36m         │    │                     └ [0m[36m[1m'nba-okc-cha-2026-12-18'[0m
+    [36m         │    └ [0m[36m[1m<function PolymarketClient._fetch_market_by_slug at 0x7d45b9ac87c0>[0m
+    [36m         └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m523[0m, in [35m_fetch_market_by_slug[0m
+    [1mdata[0m [35m[1m=[0m [1mself[0m[35m[1m.[0m[1m_get_json[0m[1m([0m[36mf"[0m[1m{[0m[1mGAMMA_BASE_URL[0m[1m}[0m[36m/markets[0m[36m"[0m[1m,[0m [1mparams[0m[35m[1m=[0m[1mquery[0m[1m)[0m
+    [36m       │    │            │                                └ [0m[36m[1m{'slug': 'nba-okc-cha-2026-12-18'}[0m
+    [36m       │    │            └ [0m[36m[1m'https://gamma-api.polymarket.com'[0m
+    [36m       │    └ [0m[36m[1m<function PolymarketClient._get_json at 0x7d45b9ac8b80>[0m
+    [36m       └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m662[0m, in [35m_get_json[0m
+    [35m[1mreturn[0m [1mself[0m[35m[1m.[0m[1m_get_json_once[0m[1m([0m[1murl[0m[1m,[0m [1mparams[0m[1m)[0m
+    [36m       │    │              │    └ [0m[36m[1m{'slug': 'nba-okc-cha-2026-12-18'}[0m
+    [36m       │    │              └ [0m[36m[1m'https://gamma-api.polymarket.com/markets'[0m
+    [36m       │    └ [0m[36m[1m<function PolymarketClient._get_json_once at 0x7d45b9ac8cc0>[0m
+    [36m       └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "[32m/home/hatch/workspace/ssp/src/soccer_signal_pipeline/[0m[32m[1mpolymarket.py[0m", line [33m693[0m, in [35m_get_json_once[0m
+    [1mresponse[0m [35m[1m=[0m [1mself[0m[35m[1m.[0m[1m_client[0m[1m([0m[1m)[0m[35m[1m.[0m[1mget[0m[1m([0m[1murl[0m[1m,[0m [1mparams[0m[35m[1m=[0m[1mparams[0m[1m)[0m
+    [36m           │    │             │           └ [0m[36m[1m{'slug': 'nba-okc-cha-2026-12-18'}[0m
+    [36m           │    │             └ [0m[36m[1m'https://gamma-api.polymarket.com/markets'[0m
+    [36m           │    └ [0m[36m[1m<function PolymarketClient._client at 0x7d45b9ac8ae0>[0m
+    [36m           └ [0m[36m[1m<soccer_signal_pipeline.polymarket.PolymarketClient object at 0x7d45b17341a0>[0m
+
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1053, in get
+    return self.request(
+           │    └ <function Client.request at 0x7d45ba769120>
+           └ <httpx.Client object at 0x7d45b152f590>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           │    │    │             │                      └ <httpx._client.UseClientDefault object at 0x7d45bb4664e0>
+           │    │    │             └ <httpx._client.UseClientDefault object at 0x7d45bb4664e0>
+           │    │    └ <Request('GET', 'https://gamma-api.polymarket.com/markets?slug=nba-okc-cha-2026-12-18')>
+           │    └ <function Client.send at 0x7d45ba769300>
+           └ <httpx.Client object at 0x7d45b152f590>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               │    └ <function Client._send_handling_auth at 0x7d45ba7693a0>
+               └ <httpx.Client object at 0x7d45b152f590>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               │    └ <function Client._send_handling_redirects at 0x7d45ba769440>
+               └ <httpx.Client object at 0x7d45b152f590>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               │    │                    └ <Request('GET', 'https://gamma-api.polymarket.com/markets?slug=nba-okc-cha-2026-12-18')>
+               │    └ <function Client._send_single_request at 0x7d45ba7694e0>
+               └ <httpx.Client object at 0x7d45b152f590>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               │         │              └ <Request('GET', 'https://gamma-api.polymarket.com/markets?slug=nba-okc-cha-2026-12-18')>
+               │         └ <function HTTPTransport.handle_request at 0x7d45ba752980>
+               └ <httpx.HTTPTransport object at 0x7d45b152f440>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           │    │     │              └ <Request [b'GET']>
+           │    │     └ <function ConnectionPool.handle_request at 0x7d45b87fa700>
+           │    └ <SOCKSProxy [Requests: 0 active, 0 queued | Connections: 0 active, 1 idle]>
+           └ <httpx.HTTPTransport object at 0x7d45b152f440>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               │          └ <function Socks5Connection.handle_request at 0x7d45b8716480>
+               └ <Socks5Connection [CONNECTION FAILED]>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpcore/_sync/socks_proxy.py", line 295, in handle_request
+    raise exc
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpcore/_sync/socks_proxy.py", line 244, in handle_request
+    _init_socks5_connection(**kwargs)
+    │                         └ {'stream': <httpcore._backends.sync.SyncStream object at 0x7d45b16be8d0>, 'host': 'gamma-api.polymarket.com', 'port': 443, 'a...
+    └ <function _init_socks5_connection at 0x7d45b88edb20>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/httpcore/_sync/socks_proxy.py", line 98, in _init_socks5_connection
+    response = conn.receive_data(incoming_bytes)
+               │    │            └ b''
+               │    └ <function SOCKS5Connection.receive_data at 0x7d45b87160c0>
+               └ <socksio.socks5.SOCKS5Connection object at 0x7d45b16bede0>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/socksio/socks5.py", line 382, in receive_data
+    reply = SOCKS5Reply.loads(data)
+            │           │     └ b''
+            │           └ <classmethod(<function SOCKS5Reply.loads at 0x7d45b8715120>)>
+            └ <class 'socksio.socks5.SOCKS5Reply'>
+  File "/home/hatch/workspace/ssp/.venv/lib/python3.12/site-packages/socksio/socks5.py", line 254, in loads
+    raise ProtocolError("Malformed reply")
+          └ <class 'socksio.exceptions.ProtocolError'>
+
+[31m[1msocksio.exceptions.ProtocolError[0m:[1m Malformed reply[0m
+[32m02:05:40[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
