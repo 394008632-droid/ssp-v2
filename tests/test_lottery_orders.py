@@ -51,6 +51,32 @@ def test_reserved_and_active_slugs():
     assert lo.active_slugs(state) == {"s1", "s2"}
 
 
+def test_side_ok():
+    # Extreme spread: only the underdog (+points) side.
+    assert not lo.side_ok("1st Half Spread: Newcastle United FC (-2.5)",
+                          "Newcastle United FC")
+    assert lo.side_ok("1st Half Spread: Newcastle United FC (-2.5)",
+                      "Brentford FC")
+    assert not lo.side_ok("2Q Spread: Broncos (-13.5)", "Broncos")
+    assert lo.side_ok("2Q Spread: Broncos (-13.5)", "Raiders")
+    # Small spread: both sides.
+    assert lo.side_ok("Spread: Team A (-1.5)", "Team A")
+    # Player props / exact score: No only.
+    assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
+    assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
+    assert lo.side_ok("Exact Score: Any Other Score?", "No")
+    # O/U: both sides.
+    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Over")
+    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under")
+
+
+def test_dynamic_sell_price():
+    assert lo.dynamic_sell_price(None) == 0.97
+    assert lo.dynamic_sell_price(0.99) == 0.97
+    assert lo.dynamic_sell_price(0.94) == 0.93
+    assert lo.dynamic_sell_price(0.51) == 0.90
+
+
 def test_parse_list():
     assert lo.parse_list('["a", "b"]') == ["a", "b"]
     assert lo.parse_list(["a"]) == ["a"]

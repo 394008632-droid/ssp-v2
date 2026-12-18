@@ -37,6 +37,7 @@ SOCKS_PROXY = "socks5://127.0.0.1:1080"
 GAMMA_API = "https://gamma-api.polymarket.com"
 
 MAX_MARKETS = 20
+MAX_ORDERS = 40
 BUY_PRICE = 0.03
 SELL_PRICE = 0.97
 SHARES = 34.0
@@ -99,6 +100,38 @@ def eligible(market: dict, now: datetime) -> bool:
         return False
     return (now + timedelta(hours=END_MIN_HOURS) < end
             < now + timedelta(days=END_MAX_DAYS))
+
+
+def side_ok(title: str, outcome: str) -> bool:
+    """Only hang buys where a fill implies a fat-finger counterparty.
+
+    A buy @0.03 on the longshot side of an extreme market fills via the
+    rational flow buying the favourite @0.97 (adverse selection, verified
+    2026-12-18: 3 fills all on 1H -2.5 longshots). Hang only:
+    - player props / exact score: the No side (usually the favourite);
+    - spreads with |line| >= 2.5: the underdog (+points) side only;
+    - small spreads and O/U: both sides (near-balanced, any fill is a
+      fat finger).
+    """
+    import re
+    kind = market_kind(title)
+    if kind in ("player_prop", "exact_score"):
+        return outcome == "No"
+    if kind == "spread":
+        m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
+        if m and abs(float(m.group(2))) >= 2.5:
+            spread_team = m.group(1).strip()
+            return outcome.strip() != spread_team
+        return True
+    return True
+
+
+def dynamic_sell_price(best_ask: float | None) -> float:
+    """Undercut the best ask by one tick (queue priority for fat-finger
+    market sells on the other side), capped [0.90, SELL_PRICE]."""
+    if best_ask is None:
+        return SELL_PRICE
+    return round(min(SELL_PRICE, max(0.90, best_ask - 0.01)), 2)
 
 
 def parse_list(value) -> list:
@@ -256,6 +289,8 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
     tick_size = str(tick) if tick in (0.1, 0.01, 0.005, 0.0025, 0.001, 0.0001) else None
     placed = 0
     for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
+        if not side_ok(market.get("question") or "", outcome):
+            continue
         if reserved_usdc(state) + BUY_PRICE * SHARES > MAX_RESERVED_USDC:
             log("reserved cap reached, not placing more")
             break
@@ -298,19 +333,26 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
     return placed
 
 
+def open_buy_count(state: dict) -> int:
+    return sum(1 for o in state["orders"].values()
+               if o["status"] == "open" and o["side"] == "BUY")
+
+
 def replenish(trader: LotteryTrader, state: dict) -> None:
-    slugs = active_slugs(state)
-    need = MAX_MARKETS - len(slugs)
+    need = MAX_ORDERS - open_buy_count(state)
     if need <= 0:
         return
     cash = trader.cash()
     if cash is not None and cash < 60:
         log(f"cash ${cash:.2f} low, not replenishing")
         return
+    slugs = active_slugs(state)
     candidates = [m for m in scan_markets(trader.http)
                   if m.get("slug") not in slugs]
-    log(f"scan: {len(candidates)} candidates, need {need} markets")
-    for market in candidates[:need]:
+    log(f"scan: {len(candidates)} candidates, need {need} buy orders")
+    for market in candidates:
+        if open_buy_count(state) >= MAX_ORDERS:
+            break
         placed = place_market_orders(trader, state, market)
         log(f"{market.get('question')} -> {placed} buy orders "
             f"(reserved ${reserved_usdc(state):.2f})")
@@ -330,7 +372,13 @@ def place_sell(trader: LotteryTrader, state: dict, token: str, pos: dict) -> boo
     if shares < 5 or pos.get("sell_order_id"):
         return False
     try:
-        resp = trader.place_gtc(token, "SELL", SELL_PRICE, shares,
+        book = fetch_book(trader.http, token)
+        _, best_ask, _ = best_prices(book)
+    except Exception:
+        best_ask = None
+    price = dynamic_sell_price(best_ask)
+    try:
+        resp = trader.place_gtc(token, "SELL", price, shares,
                                 is_position=pos["is_position"],
                                 neg_risk=pos["neg_risk"],
                                 tick_size=pos["tick_size"])
@@ -345,15 +393,15 @@ def place_sell(trader: LotteryTrader, state: dict, token: str, pos: dict) -> boo
     state["orders"][resp["order_id"]] = {
         "slug": pos["slug"], "title": pos["title"], "outcome": pos["outcome"],
         "outcome_index": pos["outcome_index"], "token_id": token,
-        "side": "SELL", "price": SELL_PRICE, "shares": shares,
+        "side": "SELL", "price": price, "shares": shares,
         "filled": 0.0, "status": "open", "end_date": pos["end_date"],
         "is_position": pos["is_position"], "neg_risk": pos["neg_risk"],
         "tick_size": pos["tick_size"], "placed_at": now_iso()}
     append_ledger({"ts": now_iso(), "action": "sell_placed", "slug": pos["slug"],
                    "title": pos["title"], "outcome": pos["outcome"],
-                   "price": SELL_PRICE, "shares": shares,
+                   "price": price, "shares": shares,
                    "order_id": resp["order_id"]})
-    log(f"sell hung {pos['title']} {pos['outcome']} {shares:g} @ {SELL_PRICE}")
+    log(f"sell hung {pos['title']} {pos['outcome']} {shares:g} @ {price}")
     save_state(state)
     return True
 
@@ -409,6 +457,17 @@ def handle_sell_fill(state: dict, order_id: str, order: dict, filled: float) -> 
 
 def poll_orders(trader: LotteryTrader, state: dict) -> None:
     now = datetime.now(timezone.utc)
+    # Cancel resting buys on sides the tightened selection no longer hangs.
+    for order_id, order in list(state["orders"].items()):
+        if (order["status"] == "open" and order["side"] == "BUY"
+                and not side_ok(order["title"], order["outcome"])):
+            trader.cancel(order_id)
+            order["status"] = "cancelled"
+            append_ledger({"ts": now_iso(), "action": "cancelled_adverse_side",
+                           "slug": order["slug"], "title": order["title"],
+                           "outcome": order["outcome"], "order_id": order_id})
+            log(f"cancelled adverse side {order['title']} {order['outcome']}")
+            save_state(state)
     for order_id, order in list(state["orders"].items()):
         if order["status"] != "open":
             continue
