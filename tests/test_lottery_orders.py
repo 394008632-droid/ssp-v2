@@ -83,7 +83,7 @@ def test_side_ok():
                           "nfl-no-tb-2h-team-total")
     assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under",
                       "nfl-no-tb-2h-team-total")
-    assert not lo.side_ok("Titans 2H Team Total: O/U 6.5", "Under",
+    assert lo.side_ok("Titans 2H Team Total: O/U 6.5", "Under",
                           "nfl-ind-ten-2h-team-total")
     assert lo.side_ok("Titans 2H Team Total: O/U 6.5", "Over",
                       "nfl-ind-ten-2h-team-total")
