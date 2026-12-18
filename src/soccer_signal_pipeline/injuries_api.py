@@ -292,6 +292,33 @@ ESPN_NBA_INJURIES_URL = (
 ESPN_CACHE_TTL_SEC = 3 * 3600
 
 
+def _egress_proxy_url() -> str | None:
+    """HTTP egress proxy for non-Polymarket data sources.
+
+    The loop services run with https_proxy=socks5://127.0.0.1:1080 (HK
+    tunnel, needed for Polymarket), but ESPN/Akamai 403s the HK exit and
+    urllib cannot speak SOCKS anyway, so every NBA analysis on
+    2026-12-19 ran with no injury data. Route ESPN through the sandbox
+    HTTP egress proxy instead: SSP_EGRESS_PROXY, else the proxy.env the
+    install script writes for the OpenClaw gateway, else a non-SOCKS
+    https_proxy from the environment.
+    """
+    candidates = [os.environ.get("SSP_EGRESS_PROXY", "")]
+    proxy_env = Path.home() / "workspace" / "openclaw" / "proxy.env"
+    try:
+        for line in proxy_env.read_text(encoding="utf-8").splitlines():
+            if line.startswith("https_proxy="):
+                candidates.append(line.split("=", 1)[1].strip())
+                break
+    except Exception:
+        pass
+    candidates.append(os.environ.get("https_proxy", ""))
+    for url in candidates:
+        if url.startswith(("http://", "https://")):
+            return url
+    return None
+
+
 def _fetch_espn_nba_injuries() -> list[dict]:
     """ESPN NBA injury report (no key needed), cached on disk for 3h.
 
@@ -308,7 +335,14 @@ def _fetch_espn_nba_injuries() -> list[dict]:
         request = urllib.request.Request(
             ESPN_NBA_INJURIES_URL, headers={"User-Agent": "Mozilla/5.0"}
         )
-        with urllib.request.urlopen(request, timeout=20) as resp:
+        proxy = _egress_proxy_url()
+        # Explicit handler so the SOCKS tunnel env is never used here.
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler(
+                {"http": proxy, "https": proxy} if proxy else {}
+            )
+        )
+        with opener.open(request, timeout=20) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         rows = payload.get("injuries") or []
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
