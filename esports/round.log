@@ -1993,3 +1993,56 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
 19:34:01 | INFO    | [1/12] CS2 [nodata] | magic vs fnatic | 市價=0.195
 19:34:11 | INFO    | [2/12] CS2 [nodata] | Inner Circle Esports vs B8 | 市價=1.000
 19:34:20 | INFO    | [3/12] DOTA2 [real] | CyberHero vs HULIGANI | 市價=1.000
+19:34:35 | INFO    | [4/12] CS2 [nodata] | WBT Academy vs SAW | 市價=0.655
+19:34:43 | INFO    | [5/12] CS2 [nodata] | HOTU vs BBL | 市價=0.605
+19:34:50 | INFO    | [6/12] VALORANT [real] | CGN Esports vs Team Liquid | 市價=0.000
+19:34:59 | INFO    | [7/12] VALORANT [real] | BBL Esports vs Gentle Mates | 市價=0.001
+19:35:05 | INFO    | [8/12] CS2 [nodata] | Envy vs WBT | 市價=0.675
+19:35:11 | INFO    | [9/12] CS2 [nodata] | DENDELE CS vs BARCA | 市價=0.765
+19:35:16 | INFO    | [10/12] DOTA2 [nodata] | Monaspa vs Team Synapse | 市價=0.540
+19:35:22 | INFO    | [11/12] VALORANT [real] | Sentinels vs LOUD | 市價=0.555
+19:35:29 | INFO    | [12/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.325
+19:35:34 | INFO    | ========================================================================
+19:35:34 | INFO    | 預測摘要
+19:35:34 | INFO    | ========================================================================
+19:35:34 | INFO    |   [CS2 BO5 nodata] magic vs fnatic | 市價 0.195 → 模型 0.191 (edge -0.004) | conf 0.38 | AVOID
+19:35:34 | INFO    |      本場沒有可用的真實近期戰績與地圖數據，因此主要以 Polymarket 系列賽價格反推。A 隊系列賽勝率約 0.195，在 BO5 且假設單圖勝率固定的情況下，對應單圖勝率約 0.32。由於資料嚴重不足，僅能給出低信心度...
+19:35:34 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs B8 | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+19:35:34 | INFO    |      本場無真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格為主要依據。A 的系列賽價格達 1.000，顯示市場幾乎認定其必勝，因此校準後單圖勝率上調至上限附近。但因資料品質為 nodata，無法驗證名氣與狀態...
+19:35:34 | INFO    |   [DOTA2 BO3 real] CyberHero vs HULIGANI | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.58 | AVOID
+19:35:34 | INFO    |      CyberHero 近期戰績與市場定價都明顯優於 HULIGANI，因此單圖勝率應偏高。但雙方近期交手各勝一場，且缺少地圖1專項與選角資料，不能把系列賽近1.000的價格直接套用到單圖。綜合校準後給出約0.88，信心中等...
+19:35:34 | INFO    |   [CS2 BO3 nodata] WBT Academy vs SAW | 市價 0.655 → 模型 0.648 (edge -0.007) | conf 0.45 | AVOID
+19:35:34 | INFO    |      僅能依市場系列賽價格反推單圖勝率，約落在 0.60 附近。由於無任何真實近期戰績、地圖勝率或陣容資訊，判斷高度依賴市場定價，因此信心偏低。未編造戰績或地圖數據。
+19:35:34 | INFO    |   [CS2 BO3 nodata] HOTU vs BBL | 市價 0.605 → 模型 0.604 (edge -0.001) | conf 0.40 | AVOID
+19:35:34 | INFO    |      本場缺乏可驗證的近期戰績與地圖數據，因此主要以 Polymarket 系列賽價格 0.605 作為錨點。以 BO3 獨立地圖近似反推，HOTU 單圖勝率約在 0.57 附近。由於資料品質為 nodata，對真實實力與地圖...
+19:35:34 | INFO    |   [VALORANT BO3 real] CGN Esports vs Team Liquid | 市價 0.000 → 模型 0.061 (edge +0.061) | conf 0.66 | AVOID
+19:35:34 | INFO    |      Liquid 近期直接以 2:0 擊敗 CGN，且其餘敗仗多對上更高層級隊伍，整體實力與對位明顯佔優。CGN 雖近10場 8勝2負，但勝場對手強度偏低，硬仗表現不足。換算到 BO3 單圖，CGN 仍有少量偷圖空間，但不宜...
+19:35:34 | INFO    |   [VALORANT BO3 real] BBL Esports vs Gentle Mates | 市價 0.001 → 模型 0.425 (edge +0.425) | conf 0.40 | AVOID
+19:35:34 | INFO    |      BBL 近10場 7勝3負，Gentle Mates 僅 4勝6負且近期連敗，單就近期狀態 BBL 略佔上風；但最近一次交手 Gentle Mates 以 2:0 取勝，H2H 呈現互有勝負。缺乏地圖池與選圖資訊，單圖勝...
+19:35:34 | INFO    |   [CS2 BO3 nodata] Envy vs WBT | 市價 0.675 → 模型 0.648 (edge -0.027) | conf 0.30 | AVOID
+19:35:34 | INFO    |      本場完全缺乏兩隊近期真實戰績與地圖數據，唯一可靠訊號是市場系列賽價格 0.675，換算單圖勝率約 0.62。由於資料品質為 nodata，需向 0.5 收縮以反映不確定性，故下調至 0.60。此判斷主要反映市場定價而非實...
+19:35:34 | INFO    |   [CS2 BO5 nodata] DENDELE CS vs BARCA | 市價 0.765 → 模型 0.749 (edge -0.016) | conf 0.35 | AVOID
+19:35:34 | INFO    |      本場無任何真實戰績或地圖數據，僅能以 Polymarket 系列賽價格 0.765 作為主要錨點，反推 BO5 下的單圖勝率約 0.64-0.65。考量市場價格可能含偏差且缺乏基本面驗證，我對單圖勝率做輕微回歸至 0.6...
+19:35:34 | INFO    |   [DOTA2 BO3 nodata] Monaspa vs Team Synapse | 市價 0.540 → 模型 0.530 (edge -0.010) | conf 0.35 | AVOID
+19:35:34 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可錨定的是市場系列賽價格 0.540。以 BO3 公式反推，單圖勝率約落在 0.52-0.53，故取 0.52。由於資料品質為 nodata，對判斷把握低，confidence 僅給...
+19:35:34 | INFO    |   [VALORANT BO3 real] Sentinels vs LOUD | 市價 0.555 → 模型 0.545 (edge -0.010) | conf 0.58 | HOLD
+19:35:34 | INFO    |      市場系列賽價格換算後，Sentinels 單圖勝率約在 0.53 附近。雖然 LOUD 近 10 場 8 勝 2 負明顯較佳，但 Sentinels 近期曾 2:0 擊敗 LOUD，且市場仍給 Sentinels 系列賽...
+19:35:34 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.325 → 模型 0.268 (edge -0.057) | conf 0.45 | AVOID
+19:35:34 | INFO    |      Yellow Submarine 有真實且強勢的近10場8勝2負，而 Dawn Bulls 完全缺乏近期數據，因此不宜給 A 過高單圖勝率。市場系列賽價格換算單圖約 0.38，但考量 B 狀態優勢與 A 資訊不足，將 A...
+19:35:34 | INFO    | ------------------------------------------------------------------------
+19:35:34 | INFO    | 總場次: 12 | 價值單: 0
+19:35:34 | INFO    | 平均 |edge|: 0.0597 | 最大 |edge|: 0.4248
+19:35:34 | INFO    | JSON → outputs/predictions_20261218_193311.json
+19:35:34 | INFO    | CSV  → outputs/predictions_20261218_193311.csv
+19:35:34 | INFO    | 完成 | run_id=20261218_193311 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+=== round done ===
