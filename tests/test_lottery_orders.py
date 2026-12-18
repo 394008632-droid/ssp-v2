@@ -59,14 +59,14 @@ def test_side_ok():
                       "Brentford FC")
     assert not lo.side_ok("2Q Spread: Broncos (-13.5)", "Broncos")
     assert lo.side_ok("2Q Spread: Broncos (-13.5)", "Raiders")
-    # Small spread: both sides.
+    # Small spread: underdog side only (tmills profile).
     assert not lo.side_ok("Spread: Team A (-1.5)", "Team A")
     # Player props / exact score: No only.
     assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
     assert lo.side_ok("Exact Score: Any Other Score?", "No")
-    # US O/U: both sides.
-    assert lo.side_ok("Saints 2H Team Total: O/U 13.5", "Over",
+    # US O/U: Under default (tmills profile), team-total Over excluded.
+    assert not lo.side_ok("Saints 2H Team Total: O/U 13.5", "Over",
                       "nfl-no-tb-2026-12-20-2h-team-total-no-13pt5")
     assert lo.side_ok("Saints 2H Team Total: O/U 13.5", "Under",
                       "nfl-no-tb-2026-12-20-2h-team-total-no-13pt5")
