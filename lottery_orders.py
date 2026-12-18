@@ -318,6 +318,46 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
 
 # -- fill / expiry management ---------------------------------------------------
 
+def sellable_shares(shares: float) -> float:
+    """Floor to 2 decimals: fills arrive as e.g. 33.999999 after fees, and
+    selling the nominal 34 exceeds the token balance and is rejected."""
+    import math
+    return math.floor(shares * 100) / 100
+
+
+def place_sell(trader: LotteryTrader, state: dict, token: str, pos: dict) -> bool:
+    shares = sellable_shares(pos["shares"])
+    if shares < 5 or pos.get("sell_order_id"):
+        return False
+    try:
+        resp = trader.place_gtc(token, "SELL", SELL_PRICE, shares,
+                                is_position=pos["is_position"],
+                                neg_risk=pos["neg_risk"],
+                                tick_size=pos["tick_size"])
+    except Exception as exc:
+        append_ledger({"ts": now_iso(), "action": "error", "slug": pos["slug"],
+                       "error": f"sell place: {exc}"})
+        log(f"sell place failed {pos['slug']}: {exc}")
+        pos["sell_retry_after"] = time.time() + 300
+        save_state(state)
+        return False
+    pos["sell_order_id"] = resp["order_id"]
+    state["orders"][resp["order_id"]] = {
+        "slug": pos["slug"], "title": pos["title"], "outcome": pos["outcome"],
+        "outcome_index": pos["outcome_index"], "token_id": token,
+        "side": "SELL", "price": SELL_PRICE, "shares": shares,
+        "filled": 0.0, "status": "open", "end_date": pos["end_date"],
+        "is_position": pos["is_position"], "neg_risk": pos["neg_risk"],
+        "tick_size": pos["tick_size"], "placed_at": now_iso()}
+    append_ledger({"ts": now_iso(), "action": "sell_placed", "slug": pos["slug"],
+                   "title": pos["title"], "outcome": pos["outcome"],
+                   "price": SELL_PRICE, "shares": shares,
+                   "order_id": resp["order_id"]})
+    log(f"sell hung {pos['title']} {pos['outcome']} {shares:g} @ {SELL_PRICE}")
+    save_state(state)
+    return True
+
+
 def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
                     order: dict, filled: float) -> None:
     order["filled"] = filled
@@ -341,32 +381,8 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
     pos["avg_cost"] = (pos["shares"] * pos["avg_cost"]
                        + filled * order["price"]) / total
     pos["shares"] = total
-    if total >= 5 and not pos.get("sell_order_id"):
-        try:
-            resp = trader.place_gtc(token, "SELL", SELL_PRICE, total,
-                                    is_position=order["is_position"],
-                                    neg_risk=order["neg_risk"],
-                                    tick_size=order["tick_size"])
-            pos["sell_order_id"] = resp["order_id"]
-            state["orders"][resp["order_id"]] = {
-                "slug": order["slug"], "title": order["title"],
-                "outcome": order["outcome"],
-                "outcome_index": order["outcome_index"], "token_id": token,
-                "side": "SELL", "price": SELL_PRICE, "shares": total,
-                "filled": 0.0, "status": "open", "end_date": order["end_date"],
-                "is_position": order["is_position"],
-                "neg_risk": order["neg_risk"], "tick_size": order["tick_size"],
-                "placed_at": now_iso()}
-            append_ledger({"ts": now_iso(), "action": "sell_placed",
-                           "slug": order["slug"], "title": order["title"],
-                           "outcome": order["outcome"], "price": SELL_PRICE,
-                           "shares": total, "order_id": resp["order_id"]})
-            log(f"sell hung {order['title']} {order['outcome']} {total:g} @ {SELL_PRICE}")
-        except Exception as exc:
-            append_ledger({"ts": now_iso(), "action": "error",
-                           "slug": order["slug"], "error": f"sell place: {exc}"})
-            log(f"sell place failed {order['slug']}: {exc}")
     save_state(state)
+    place_sell(trader, state, token, pos)
 
 
 def handle_sell_fill(state: dict, order_id: str, order: dict, filled: float) -> None:
@@ -432,6 +448,17 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
                 if pos:
                     pos["sell_order_id"] = None
             save_state(state)
+    # Retry hanging sells for positions whose sell placement failed earlier.
+    for token, pos in list(state["positions"].items()):
+        if pos.get("sell_order_id"):
+            continue
+        if time.time() < float(pos.get("sell_retry_after") or 0):
+            continue
+        end = parse_dt(pos.get("end_date"))
+        if end is not None and now > end - timedelta(
+                hours=CANCEL_BEFORE_END_HOURS):
+            continue
+        place_sell(trader, state, token, pos)
 
 
 def adverse_book_check(trader: LotteryTrader, state: dict) -> None:
