@@ -1799,3 +1799,108 @@
 
 [31m[1msocksio.exceptions.ProtocolError[0m:[1m Malformed reply[0m
 [32m02:05:40[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m02:35:44[0m | [1mINFO   [0m | [1mfound 12 match(es) within 24h (swept 1 tags)[0m
+[32m02:35:53[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 12 order(s)[0m
+[32m02:35:53[0m | [1mINFO   [0m | [1mcycle 2: 12 match(es) in window, 7 due for analysis (discovery+settle took 13s)[0m
+[32m02:35:55[0m | [1mINFO   [0m | [1mresolved NBA event nba-okc-cha-2026-12-18 -> {'home': 'nba-okc-cha-2026-12-18', 'away': 'nba-okc-cha-2026-12-18'}[0m
+[32m02:35:57[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:36:03[0m | [1mINFO   [0m | [1mstats ok in 6050 ms[0m
+[32m02:36:03[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:36:05[0m | [1mINFO   [0m | [1minjury ok in 1851 ms[0m
+[32m02:36:11[0m | [1mINFO   [0m | [1mtactics ok in 6149 ms[0m
+[32m02:36:27[0m | [1mINFO   [0m | [1mverify ok in 16163 ms[0m
+[32m02:36:27[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.117); mean used[0m
+[32m02:36:40[0m | [1mINFO   [0m | [1mreconciled in 12320 ms: confidence low (capped at medium), max gap 0.060[0m
+[32m02:36:41[0m | [1mINFO   [0m | [1mresolved NBA event nba-okc-cha-2026-12-18 -> {'home': 'nba-okc-cha-2026-12-18', 'away': 'nba-okc-cha-2026-12-18'}[0m
+[32m02:36:44[0m | [1mINFO   [0m | [1mbook home: bid 0.3900 x34538 | ask 0.4000 x63339 | mid 0.3950 | spread 0.0100[0m
+[32m02:36:44[0m | [1mINFO   [0m | [1mbook away: bid 0.6000 x63339 | ask 0.6100 x34538 | mid 0.6050 | spread 0.0100[0m
+[32m02:36:44[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:36:44[0m | [1mINFO   [0m | [1msignal side=none edge=-0.1800 kelly=0.0000 confidence=low[0m
+[32m02:36:44[0m | [1mINFO   [0m | [1mHornets vs Thunder -> no trade[0m
+[32m02:36:46[0m | [1mINFO   [0m | [1mresolved NBA event nba-lac-mia-2026-12-18 -> {'home': 'nba-lac-mia-2026-12-18', 'away': 'nba-lac-mia-2026-12-18'}[0m
+[32m02:36:48[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:36:52[0m | [33m[1mWARNING[0m | [33m[1mstats attempt 1 produced invalid output: 1 validation error for BasketballStatsResult type   Extra inputs are not permitted [type=extra_forbidden, input_value='json_object', input_type=str]     For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden[0m
+[32m02:36:55[0m | [1mINFO   [0m | [1mstats ok in 6298 ms[0m
+[32m02:36:55[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:36:57[0m | [1mINFO   [0m | [1minjury ok in 1878 ms[0m
+[32m02:37:03[0m | [1mINFO   [0m | [1mtactics ok in 6776 ms[0m
+[32m02:37:07[0m | [1mINFO   [0m | [1mverify ok in 4085 ms[0m
+[32m02:37:07[0m | [1mINFO   [0m | [1mconsensus medium (max gap 0.038)[0m
+[32m02:37:10[0m | [1mINFO   [0m | [1mresolved NBA event nba-lac-mia-2026-12-18 -> {'home': 'nba-lac-mia-2026-12-18', 'away': 'nba-lac-mia-2026-12-18'}[0m
+[32m02:37:12[0m | [1mINFO   [0m | [1mbook home: bid 0.7800 x36001 | ask 0.7900 x34019 | mid 0.7850 | spread 0.0100[0m
+[32m02:37:12[0m | [1mINFO   [0m | [1mbook away: bid 0.2100 x34019 | ask 0.2200 x36001 | mid 0.2150 | spread 0.0100[0m
+[32m02:37:12[0m | [1mINFO   [0m | [1mchose away: model 0.499 vs entry costs, edge +0.2490 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m02:37:12[0m | [1mINFO   [0m | [1msignal side=away edge=+0.2490 kelly=0.0300 confidence=medium[0m
+[32m02:37:12[0m | [1mINFO   [0m | [1mrecorded prediction: Heat vs Clippers -> away @ 0.220 (edge +0.2490, conf medium)[0m
+[32m02:37:12[0m | [1mINFO   [0m | [1mHeat vs Clippers -> away edge +0.2490 (kicks off in 5.4h)[0m
+[32m02:37:14[0m | [1mINFO   [0m | [1mresolved NBA event nba-lac-mia-2026-12-18 -> {'home': 'nba-lac-mia-2026-12-18', 'away': 'nba-lac-mia-2026-12-18'}[0m
+[32m02:37:19[0m | [1mINFO   [0m | [1mlive order placed for nba-lac-mia-2026-12-18: 0xe9446b8670257f647b1434f57d6e71f6ff528f76dc4fa6efc85e29dd254bee32 @ 0.210 x 5.00 shares ($1.05)[0m
+[32m02:37:19[0m | [1mINFO   [0m | [1mlive intent (live): Heat vs Clippers -> away @ 0.210 x 5.00 shares ($1.05)[0m
+[32m02:37:20[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-was-2026-12-18 -> {'home': 'nba-nyk-was-2026-12-18', 'away': 'nba-nyk-was-2026-12-18'}[0m
+[32m02:37:22[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:37:25[0m | [1mINFO   [0m | [1mstats ok in 2888 ms[0m
+[32m02:37:25[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:37:29[0m | [1mINFO   [0m | [1minjury ok in 3916 ms[0m
+[32m02:37:34[0m | [1mINFO   [0m | [1mtactics ok in 5294 ms[0m
+[32m02:37:39[0m | [1mINFO   [0m | [1mverify ok in 4523 ms[0m
+[32m02:37:39[0m | [1mINFO   [0m | [1mconsensus medium (max gap 0.030)[0m
+[32m02:37:41[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-was-2026-12-18 -> {'home': 'nba-nyk-was-2026-12-18', 'away': 'nba-nyk-was-2026-12-18'}[0m
+[32m02:37:43[0m | [1mINFO   [0m | [1mbook home: bid 0.3000 x2082 | ask 0.3100 x44138 | mid 0.3050 | spread 0.0100[0m
+[32m02:37:43[0m | [1mINFO   [0m | [1mbook away: bid 0.6900 x44138 | ask 0.7000 x2082 | mid 0.6950 | spread 0.0100[0m
+[32m02:37:43[0m | [1mINFO   [0m | [1mchose home: model 0.505 vs entry costs, edge +0.1650 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m02:37:43[0m | [1mINFO   [0m | [1msignal side=home edge=+0.1650 kelly=0.0300 confidence=medium[0m
+[32m02:37:43[0m | [1mINFO   [0m | [1mrecorded prediction: Wizards vs Knicks -> home @ 0.310 (edge +0.1650, conf medium)[0m
+[32m02:37:43[0m | [1mINFO   [0m | [1mWizards vs Knicks -> home edge +0.1650 (kicks off in 5.4h)[0m
+[32m02:37:45[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-was-2026-12-18 -> {'home': 'nba-nyk-was-2026-12-18', 'away': 'nba-nyk-was-2026-12-18'}[0m
+[32m02:37:49[0m | [1mINFO   [0m | [1mlive order placed for nba-nyk-was-2026-12-18: 0xc6116c833589906990b400942fc0821f54d97dcd3fe845dc500e03233cc7c888 @ 0.300 x 5.00 shares ($1.50)[0m
+[32m02:37:49[0m | [1mINFO   [0m | [1mlive intent (live): Wizards vs Knicks -> home @ 0.300 x 5.00 shares ($1.50)[0m
+[32m02:37:49[0m | [1mINFO   [0m | [1mresolved NBA event nba-uta-bos-2026-12-18 -> {'home': 'nba-uta-bos-2026-12-18', 'away': 'nba-uta-bos-2026-12-18'}[0m
+[32m02:37:52[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:37:55[0m | [1mINFO   [0m | [1mstats ok in 3213 ms[0m
+[32m02:37:55[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:37:58[0m | [1mINFO   [0m | [1minjury ok in 2439 ms[0m
+[32m02:38:02[0m | [1mINFO   [0m | [1mtactics ok in 3789 ms[0m
+[32m02:38:07[0m | [1mINFO   [0m | [1mverify ok in 5206 ms[0m
+[32m02:38:07[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.004)[0m
+[32m02:38:09[0m | [1mINFO   [0m | [1mresolved NBA event nba-uta-bos-2026-12-18 -> {'home': 'nba-uta-bos-2026-12-18', 'away': 'nba-uta-bos-2026-12-18'}[0m
+[32m02:38:11[0m | [1mINFO   [0m | [1mbook home: bid 0.8300 x71468 | ask 0.8400 x17351 | mid 0.8350 | spread 0.0100[0m
+[32m02:38:11[0m | [1mINFO   [0m | [1mbook away: bid 0.1600 x17351 | ask 0.1700 x71468 | mid 0.1650 | spread 0.0100[0m
+[32m02:38:11[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:38:11[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0220 kelly=0.0000 confidence=high[0m
+[32m02:38:11[0m | [1mINFO   [0m | [1mCeltics vs Jazz -> no trade[0m
+[32m02:38:13[0m | [1mINFO   [0m | [1mresolved NBA event nba-orl-bkn-2026-12-18 -> {'home': 'nba-orl-bkn-2026-12-18', 'away': 'nba-orl-bkn-2026-12-18'}[0m
+[32m02:38:16[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:38:18[0m | [1mINFO   [0m | [1mstats ok in 2475 ms[0m
+[32m02:38:18[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:38:20[0m | [1mINFO   [0m | [1minjury ok in 2118 ms[0m
+[32m02:38:30[0m | [1mINFO   [0m | [1mtactics ok in 9733 ms[0m
+[32m02:38:38[0m | [1mINFO   [0m | [1mverify ok in 7930 ms[0m
+[32m02:38:38[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.018)[0m
+[32m02:38:40[0m | [1mINFO   [0m | [1mresolved NBA event nba-orl-bkn-2026-12-18 -> {'home': 'nba-orl-bkn-2026-12-18', 'away': 'nba-orl-bkn-2026-12-18'}[0m
+[32m02:38:42[0m | [1mINFO   [0m | [1mbook home: bid 0.3800 x25327 | ask 0.3900 x30308 | mid 0.3850 | spread 0.0100[0m
+[32m02:38:42[0m | [1mINFO   [0m | [1mbook away: bid 0.6100 x30308 | ask 0.6200 x25327 | mid 0.6150 | spread 0.0100[0m
+[32m02:38:42[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:38:42[0m | [1mINFO   [0m | [1msignal side=none edge=+0.0010 kelly=0.0000 confidence=high[0m
+[32m02:38:42[0m | [1mINFO   [0m | [1mNets vs Magic -> no trade[0m
+[32m02:38:44[0m | [1mINFO   [0m | [1mresolved NBA event nba-cle-det-2026-12-18 -> {'home': 'nba-cle-det-2026-12-18', 'away': 'nba-cle-det-2026-12-18'}[0m
+[32m02:38:47[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:38:50[0m | [1mINFO   [0m | [1mstats ok in 3203 ms[0m
+[32m02:38:50[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m02:38:52[0m | [1mINFO   [0m | [1minjury ok in 1820 ms[0m
+[32m02:38:57[0m | [1mINFO   [0m | [1mtactics ok in 5764 ms[0m
+[32m02:39:07[0m | [1mINFO   [0m | [1mverify ok in 10183 ms[0m
+[32m02:39:07[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.022)[0m
+[32m02:39:09[0m | [1mINFO   [0m | [1mresolved NBA event nba-cle-det-2026-12-18 -> {'home': 'nba-cle-det-2026-12-18', 'away': 'nba-cle-det-2026-12-18'}[0m
+[32m02:39:12[0m | [1mINFO   [0m | [1mbook home: bid 0.5000 x94029 | ask 0.5100 x41946 | mid 0.5050 | spread 0.0100[0m
+[32m02:39:12[0m | [1mINFO   [0m | [1mbook away: bid 0.4900 x41946 | ask 0.5000 x94029 | mid 0.4950 | spread 0.0100[0m
+[32m02:39:12[0m | [1mINFO   [0m | [1mchose home: model 0.621 vs entry costs, edge +0.0810 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m02:39:12[0m | [1mINFO   [0m | [1msignal side=home edge=+0.0810 kelly=0.0300 confidence=high[0m
+[32m02:39:12[0m | [1mINFO   [0m | [1mrecorded prediction: Pistons vs Cavaliers -> home @ 0.510 (edge +0.0810, conf high)[0m
+[32m02:39:12[0m | [1mINFO   [0m | [1mPistons vs Cavaliers -> home edge +0.0810 (kicks off in 5.8h)[0m
+[32m02:39:14[0m | [1mINFO   [0m | [1mresolved NBA event nba-cle-det-2026-12-18 -> {'home': 'nba-cle-det-2026-12-18', 'away': 'nba-cle-det-2026-12-18'}[0m
+[32m02:39:18[0m | [1mINFO   [0m | [1mlive order placed for nba-cle-det-2026-12-18: 0x0be22c21b4bf1b6123026d35eba5e1400407883b4359f15b3289029e75af5c36 @ 0.500 x 5.00 shares ($2.50)[0m
+[32m02:39:18[0m | [1mINFO   [0m | [1mlive intent (live): Pistons vs Cavaliers -> home @ 0.500 x 5.00 shares ($2.50)[0m
+[32m02:39:19[0m | [1mINFO   [0m | [1mresolved NBA event nba-gsw-tor-2026-12-18 -> {'home': 'nba-gsw-tor-2026-12-18', 'away': 'nba-gsw-tor-2026-12-18'}[0m
+[32m02:39:21[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:39:24[0m | [1mINFO   [0m | [1mstats ok in 3281 ms[0m
+[32m02:39:24[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
