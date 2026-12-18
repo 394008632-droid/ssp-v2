@@ -9,5 +9,13 @@ done
 rm -f /home/hatch/workspace/ssp/signals/loop.pid \
       /home/hatch/workspace/ssp/signals_nba/loop.pid \
       /home/hatch/workspace/ssp/signals_shadow/loop.pid
+# OpenClaw gateway needs the egress proxy (direct egress is blocked);
+# capture current proxy env for systemd, which does not inherit it.
+if [ -n "$https_proxy" ]; then
+  printf 'https_proxy=%s\nHTTPS_PROXY=%s\nhttp_proxy=%s\nHTTP_PROXY=%s\nall_proxy=%s\nALL_PROXY=%s\n' \
+    "$https_proxy" "$https_proxy" "$https_proxy" "$https_proxy" "$https_proxy" "$https_proxy" \
+    > /home/hatch/workspace/openclaw/proxy.env
+  chmod 600 /home/hatch/workspace/openclaw/proxy.env
+fi
 systemctl daemon-reload
 systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-copytrade ssp-lottery ssp-wechat-notify openclaw-gateway
