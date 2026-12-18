@@ -366,6 +366,39 @@ class LotteryTrader:
 
 # -- market scan ----------------------------------------------------------------
 
+def target_markets(http: Http) -> list[dict]:
+    """Markets tmills-149 has bought in future games, fetched directly.
+
+    Exact replication (user 2026-12-18): his proven markets now show
+    liquidity 200-2000 (hunters/MM piled in after his fills), far above
+    MAX_LIQUIDITY, so the general scan misses exactly the right markets.
+    Mirror his future-game buy markets bypassing volume/liquidity caps;
+    side_ok and game-date filters still apply at placement.
+    """
+    from copy_trader import fetch_activity
+    try:
+        trades = fetch_activity(http, limit=500)
+    except Exception as exc:
+        log(f"target activity fetch failed: {exc}")
+        return []
+    slugs: list[str] = []
+    for t in trades:
+        if t.get("side") != "BUY":
+            continue
+        slug = t.get("slug") or ""
+        if slug and slug not in slugs and not game_too_soon(slug):
+            slugs.append(slug)
+    markets = []
+    for slug in slugs:
+        try:
+            rows = http.get_json(f"{GAMMA_API}/markets", {"slug": slug})
+        except Exception:
+            continue
+        if rows and not rows[0].get("closed"):
+            markets.append(rows[0])
+    return markets
+
+
 def scan_markets(http: Http) -> list[dict]:
     now = datetime.now(timezone.utc)
     params = {
@@ -554,8 +587,13 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     if time.time() < float(state.get("balance_exhausted_until") or 0):
         return
     slugs = active_slugs(state)
-    candidates = [m for m in scan_markets(trader.http)
-                  if m.get("slug") not in slugs]
+    mirrored = [m for m in target_markets(trader.http)
+                if m.get("slug") not in slugs]
+    seen = {m.get("slug") for m in mirrored}
+    candidates = mirrored + [m for m in scan_markets(trader.http)
+                             if m.get("slug") not in slugs
+                             and m.get("slug") not in seen]
+    log(f"mirror: {len(mirrored)} target markets to hang")
     items = [(m.get("slug") or "", m.get("question") or "") for m in candidates]
     items += [(o["slug"], o["title"]) for o in state["orders"].values()
               if o["status"] == "open" and o["side"] == "BUY"]
