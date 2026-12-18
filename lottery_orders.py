@@ -458,15 +458,20 @@ def place_sell(trader: LotteryTrader, state: dict, token: str, pos: dict) -> boo
 
 def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
                     order: dict, filled: float) -> None:
+    # Cancel any unfilled remainder, then re-read the final matched size
+    # (the remainder may fill in the race before the cancel lands).
+    if filled < order["shares"]:
+        trader.cancel(order_id)
+        resp = trader.get_order(order_id)
+        matched = float((resp or {}).get("size_matched") or 0)
+        if matched > filled:
+            filled = matched
     order["filled"] = filled
     append_ledger({"ts": now_iso(), "action": "buy_filled", "slug": order["slug"],
                    "title": order["title"], "outcome": order["outcome"],
                    "price": order["price"], "filled_shares": filled,
                    "order_id": order_id})
     log(f"BUY FILLED {order['title']} {order['outcome']} {filled:g} @ {order['price']}")
-    # Cancel any unfilled remainder, then hang the sell.
-    if filled < order["shares"]:
-        trader.cancel(order_id)
     order["status"] = "filled"
     token = order["token_id"]
     pos = state["positions"].setdefault(token, {
@@ -483,7 +488,16 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
     place_sell(trader, state, token, pos)
 
 
-def handle_sell_fill(state: dict, order_id: str, order: dict, filled: float) -> None:
+def handle_sell_fill(trader: LotteryTrader, state: dict, order_id: str,
+                     order: dict, filled: float) -> None:
+    # Cancel any unfilled remainder so the retry logic hanging a fresh
+    # sell for the remaining shares cannot double up on the exchange.
+    if filled < order["shares"]:
+        trader.cancel(order_id)
+        resp = trader.get_order(order_id)
+        matched = float((resp or {}).get("size_matched") or 0)
+        if matched > filled:
+            filled = matched
     order["filled"] = filled
     order["status"] = "filled"
     pos = state["positions"].get(order["token_id"])
@@ -553,7 +567,7 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
             if order["side"] == "BUY":
                 handle_buy_fill(trader, state, order_id, order, filled)
             else:
-                handle_sell_fill(state, order_id, order, filled)
+                handle_sell_fill(trader, state, order_id, order, filled)
             continue
         if status in ("canceled", "cancelled", "expired"):
             order["status"] = "cancelled"
