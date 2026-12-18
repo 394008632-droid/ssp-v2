@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+"""Lottery limit orders in illiquid pre-game Polymarket sports markets.
+
+Replicates the strategy of wallet 0xe188...a504 ("tmills-149"), reverse
+engineered 2026-12-18 from on-chain maker/taker decoding: hang buy orders
+at 0.02 on both sides of thin derivative markets (spreads, O/U, player
+props; liquidity $2-12, near-empty books). A buy @0.02 on one side is an
+ask @0.98 on the other, so a price-insensitive market buy fills it at
+0.02; then a resting sell @0.98 is filled by a market sell on the other
+side. Adverse fills (fair price genuinely falls to the bid) lose at most
+the bid price per share; cancelling before game start avoids most.
+
+Pilot (Ryan, 2026-12-18): 20 markets x 2 sides = 40 orders, buy @0.03
+(one tick above the target wallet for queue priority), 34 shares each
+($1.02 reserved per order, ~$41 total), sell @0.97 after a fill.
+All traffic goes through the HK SOCKS tunnel. State/ledger in lottery/.
+
+Run: NO_PROXY=localhost,127.0.0.1 .venv/bin/python lottery_orders.py [--once]
+"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
+
+from copy_trader import Http, best_prices, fetch_book, now_iso  # noqa: E402
+
+SOCKS_PROXY = "socks5://127.0.0.1:1080"
+GAMMA_API = "https://gamma-api.polymarket.com"
+
+MAX_MARKETS = 20
+BUY_PRICE = 0.03
+SELL_PRICE = 0.97
+SHARES = 34.0
+MAX_RESERVED_USDC = 45.0
+MIN_VOLUME = 100.0
+MAX_LIQUIDITY = 15.0
+END_MIN_HOURS = 3
+END_MAX_DAYS = 6
+CANCEL_BEFORE_END_HOURS = 1
+ADVERSE_ASK = 0.06          # cancel buy if best ask falls to this (fair collapse)
+SCAN_SECONDS = 1800
+POLL_SECONDS = 60
+BOOK_CHECK_SECONDS = 600
+KINDS = ("spread", "ou", "player_prop", "exact_score")
+
+OUT_DIR = ROOT / "lottery"
+STATE_PATH = OUT_DIR / "state.json"
+LEDGER_PATH = OUT_DIR / "ledger.jsonl"
+CST = timezone(timedelta(hours=8))
+
+
+def log(msg: str) -> None:
+    print(f"{datetime.now(CST):%H:%M:%S} lottery | {msg}", flush=True)
+
+
+# -- pure helpers (unit-tested) ----------------------------------------------
+
+def market_kind(question: str) -> str:
+    q = (question or "").lower()
+    if "goals" in q or "assists" in q:
+        return "player_prop"
+    if "spread" in q:
+        return "spread"
+    if "o/u" in q:
+        return "ou"
+    if "exact score" in q:
+        return "exact_score"
+    return "other"
+
+
+def parse_dt(value) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace(" ", "T").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def eligible(market: dict, now: datetime) -> bool:
+    if market_kind(market.get("question") or "") not in KINDS:
+        return False
+    if float(market.get("volume") or 0) < MIN_VOLUME:
+        return False
+    if float(market.get("liquidity") or 0) > MAX_LIQUIDITY:
+        return False
+    end = parse_dt(market.get("endDate"))
+    if end is None:
+        return False
+    return (now + timedelta(hours=END_MIN_HOURS) < end
+            < now + timedelta(days=END_MAX_DAYS))
+
+
+def parse_list(value) -> list:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, list) else []
+        except json.JSONDecodeError:
+            return []
+    return []
+
+
+# -- state --------------------------------------------------------------------
+
+def load_state() -> dict:
+    if STATE_PATH.exists():
+        try:
+            return json.loads(STATE_PATH.read_text())
+        except Exception:
+            pass
+    return {"orders": {}, "positions": {}, "realized_by_day": {}}
+
+
+def save_state(state: dict) -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=1))
+    tmp.replace(STATE_PATH)
+
+
+def append_ledger(entry: dict) -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    with LEDGER_PATH.open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def add_realized(state: dict, pnl: float) -> None:
+    day = datetime.now(CST).strftime("%Y-%m-%d")
+    state.setdefault("realized_by_day", {})[day] = round(
+        float(state["realized_by_day"].get(day, 0.0)) + pnl, 4)
+
+
+def reserved_usdc(state: dict) -> float:
+    return sum(o["price"] * (o["shares"] - o.get("filled", 0.0))
+               for o in state["orders"].values()
+               if o["side"] == "BUY" and o["status"] == "open")
+
+
+def active_slugs(state: dict) -> set[str]:
+    return {o["slug"] for o in state["orders"].values() if o["status"] == "open"}
+
+
+# -- exchange client ------------------------------------------------------------
+
+class LotteryTrader:
+    def __init__(self, http: Http) -> None:
+        self.http = http
+        self._client = None
+        self._live_trader = None
+
+    def client(self):
+        if self._client is None:
+            from soccer_signal_pipeline.config import load_settings
+            from soccer_signal_pipeline.live_trading import LiveTrader
+            settings = load_settings(ROOT / "config" / "default.yaml")
+            self._live_trader = LiveTrader(settings.live, OUT_DIR)
+            self._client = self._live_trader._get_client()
+        return self._client
+
+    def cash(self) -> float | None:
+        self.client()
+        return self._live_trader.funder_cash_usdc()
+
+    def place_gtc(self, token_id: str, side: str, price: float, shares: float,
+                  *, is_position: bool, neg_risk: bool | None,
+                  tick_size: str | None) -> dict:
+        from py_clob_client_v2.clob_types import (
+            OrderArgsV2, OrderType, PartialCreateOrderOptions)
+        route = "position_id" if is_position else "token_id"
+        kwargs = {route: token_id, "price": price, "size": round(shares, 4),
+                  "side": side}
+        resp = self.client().create_and_post_order(
+            OrderArgsV2(**kwargs),
+            PartialCreateOrderOptions(version=2, neg_risk=neg_risk,
+                                      tick_size=tick_size),
+            order_type=OrderType.GTC,
+        )
+        order_id = None
+        if isinstance(resp, dict):
+            order_id = resp.get("orderID") or resp.get("orderId")
+        if not order_id:
+            raise RuntimeError(f"no order id in response: {resp!r}")
+        return {"order_id": order_id, "status": resp.get("status")}
+
+    def get_order(self, order_id: str) -> dict | None:
+        try:
+            resp = self.client().get_order(order_id)
+            return resp if isinstance(resp, dict) else None
+        except Exception as exc:
+            log(f"get_order failed {order_id[:18]}: {exc}")
+            return None
+
+    def cancel(self, order_id: str) -> bool:
+        try:
+            from py_clob_client_v2.clob_types import OrderPayload
+            self.client().cancel_order(OrderPayload(orderID=order_id))
+            return True
+        except Exception as exc:
+            log(f"cancel failed {order_id[:18]}: {exc}")
+            return False
+
+
+# -- market scan ----------------------------------------------------------------
+
+def scan_markets(http: Http) -> list[dict]:
+    now = datetime.now(timezone.utc)
+    params = {
+        "active": "true", "closed": "false", "tag_id": "1", "limit": "100",
+        "end_date_min": (now + timedelta(hours=END_MIN_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "end_date_max": (now + timedelta(days=END_MAX_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "order": "volume", "ascending": "false",
+        "liquidity_num_max": str(MAX_LIQUIDITY),
+        "volume_num_min": str(MIN_VOLUME),
+    }
+    found: list[dict] = []
+    seen: set[str] = set()
+    for offset in range(0, 500, 100):
+        params["offset"] = str(offset)
+        url = f"{GAMMA_API}/markets?" + urllib.parse.urlencode(params)
+        batch = http.get_json(url)
+        if not isinstance(batch, list) or not batch:
+            break
+        for m in batch:
+            if m.get("id") in seen:
+                continue
+            seen.add(m.get("id"))
+            if eligible(m, now):
+                found.append(m)
+        if len(found) >= MAX_MARKETS * 3:
+            break
+    found.sort(key=lambda m: -float(m.get("volume") or 0))
+    return found
+
+
+def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int:
+    tokens = parse_list(market.get("clobTokenIds"))
+    outcomes = parse_list(market.get("outcomes"))
+    if len(tokens) != 2 or len(outcomes) != 2:
+        return 0
+    is_position = str(market.get("version") or "").lower() == "v2"
+    neg_risk = bool(market.get("negRisk")) if market.get("negRisk") is not None else None
+    tick = market.get("orderPriceMinTickSize")
+    tick_size = str(tick) if tick in (0.1, 0.01, 0.005, 0.0025, 0.001, 0.0001) else None
+    placed = 0
+    for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
+        if reserved_usdc(state) + BUY_PRICE * SHARES > MAX_RESERVED_USDC:
+            log("reserved cap reached, not placing more")
+            break
+        # Skip a side whose book already trades near the bid (adverse) or
+        # where a much higher bid is ahead of us in queue.
+        try:
+            book = fetch_book(trader.http, str(token))
+            bid, ask, _ = best_prices(book)
+        except Exception:
+            bid = ask = None
+        if ask is not None and ask <= ADVERSE_ASK:
+            append_ledger({"ts": now_iso(), "action": "skipped_adverse_book",
+                           "slug": market.get("slug"), "outcome": outcome,
+                           "ask": ask})
+            continue
+        try:
+            resp = trader.place_gtc(str(token), "BUY", BUY_PRICE, SHARES,
+                                    is_position=is_position, neg_risk=neg_risk,
+                                    tick_size=tick_size)
+        except Exception as exc:
+            append_ledger({"ts": now_iso(), "action": "error",
+                           "slug": market.get("slug"), "outcome": outcome,
+                           "error": f"{type(exc).__name__}: {exc}"})
+            log(f"place failed {market.get('slug')} {outcome}: {exc}")
+            continue
+        state["orders"][resp["order_id"]] = {
+            "slug": market.get("slug"), "title": market.get("question"),
+            "outcome": outcome, "outcome_index": idx, "token_id": str(token),
+            "side": "BUY", "price": BUY_PRICE, "shares": SHARES, "filled": 0.0,
+            "status": "open", "end_date": market.get("endDate"),
+            "is_position": is_position, "neg_risk": neg_risk,
+            "tick_size": tick_size, "placed_at": now_iso(),
+        }
+        append_ledger({"ts": now_iso(), "action": "buy_placed",
+                       "slug": market.get("slug"), "title": market.get("question"),
+                       "outcome": outcome, "price": BUY_PRICE, "shares": SHARES,
+                       "order_id": resp["order_id"]})
+        placed += 1
+        save_state(state)
+    return placed
+
+
+def replenish(trader: LotteryTrader, state: dict) -> None:
+    slugs = active_slugs(state)
+    need = MAX_MARKETS - len(slugs)
+    if need <= 0:
+        return
+    cash = trader.cash()
+    if cash is not None and cash < 60:
+        log(f"cash ${cash:.2f} low, not replenishing")
+        return
+    candidates = [m for m in scan_markets(trader.http)
+                  if m.get("slug") not in slugs]
+    log(f"scan: {len(candidates)} candidates, need {need} markets")
+    for market in candidates[:need]:
+        placed = place_market_orders(trader, state, market)
+        log(f"{market.get('question')} -> {placed} buy orders "
+            f"(reserved ${reserved_usdc(state):.2f})")
+
+
+# -- fill / expiry management ---------------------------------------------------
+
+def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
+                    order: dict, filled: float) -> None:
+    order["filled"] = filled
+    append_ledger({"ts": now_iso(), "action": "buy_filled", "slug": order["slug"],
+                   "title": order["title"], "outcome": order["outcome"],
+                   "price": order["price"], "filled_shares": filled,
+                   "order_id": order_id})
+    log(f"BUY FILLED {order['title']} {order['outcome']} {filled:g} @ {order['price']}")
+    # Cancel any unfilled remainder, then hang the sell.
+    if filled < order["shares"]:
+        trader.cancel(order_id)
+    order["status"] = "filled"
+    token = order["token_id"]
+    pos = state["positions"].setdefault(token, {
+        "slug": order["slug"], "title": order["title"],
+        "outcome": order["outcome"], "outcome_index": order["outcome_index"],
+        "shares": 0.0, "avg_cost": order["price"], "end_date": order["end_date"],
+        "is_position": order["is_position"], "neg_risk": order["neg_risk"],
+        "tick_size": order["tick_size"], "sell_order_id": None})
+    total = pos["shares"] + filled
+    pos["avg_cost"] = (pos["shares"] * pos["avg_cost"]
+                       + filled * order["price"]) / total
+    pos["shares"] = total
+    if total >= 5 and not pos.get("sell_order_id"):
+        try:
+            resp = trader.place_gtc(token, "SELL", SELL_PRICE, total,
+                                    is_position=order["is_position"],
+                                    neg_risk=order["neg_risk"],
+                                    tick_size=order["tick_size"])
+            pos["sell_order_id"] = resp["order_id"]
+            state["orders"][resp["order_id"]] = {
+                "slug": order["slug"], "title": order["title"],
+                "outcome": order["outcome"],
+                "outcome_index": order["outcome_index"], "token_id": token,
+                "side": "SELL", "price": SELL_PRICE, "shares": total,
+                "filled": 0.0, "status": "open", "end_date": order["end_date"],
+                "is_position": order["is_position"],
+                "neg_risk": order["neg_risk"], "tick_size": order["tick_size"],
+                "placed_at": now_iso()}
+            append_ledger({"ts": now_iso(), "action": "sell_placed",
+                           "slug": order["slug"], "title": order["title"],
+                           "outcome": order["outcome"], "price": SELL_PRICE,
+                           "shares": total, "order_id": resp["order_id"]})
+            log(f"sell hung {order['title']} {order['outcome']} {total:g} @ {SELL_PRICE}")
+        except Exception as exc:
+            append_ledger({"ts": now_iso(), "action": "error",
+                           "slug": order["slug"], "error": f"sell place: {exc}"})
+            log(f"sell place failed {order['slug']}: {exc}")
+    save_state(state)
+
+
+def handle_sell_fill(state: dict, order_id: str, order: dict, filled: float) -> None:
+    order["filled"] = filled
+    order["status"] = "filled"
+    pos = state["positions"].get(order["token_id"])
+    avg_cost = pos["avg_cost"] if pos else BUY_PRICE
+    pnl = filled * (order["price"] - avg_cost)
+    add_realized(state, pnl)
+    append_ledger({"ts": now_iso(), "action": "sell_filled", "slug": order["slug"],
+                   "title": order["title"], "outcome": order["outcome"],
+                   "price": order["price"], "filled_shares": filled,
+                   "avg_cost": avg_cost, "est_pnl": round(pnl, 4),
+                   "order_id": order_id})
+    log(f"SELL FILLED {order['title']} {order['outcome']} {filled:g} "
+        f"@ {order['price']} pnl ${pnl:.2f}")
+    if pos:
+        pos["shares"] = round(pos["shares"] - filled, 4)
+        pos["sell_order_id"] = None
+        if pos["shares"] <= 0:
+            del state["positions"][order["token_id"]]
+    save_state(state)
+
+
+def poll_orders(trader: LotteryTrader, state: dict) -> None:
+    now = datetime.now(timezone.utc)
+    for order_id, order in list(state["orders"].items()):
+        if order["status"] != "open":
+            continue
+        end = parse_dt(order.get("end_date"))
+        expiring = end is not None and now > end - timedelta(
+            hours=CANCEL_BEFORE_END_HOURS)
+        resp = trader.get_order(order_id)
+        filled = order.get("filled", 0.0)
+        status = ""
+        if resp:
+            matched = resp.get("size_matched", resp.get("sizeMatched"))
+            if matched is not None:
+                filled = float(matched)
+            status = str(resp.get("status") or "").lower()
+        if filled > order.get("filled", 0.0):
+            if order["side"] == "BUY":
+                handle_buy_fill(trader, state, order_id, order, filled)
+            else:
+                handle_sell_fill(state, order_id, order, filled)
+            continue
+        if status in ("canceled", "cancelled", "expired"):
+            order["status"] = "cancelled"
+            append_ledger({"ts": now_iso(), "action": "order_dead",
+                           "slug": order["slug"], "side": order["side"],
+                           "order_id": order_id, "status": status})
+            save_state(state)
+            continue
+        if expiring:
+            trader.cancel(order_id)
+            order["status"] = "cancelled"
+            append_ledger({"ts": now_iso(), "action": "cancelled_before_end",
+                           "slug": order["slug"], "title": order["title"],
+                           "outcome": order["outcome"], "side": order["side"],
+                           "order_id": order_id})
+            if order["side"] == "SELL":
+                pos = state["positions"].get(order["token_id"])
+                if pos:
+                    pos["sell_order_id"] = None
+            save_state(state)
+
+
+def adverse_book_check(trader: LotteryTrader, state: dict) -> None:
+    buys = [(oid, o) for oid, o in state["orders"].items()
+            if o["status"] == "open" and o["side"] == "BUY"]
+    if not buys:
+        return
+
+    def ask_of(item):
+        oid, order = item
+        try:
+            book = fetch_book(trader.http, order["token_id"])
+            _, ask, _ = best_prices(book)
+            return oid, ask
+        except Exception:
+            return oid, None
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for oid, ask in pool.map(ask_of, buys):
+            if ask is not None and ask <= ADVERSE_ASK:
+                order = state["orders"][oid]
+                trader.cancel(oid)
+                order["status"] = "cancelled"
+                append_ledger({"ts": now_iso(), "action": "cancelled_adverse_book",
+                               "slug": order["slug"], "title": order["title"],
+                               "outcome": order["outcome"], "ask": ask,
+                               "order_id": oid})
+                log(f"cancelled adverse {order['title']} {order['outcome']} ask={ask}")
+                save_state(state)
+
+
+def settle_check(http: Http, state: dict) -> None:
+    for token, pos in list(state["positions"].items()):
+        if pos.get("sell_order_id"):
+            continue
+        try:
+            payload = http.get_json(f"{GAMMA_API}/markets", {"slug": pos["slug"]})
+            market = payload[0] if isinstance(payload, list) and payload else {}
+        except Exception:
+            continue
+        if not market.get("closed"):
+            continue
+        prices = parse_list(market.get("outcomePrices"))
+        idx = pos.get("outcome_index")
+        if not (isinstance(idx, int) and idx < len(prices)):
+            continue
+        payout = float(prices[idx])
+        pnl = pos["shares"] * (payout - pos["avg_cost"])
+        add_realized(state, pnl)
+        append_ledger({"ts": now_iso(), "action": "settled", "slug": pos["slug"],
+                       "title": pos["title"], "outcome": pos["outcome"],
+                       "shares": pos["shares"], "avg_cost": pos["avg_cost"],
+                       "payout": payout, "est_pnl": round(pnl, 4)})
+        log(f"settled {pos['title']} {pos['outcome']} payout {payout} pnl ${pnl:.2f}")
+        del state["positions"][token]
+        save_state(state)
+
+
+def main() -> int:
+    once = "--once" in sys.argv
+    http = Http()
+    trader = LotteryTrader(http)
+    state = load_state()
+    open_orders = sum(1 for o in state["orders"].values() if o["status"] == "open")
+    log(f"start: {open_orders} open orders, {len(active_slugs(state))} markets, "
+        f"reserved ${reserved_usdc(state):.2f}, "
+        f"{len(state['positions'])} positions")
+    last_scan = 0.0
+    last_book = 0.0
+    while True:
+        try:
+            poll_orders(trader, state)
+            if time.time() - last_book > BOOK_CHECK_SECONDS:
+                last_book = time.time()
+                adverse_book_check(trader, state)
+                settle_check(http, state)
+            if time.time() - last_scan > SCAN_SECONDS:
+                last_scan = time.time()
+                replenish(trader, state)
+        except Exception as exc:
+            log(f"loop error: {type(exc).__name__}: {exc}")
+        if once:
+            return 0
+        time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

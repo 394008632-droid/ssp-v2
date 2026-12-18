@@ -1,0 +1,18 @@
+[Unit]
+Description=SSP Polymarket lottery limit orders (illiquid pre-game markets)
+After=network-online.target ssp-tunnel.service
+Wants=network-online.target
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/ssp
+Environment=HOME=/home/hatch
+Environment=NO_PROXY=localhost,127.0.0.1
+Environment=no_proxy=localhost,127.0.0.1
+Environment=TZ=Asia/Shanghai
+ExecStart=/home/hatch/workspace/ssp/.venv/bin/python /home/hatch/workspace/ssp/lottery_orders.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/hatch/workspace/ssp/logs/lottery.log
+StandardError=append:/home/hatch/workspace/ssp/logs/lottery.log
+[Install]
+WantedBy=default.target
