@@ -1521,3 +1521,59 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
 05:33:17 | INFO    | [DOTA2] API 返回 6 個事件
 05:33:19 | INFO    | [VALORANT] API 返回 6 個事件
 05:33:19 | INFO    | 流動性過濾後: 19/23 場
+05:33:49 | INFO    | [1/12] CS2 [nodata] | LAG Gaming vs Marsborne | 市價=1.000
+05:33:56 | INFO    | [2/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.370
+05:34:02 | INFO    | [3/12] VALORANT [real] | Leones vs Elevate | 市價=1.000
+05:34:10 | INFO    | [4/12] CS2 [nodata] | Chinggis Warriors vs TYLOO | 市價=0.370
+05:34:15 | INFO    | [5/12] DOTA2 [nodata] | 7Hope eSports vs Spirit Academy | 市價=0.000
+05:34:21 | INFO    | [6/12] CS2 [nodata] | yngods vs ENCELADE | 市價=0.001
+05:34:28 | INFO    | [7/12] CS2 [nodata] | Heroic vs STATE | 市價=0.875
+05:34:35 | INFO    | [8/12] CS2 [nodata] | FlyQuest vs Stallions | 市價=1.000
+05:34:40 | INFO    | [9/12] CS2 [nodata] | magic vs fnatic | 市價=0.505
+05:34:47 | INFO    | [10/12] LOL [real] | Lille Esport vs Galions Sharks | 市價=0.000
+05:34:55 | INFO    | [11/12] VALORANT [real] | FUT Esports vs Aurora Gaming | 市價=0.665
+05:35:01 | INFO    | [12/12] DOTA2 [partial] | Greece vs South Africa | 市價=0.965
+05:35:12 | INFO    | ========================================================================
+05:35:12 | INFO    | 預測摘要
+05:35:12 | INFO    | ========================================================================
+05:35:12 | INFO    |   [CS2 BO3 nodata] LAG Gaming vs Marsborne | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.50 | AVOID
+05:35:12 | INFO    |      本場沒有任何可驗證的近期戰績或地圖數據，唯一可靠訊號是 Polymarket 系列賽價格 1.000 且成交量龐大，市場幾乎完全定價 LAG Gaming 勝出。由系列賽勝率反推，單圖勝率應明顯高於 0.9，但受格式上限...
+05:35:12 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.370 → 模型 0.366 (edge -0.004) | conf 0.45 | AVOID
+05:35:12 | INFO    |      Yellow Submarine 有真實近期 7勝3負 的狀態優勢，而 Dawn Bulls 完全缺乏近期數據，因此不宜給 A 隊過高單圖勝率。以系列賽價格 0.370 反推 BO3 單圖勝率約 0.41，與目前資訊大致...
+05:35:12 | INFO    |   [VALORANT BO3 real] Leones vs Elevate | 市價 1.000 → 模型 0.809 (edge -0.191) | conf 0.62 | AVOID
+05:35:12 | INFO    |      Leones 近期狀態與直接交手都優於 Elevate，因此單圖勝率應明顯高於五成。但這是 BO3 單圖預測，且缺少地圖池與選圖資訊，不能把系列賽近乎確定的市場價格直接外推為單圖必勝。綜合近期戰績與對位，給出約 0.72...
+05:35:12 | INFO    |   [CS2 BO1 nodata] Chinggis Warriors vs TYLOO | 市價 0.370 → 模型 0.370 (edge +0.000) | conf 0.45 | AVOID
+05:35:12 | INFO    |      本場無真實近期戰績與地圖數據，只能以 Polymarket 價格與隊伍名氣為主。A 勝系列賽價格 0.370，BO1 下可近似視為單圖勝率約 0.37。TYLOO 名氣較高但缺乏近期驗證，因此不進一步偏離市場，並將 co...
+05:35:12 | INFO    |   [DOTA2 BO3 nodata] 7Hope eSports vs Spirit Academy | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.50 | AVOID
+05:35:12 | INFO    |      本場無真實近期戰績與地圖數據，唯一強訊號是 Polymarket 對 A 隊系列賽給出 0.000 的極端定價，且成交量不低。因此校準後 A 隊單圖勝率應顯著低於五成，但為避免把系列賽極端價過度外推到單圖，保留最低限度的...
+05:35:12 | INFO    |   [CS2 BO3 nodata] yngods vs ENCELADE | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+05:35:12 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場價格作為主要訊號。Polymarket 對 yngods 的系列賽勝率定價僅 0.001，顯示其為極端劣勢方；換算單圖勝率雖可能低於 0.08，但受輸出下限限制取 0.08。因資料...
+05:35:12 | INFO    |   [CS2 BO3 nodata] Heroic vs STATE | 市價 0.875 → 模型 0.832 (edge -0.043) | conf 0.38 | AVOID
+05:35:12 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，唯一可靠訊號是市場價格；依 BO3 獨立地圖模型，0.875 的系列賽勝率約對應 0.78 的單圖勝率。考量資料品質為 nodata、STATE 完全未知，對市場價格做一定程度的回歸修...
+05:35:12 | INFO    |   [CS2 BO1 nodata] FlyQuest vs Stallions | 市價 1.000 → 模型 0.900 (edge -0.100) | conf 0.55 | AVOID
+05:35:12 | INFO    |      本場缺乏兩隊真實近期戰績與地圖數據，只能以市場價格作為主要訊號。Polymarket 對 FlyQuest 的定價接近確定，但 BO1 變異較大且資料不足，因此將單圖勝率校準至 0.90 而非更高。confidence ...
+05:35:12 | INFO    |   [CS2 BO5 nodata] magic vs fnatic | 市價 0.505 → 模型 0.500 (edge -0.005) | conf 0.35 | AVOID
+05:35:12 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場價格為主要錨點。系列賽價格約 0.505，在無其他資訊下，校準後單圖勝率應接近 0.50。因資料嚴重不足，confidence 僅給低至中等，避免過度自信。
+05:35:12 | INFO    |   [LOL BO1 real] Lille Esport vs Galions Sharks | 市價 0.000 → 模型 0.300 (edge +0.300) | conf 0.55 | AVOID
+05:35:12 | INFO    |      以近期狀態與直接交手來看，Galions Sharks 明顯佔優，Lille Esport 近10場僅3勝且曾輸給 Galions。BO1 雖提高爆冷機率，但缺乏地圖與陣容細節下，只能給 Lille 約三成單圖勝率。市場...
+05:35:12 | INFO    |   [VALORANT BO3 real] FUT Esports vs Aurora Gaming | 市價 0.665 → 模型 0.662 (edge -0.003) | conf 0.55 | HOLD
+05:35:12 | INFO    |      FUT 近期擊敗的對手品質優於 Aurora 近期勝場，且 Aurora 最近三場連敗給層級較低隊伍，因此略偏 FUT。以市場系列賽 0.665 反推 BO3 單圖勝率約 0.61，與近期狀態判斷大致一致。但缺乏地圖與選...
+05:35:12 | INFO    |   [DOTA2 BO1 partial] Greece vs South Africa | 市價 0.965 → 模型 0.920 (edge -0.044) | conf 0.55 | HOLD
+05:35:12 | INFO    |      市場以 0.965 強烈定價 Greece 勝出，且 South Africa 的 8-0 主要來自對 Madagascar/Malawi 等弱旅，不能直接外推到本場。Greece 缺少真實近期戰績，資料不足使判斷需保守...
+05:35:12 | INFO    | ------------------------------------------------------------------------
+05:35:12 | INFO    | 總場次: 12 | 價值單: 0
+05:35:12 | INFO    | 平均 |edge|: 0.0698 | 最大 |edge|: 0.3000
+05:35:12 | INFO    | JSON → outputs/predictions_20261218_053312.json
+05:35:12 | INFO    | CSV  → outputs/predictions_20261218_053312.csv
+05:35:12 | INFO    | 完成 | run_id=20261218_053312 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+=== round done ===
