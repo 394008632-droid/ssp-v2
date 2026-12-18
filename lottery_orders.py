@@ -134,9 +134,14 @@ def game_too_soon(slug: str, now: datetime) -> bool:
 
 
 def eligible(market: dict, now: datetime) -> bool:
-    if market_kind(market.get("question") or "") not in KINDS:
+    kind = market_kind(market.get("question") or "")
+    if kind not in KINDS:
         return False
-    if float(market.get("volume") or 0) < MIN_VOLUME:
+    # Player-prop / exact-score No sides are safe at any volume; fresh
+    # prop markets sit below the volume floor until the fat-finger flow
+    # arrives (Gordon 2+ fill missed 2026-12-18 for exactly this).
+    if kind not in ("player_prop", "exact_score") and \
+            float(market.get("volume") or 0) < MIN_VOLUME:
         return False
     if float(market.get("liquidity") or 0) > MAX_LIQUIDITY:
         return False
@@ -412,7 +417,8 @@ def scan_markets(http: Http) -> list[dict]:
         "end_date_max": (now + timedelta(days=END_MAX_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "order": "volume", "ascending": "false",
         "liquidity_num_max": str(MAX_LIQUIDITY),
-        "volume_num_min": str(MIN_VOLUME),
+        # No server-side volume floor: eligible() applies it locally with
+        # a player-prop exemption.
     }
     found: list[dict] = []
     seen: set[str] = set()
