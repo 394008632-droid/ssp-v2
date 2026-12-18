@@ -38,9 +38,26 @@ GAMMA_API = "https://gamma-api.polymarket.com"
 
 MAX_MARKETS = 20
 MAX_ORDERS = 1000  # user: hang everything, no funds cap
-BUY_PRICE = 0.05  # jump the 0.04x150 hunter queue (2026-12-18 audit)
+BUY_PRICE = 0.05  # fallback only; see assigned_price (A/B test)
 SELL_PRICE = 0.97
 SHARES = 300.0
+
+
+def assigned_price(slug: str, outcome: str) -> float:
+    """A/B test (2026-12-18): half the markets bid 0.02 (tmills layer,
+    stealth), half 0.05 (queue jump), deterministic per market side so
+    replenish/cleanup stay stable. Measure fill ratio + sell completion."""
+    import hashlib
+    h = int(hashlib.md5(f"{slug}|{outcome}".encode()).hexdigest(), 16)
+    return 0.02 if h % 2 == 0 else 0.05
+
+
+def assigned_shares(slug: str, outcome: str) -> float:
+    """Randomized-looking size 100-400 (stealth; uniform 300x0.05 across
+    hundreds of books is a recognizable hunter footprint)."""
+    import hashlib
+    h = int(hashlib.md5(f"size|{slug}|{outcome}".encode()).hexdigest(), 16)
+    return float(100 + h % 301)
 MAX_RESERVED_USDC = 100000.0  # effectively uncapped; exchange balance is the limit
 MIN_VOLUME = 100.0  # low-volume markets only attract rational bargain flow
 MAX_LIQUIDITY = 50.0  # target wallet big orders push liquidity past 15
@@ -397,7 +414,9 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
     for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
         if not side_ok(market.get("question") or "", outcome, market.get("slug") or ""):
             continue
-        if reserved_usdc(state) + BUY_PRICE * SHARES > MAX_RESERVED_USDC:
+        price = assigned_price(market.get("slug") or "", outcome)
+        shares = assigned_shares(market.get("slug") or "", outcome)
+        if reserved_usdc(state) + price * shares > MAX_RESERVED_USDC:
             log("reserved cap reached, not placing more")
             break
         # Skip a side whose book already trades near the bid (adverse) or
@@ -407,13 +426,13 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
             bid, ask, _ = best_prices(book)
         except Exception:
             bid = ask = None
-        if ask is not None and ask <= ADVERSE_ASK:
+        if ask is not None and ask <= price + 0.04:
             append_ledger({"ts": now_iso(), "action": "skipped_adverse_book",
                            "slug": market.get("slug"), "outcome": outcome,
                            "ask": ask})
             continue
         try:
-            resp = trader.place_gtc(str(token), "BUY", BUY_PRICE, SHARES,
+            resp = trader.place_gtc(str(token), "BUY", price, shares,
                                     is_position=is_position, neg_risk=neg_risk,
                                     tick_size=tick_size)
         except Exception as exc:
@@ -432,14 +451,14 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
         state["orders"][resp["order_id"]] = {
             "slug": market.get("slug"), "title": market.get("question"),
             "outcome": outcome, "outcome_index": idx, "token_id": str(token),
-            "side": "BUY", "price": BUY_PRICE, "shares": SHARES, "filled": 0.0,
+            "side": "BUY", "price": price, "shares": shares, "filled": 0.0,
             "status": "open", "end_date": market.get("endDate"),
             "is_position": is_position, "neg_risk": neg_risk,
             "tick_size": tick_size, "placed_at": now_iso(),
         }
         append_ledger({"ts": now_iso(), "action": "buy_placed",
                        "slug": market.get("slug"), "title": market.get("question"),
-                       "outcome": outcome, "price": BUY_PRICE, "shares": SHARES,
+                       "outcome": outcome, "price": price, "shares": shares,
                        "order_id": resp["order_id"]})
         placed += 1
         save_state(state)
@@ -683,7 +702,9 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
         if (order["status"] == "open" and order["side"] == "BUY"
                 and (not side_ok(order["title"], order["outcome"], order.get("slug") or "")
                      or game_too_soon(order.get("slug") or "", now)
-                     or order["slug"] in bad_totals)):
+                     or order["slug"] in bad_totals
+                     or order["price"] != assigned_price(order["slug"], order["outcome"])
+                     or order["shares"] != assigned_shares(order["slug"], order["outcome"]))):
             resp = trader.get_order(order_id)
             matched = float((resp or {}).get("size_matched") or 0)
             if matched > order.get("filled", 0.0):
@@ -777,8 +798,8 @@ def adverse_book_check(trader: LotteryTrader, state: dict) -> None:
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         for oid, ask in pool.map(ask_of, buys):
-            if ask is not None and ask <= ADVERSE_ASK:
-                order = state["orders"][oid]
+            order = state["orders"][oid]
+            if ask is not None and ask <= order["price"] + 0.04:
                 trader.cancel(oid)
                 order["status"] = "cancelled"
                 append_ledger({"ts": now_iso(), "action": "cancelled_adverse_book",

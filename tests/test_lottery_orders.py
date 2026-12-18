@@ -165,3 +165,13 @@ def test_guardrail_unsold_and_loss_cap():
     assert lo.guardrail_reason(state, now) is None
     state["realized_by_day"] = {"2026-12-19": -30.0}
     assert "loss" in lo.guardrail_reason(state, now)
+
+
+def test_ab_price_and_size_assignment():
+    prices = [lo.assigned_price(f"slug-{i}", "Under") for i in range(200)]
+    assert set(prices) == {0.02, 0.05}
+    assert 70 <= prices.count(0.02) <= 130
+    sizes = [lo.assigned_shares(f"slug-{i}", "Under") for i in range(200)]
+    assert all(100 <= s <= 400 for s in sizes)
+    assert len(set(sizes)) > 50
+    assert lo.assigned_price("x", "Under") == lo.assigned_price("x", "Under")
