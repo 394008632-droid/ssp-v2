@@ -517,6 +517,7 @@ DAILY_LOSS_CAP = 30.0        # premium budget: stop after -$30 realized/day
 UNSOLD_LIMIT = 2             # stop after 2 buys unsold >60min in a day
 UNSOLD_MINUTES = 60
 GUARDRAIL_SINCE = "2026-12-18T19:30:00+08:00"  # pre-alignment fills excluded
+LOSS_CAP_START_DAY = "2026-12-19"  # user: daily loss cap counts from tomorrow
 
 
 def guardrail_reason(state: dict, now: datetime | None = None) -> str | None:
@@ -527,7 +528,7 @@ def guardrail_reason(state: dict, now: datetime | None = None) -> str | None:
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(CST).strftime("%Y-%m-%d")
     realized = float(state.get("realized_by_day", {}).get(today, 0.0))
-    if realized <= -DAILY_LOSS_CAP:
+    if today >= LOSS_CAP_START_DAY and realized <= -DAILY_LOSS_CAP:
         return f"daily realized loss ${realized:.2f} reached cap"
     since = parse_dt(GUARDRAIL_SINCE)
     stale = 0
