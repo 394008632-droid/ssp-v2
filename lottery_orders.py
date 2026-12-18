@@ -133,9 +133,19 @@ def game_too_soon(slug: str, now: datetime) -> bool:
     return gd <= now.astimezone(CST).date()
 
 
+# Leagues tmills has actually traded (172 buys audited 2026-12-18):
+# NFL 119, Serie A 9, LaLiga 8, Colombia 5, Bundesliga 5, EPL 5,
+# Portugal 4, CFB 4, UEL 3. General scan sticks to these; mirror
+# coverage still follows him anywhere.
+SCAN_LEAGUES = ("nfl-", "cfb-", "epl-", "lal-", "bun-", "sea-",
+                "col-", "por-", "uel-")
+
+
 def eligible(market: dict, now: datetime) -> bool:
     kind = market_kind(market.get("question") or "")
     if kind not in KINDS:
+        return False
+    if not (market.get("slug") or "").startswith(SCAN_LEAGUES):
         return False
     # Player-prop / exact-score No sides are safe at any volume; fresh
     # prop markets sit below the volume floor until the fat-finger flow

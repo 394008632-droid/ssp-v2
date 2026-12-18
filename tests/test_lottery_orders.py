@@ -12,6 +12,7 @@ NOW = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
 
 def _market(**over):
     m = {"question": "Spread: Team A (-2.5)", "volume": 500, "liquidity": 5,
+         "slug": "nfl-test-2026-12-20-spread",
          "endDate": (NOW + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")}
     m.update(over)
     return m
