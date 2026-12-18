@@ -167,6 +167,17 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         if m:
             line = float(m.group(1))
             return line <= 17.5 if outcome == "Over" else line >= 10.5
+    if kind == "ou" and slug.startswith(US_SLUG_PREFIXES) and re.search(
+            r" vs\.? .*: O/U [\d.]+$", title or ""):
+        # US full-game total alternate extremes (audit 2026-12-18): a line
+        # under 35 / over 70 is far from any plausible main line.
+        m = re.search(r"O/U ([\d.]+)", title or "")
+        if m:
+            line = float(m.group(1))
+            if line <= 34.5:
+                return outcome == "Over"
+            if line >= 70.5:
+                return outcome == "Under"
     if kind == "ou" and re.search(
             r"(Receiving|Rushing|Passing) Yards O/U", title or ""):
         # Player yardage alternate extremes (audit 2026-12-18): Under a low
@@ -459,7 +470,9 @@ def non_main_total_slugs(items: list[tuple[str, str]]) -> set[str]:
             continue
         median = lines[len(lines) // 2]
         for line, slug in entries:
-            if line != median:
+            # Only far alternates are one-sided longshots; nearby lines are
+            # all plausible main lines (median shifts with liquidity filter).
+            if abs(line - median) > 6:
                 bad.add(slug)
     return bad
 

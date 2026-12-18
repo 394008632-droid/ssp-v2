@@ -119,7 +119,7 @@ def test_non_main_total_lines_flagged():
         ("nfl-a-b-2026-12-20-total-44pt5", "A vs. B: O/U 44.5"),
     ]
     bad = lo.non_main_total_slugs(items)
-    assert "cfb-ill-unc-2026-12-26-total-35pt5" in bad
+    assert "cfb-ill-unc-2026-12-26-total-35pt5" not in bad
     assert "cfb-ill-unc-2026-12-26-total-57pt5" in bad
     assert "cfb-ill-unc-2026-12-26-total-39pt5" not in bad
     assert "nfl-a-b-2026-12-20-total-44pt5" not in bad
