@@ -1,0 +1,16 @@
+[Unit]
+Description=OpenClaw gateway (WeChat ClawBot channel)
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/openclaw
+Environment=HOME=/home/hatch
+Environment=TZ=Asia/Shanghai
+ExecStart=/home/hatch/workspace/openclaw/node_modules/.bin/openclaw gateway run --allow-unconfigured
+Restart=always
+RestartSec=15
+StandardOutput=append:/home/hatch/workspace/ssp/logs/openclaw-gateway.log
+StandardError=append:/home/hatch/workspace/ssp/logs/openclaw-gateway.log
+[Install]
+WantedBy=default.target
