@@ -7,6 +7,8 @@ Type=simple
 WorkingDirectory=/home/hatch/workspace/ssp
 Environment=HOME=/home/hatch
 Environment=TZ=Asia/Shanghai
+Environment=NO_PROXY=localhost,127.0.0.1
+Environment=no_proxy=localhost,127.0.0.1
 ExecStart=/home/hatch/workspace/ssp/.venv/bin/python /home/hatch/workspace/ssp/wechat_notify.py
 Restart=always
 RestartSec=15

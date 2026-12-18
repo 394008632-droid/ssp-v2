@@ -7,6 +7,9 @@ Type=simple
 WorkingDirectory=/home/hatch/workspace/openclaw
 Environment=HOME=/home/hatch
 Environment=TZ=Asia/Shanghai
+Environment=NODE_USE_ENV_PROXY=0
+Environment=NO_PROXY=localhost,127.0.0.1
+Environment=no_proxy=localhost,127.0.0.1
 ExecStart=/home/hatch/workspace/openclaw/node_modules/.bin/openclaw gateway run --allow-unconfigured
 Restart=always
 RestartSec=15
