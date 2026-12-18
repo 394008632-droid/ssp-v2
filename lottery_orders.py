@@ -42,7 +42,7 @@ BUY_PRICE = 0.05  # jump the 0.04x150 hunter queue (2026-12-18 audit)
 SELL_PRICE = 0.97
 SHARES = 300.0
 MAX_RESERVED_USDC = 100000.0  # effectively uncapped; exchange balance is the limit
-MIN_VOLUME = 0.0
+MIN_VOLUME = 100.0  # low-volume markets only attract rational bargain flow
 MAX_LIQUIDITY = 50.0  # target wallet big orders push liquidity past 15
 END_MIN_HOURS = 3
 END_MAX_DAYS = 6
@@ -102,16 +102,22 @@ def eligible(market: dict, now: datetime) -> bool:
             < now + timedelta(days=END_MAX_DAYS))
 
 
-def side_ok(title: str, outcome: str) -> bool:
+US_SLUG_PREFIXES = ("nfl-", "nba-", "cbb-", "ncaab-", "ncaaf-", "nhl-",
+                    "mlb-", "wnba-", "cfb-")
+
+
+def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     """Only hang buys where a fill implies a fat-finger counterparty.
 
-    A buy @0.03 on the longshot side of an extreme market fills via the
-    rational flow buying the favourite @0.97 (adverse selection, verified
-    2026-12-18: 3 fills all on 1H -2.5 longshots). Hang only:
+    A buy on the longshot side of an extreme market fills via the rational
+    flow buying the favourite (adverse selection, verified 2026-12-18:
+    1H -2.5 cover sides @0.03 and soccer total O/U 8.5 Over @0.05).
+    Hang only:
     - player props / exact score: the No side (usually the favourite);
     - spreads with |line| >= 2.5: the underdog (+points) side only;
-    - small spreads and O/U: both sides (near-balanced, any fill is a
-      fat finger).
+    - soccer totals: Over only on low lines, Under only on high lines
+      (alternate extreme lines are longshots on one side);
+    - small spreads and US-sports O/U: both sides.
     """
     import re
     kind = market_kind(title)
@@ -123,6 +129,14 @@ def side_ok(title: str, outcome: str) -> bool:
             spread_team = m.group(1).strip()
             return outcome.strip() != spread_team
         return True
+    if kind == "ou" and not slug.startswith(US_SLUG_PREFIXES):
+        m = re.search(r"O/U ([\d.]+)", title or "")
+        if m:
+            line = float(m.group(1))
+            if " vs. " in (title or ""):      # soccer match total
+                return line <= 3.5 if outcome == "Over" else line >= 2.5
+            if line <= 12.5:                  # soccer team total
+                return line <= 2.5 if outcome == "Over" else line >= 1.5
     return True
 
 
@@ -303,7 +317,7 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
     tick_size = str(tick) if tick in (0.1, 0.01, 0.005, 0.0025, 0.001, 0.0001) else None
     placed = 0
     for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
-        if not side_ok(market.get("question") or "", outcome):
+        if not side_ok(market.get("question") or "", outcome, market.get("slug") or ""):
             continue
         if reserved_usdc(state) + BUY_PRICE * SHARES > MAX_RESERVED_USDC:
             log("reserved cap reached, not placing more")
@@ -369,11 +383,17 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     candidates = [m for m in scan_markets(trader.http)
                   if m.get("slug") not in slugs]
     log(f"scan: {len(candidates)} candidates, need {need} buy orders")
+    last_poll = time.time()
     for market in candidates:
         if open_buy_count(state) >= MAX_ORDERS:
             break
         if time.time() < float(state.get("balance_exhausted_until") or 0):
             break
+        if time.time() - last_poll > 60:
+            # Placement rounds can run 10+ minutes; keep fill detection
+            # (and sell hanging) timely instead of blocking on replenish.
+            last_poll = time.time()
+            poll_orders(trader, state)
         placed = place_market_orders(trader, state, market)
         log(f"{market.get('question')} -> {placed} buy orders "
             f"(reserved ${reserved_usdc(state):.2f})")
@@ -481,7 +501,12 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
     # Cancel resting buys on sides the tightened selection no longer hangs.
     for order_id, order in list(state["orders"].items()):
         if (order["status"] == "open" and order["side"] == "BUY"
-                and not side_ok(order["title"], order["outcome"])):
+                and not side_ok(order["title"], order["outcome"], order.get("slug") or "")):
+            resp = trader.get_order(order_id)
+            matched = float((resp or {}).get("size_matched") or 0)
+            if matched > order.get("filled", 0.0):
+                handle_buy_fill(trader, state, order_id, order, matched)
+                continue
             trader.cancel(order_id)
             order["status"] = "cancelled"
             append_ledger({"ts": now_iso(), "action": "cancelled_adverse_side",

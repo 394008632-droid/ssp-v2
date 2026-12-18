@@ -27,7 +27,7 @@ def test_market_kind():
 
 def test_eligible_filters():
     assert lo.eligible(_market(), NOW)
-    assert lo.eligible(_market(volume=0), NOW)  # no volume floor anymore
+    assert not lo.eligible(_market(volume=50), NOW)
     assert not lo.eligible(_market(liquidity=100), NOW)
     assert not lo.eligible(_market(question="Will Team A win?"), NOW)
     soon = (NOW + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -65,9 +65,19 @@ def test_side_ok():
     assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
     assert lo.side_ok("Exact Score: Any Other Score?", "No")
-    # O/U: both sides.
-    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Over")
-    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under")
+    # US O/U: both sides.
+    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Over",
+                      "nfl-no-tb-2026-12-20-2h-team-total-no-19pt5")
+    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under",
+                      "nfl-no-tb-2026-12-20-2h-team-total-no-19pt5")
+    # Soccer match total: extreme alternate lines are one-sided longshots.
+    assert not lo.side_ok("Vancouver Whitecaps FC vs. New England "
+                          "Revolution: O/U 8.5", "Over", "mls-vwh-ner-total")
+    assert lo.side_ok("Vancouver Whitecaps FC vs. New England "
+                      "Revolution: O/U 8.5", "Under", "mls-vwh-ner-total")
+    assert lo.side_ok("Team A vs. Team B: O/U 2.5", "Over", "epl-a-b-total")
+    assert not lo.side_ok("Team A vs. Team B: O/U 1.5", "Under",
+                          "epl-a-b-total")
 
 
 def test_dynamic_sell_price():
