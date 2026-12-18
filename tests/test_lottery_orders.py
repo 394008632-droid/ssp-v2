@@ -148,3 +148,20 @@ def test_tmills_profile_alignment():
     assert lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
     assert lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Over", "epl-x")
     assert lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")
+
+
+def test_guardrail_unsold_and_loss_cap():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)  # 20:00 CST
+    state = {"positions": {}, "realized_by_day": {}}
+    assert lo.guardrail_reason(state, now) is None
+    state["positions"] = {
+        "a": {"filled_at": "2026-12-19T18:00:00+08:00", "shares": 300},
+        "b": {"filled_at": "2026-12-19T18:30:00+08:00", "shares": 300},
+    }
+    assert "unsold" in lo.guardrail_reason(state, now)
+    state["positions"] = {"a": {"filled_at": "2026-12-19T19:30:00+08:00",
+                                 "shares": 300}}
+    assert lo.guardrail_reason(state, now) is None
+    state["realized_by_day"] = {"2026-12-19": -30.0}
+    assert "loss" in lo.guardrail_reason(state, now)

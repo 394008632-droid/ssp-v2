@@ -494,7 +494,40 @@ def non_main_total_slugs(items: list[tuple[str, str]]) -> set[str]:
     return bad
 
 
+DAILY_LOSS_CAP = 30.0        # premium budget: stop after -$30 realized/day
+UNSOLD_LIMIT = 2             # stop after 2 buys unsold >60min in a day
+UNSOLD_MINUTES = 60
+GUARDRAIL_SINCE = "2026-12-18T19:30:00+08:00"  # pre-alignment fills excluded
+
+
+def guardrail_reason(state: dict, now: datetime | None = None) -> str | None:
+    """Stop rules (user analysis 2026-12-18): the exit leg disappearing is
+    the signal the counterparty stopped erring both ways. Pause when two
+    of today's fills are still unsold after 60 minutes, or the day's
+    realized loss reaches the premium budget."""
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(CST).strftime("%Y-%m-%d")
+    realized = float(state.get("realized_by_day", {}).get(today, 0.0))
+    if realized <= -DAILY_LOSS_CAP:
+        return f"daily realized loss ${realized:.2f} reached cap"
+    since = parse_dt(GUARDRAIL_SINCE)
+    stale = 0
+    for pos in state["positions"].values():
+        filled_at = parse_dt(pos.get("filled_at"))
+        if filled_at is None or filled_at < since:
+            continue
+        if filled_at.astimezone(CST).strftime("%Y-%m-%d") != today:
+            continue
+        if (now - filled_at).total_seconds() > UNSOLD_MINUTES * 60:
+            stale += 1
+    if stale >= UNSOLD_LIMIT:
+        return f"{stale} fills unsold after {UNSOLD_MINUTES}min today"
+    return None
+
+
 def replenish(trader: LotteryTrader, state: dict) -> None:
+    if state.get("paused"):
+        return
     need = MAX_ORDERS - open_buy_count(state)
     if need <= 0:
         return
@@ -597,7 +630,8 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
         "outcome": order["outcome"], "outcome_index": order["outcome_index"],
         "shares": 0.0, "avg_cost": order["price"], "end_date": order["end_date"],
         "is_position": order["is_position"], "neg_risk": order["neg_risk"],
-        "tick_size": order["tick_size"], "sell_order_id": None})
+        "tick_size": order["tick_size"], "sell_order_id": None,
+        "filled_at": now_iso()})
     total = pos["shares"] + filled
     pos["avg_cost"] = (pos["shares"] * pos["avg_cost"]
                        + filled * order["price"]) / total
@@ -801,6 +835,17 @@ def main() -> int:
     while True:
         try:
             poll_orders(trader, state)
+            reason = None if state.get("paused") else guardrail_reason(state)
+            if reason:
+                state["paused"] = {"reason": reason, "ts": now_iso()}
+                for order_id, order in list(state["orders"].items()):
+                    if order["status"] == "open" and order["side"] == "BUY":
+                        trader.cancel(order_id)
+                        order["status"] = "cancelled"
+                save_state(state)
+                append_ledger({"ts": now_iso(), "action": "error",
+                               "error": f"lottery paused: {reason}"})
+                log(f"PAUSED: {reason}; all open buys cancelled")
             if time.time() - last_book > BOOK_CHECK_SECONDS:
                 last_book = time.time()
                 adverse_book_check(trader, state)
