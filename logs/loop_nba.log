@@ -2092,3 +2092,53 @@
 [32m05:48:23[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 22 order(s)[0m
 [32m05:48:23[0m | [1mINFO   [0m | [1mcycle 4: 12 match(es) in window, 0 due for analysis (discovery+settle took 37s)[0m
 [32m05:48:23[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m06:04:14[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m06:04:23[0m | [1mINFO   [0m | [1mfound 12 match(es) within 24h (swept 1 tags)[0m
+[32m06:04:58[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 22 order(s)[0m
+[32m06:04:58[0m | [1mINFO   [0m | [1mcycle 1: 12 match(es) in window, 12 due for analysis (discovery+settle took 44s)[0m
+[32m06:05:00[0m | [1mINFO   [0m | [1mresolved NBA event nba-okc-cha-2026-12-18 -> {'home': 'nba-okc-cha-2026-12-18', 'away': 'nba-okc-cha-2026-12-18'}[0m
+[32m06:05:02[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m06:05:05[0m | [1mINFO   [0m | [1mstats ok in 3419 ms[0m
+[32m06:05:05[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m06:05:07[0m | [1mINFO   [0m | [1minjury ok in 2042 ms[0m
+[32m06:05:17[0m | [1mINFO   [0m | [1mtactics ok in 9706 ms[0m
+[32m06:05:21[0m | [1mINFO   [0m | [1mverify ok in 3700 ms[0m
+[32m06:05:21[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.060); mean used[0m
+[32m06:05:28[0m | [1mINFO   [0m | [1mreconciled in 7188 ms: confidence medium (capped at medium), max gap 0.010[0m
+[32m06:05:30[0m | [1mINFO   [0m | [1mresolved NBA event nba-okc-cha-2026-12-18 -> {'home': 'nba-okc-cha-2026-12-18', 'away': 'nba-okc-cha-2026-12-18'}[0m
+[32m06:05:32[0m | [1mINFO   [0m | [1mbook home: bid 0.3900 x129734 | ask 0.4000 x17177 | mid 0.3950 | spread 0.0100[0m
+[32m06:05:32[0m | [1mINFO   [0m | [1mbook away: bid 0.6000 x17177 | ask 0.6100 x129577 | mid 0.6050 | spread 0.0100[0m
+[32m06:05:32[0m | [1mINFO   [0m | [1mchose home: model 0.535 vs entry costs, edge +0.1050 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m06:05:32[0m | [1mINFO   [0m | [1msignal side=home edge=+0.1050 kelly=0.0300 confidence=medium[0m
+[32m06:05:32[0m | [1mINFO   [0m | [1mrecorded prediction: Hornets vs Thunder -> home @ 0.400 (edge +0.1050, conf medium)[0m
+[32m06:05:32[0m | [1mINFO   [0m | [1mHornets vs Thunder -> home edge +0.1050 (kicks off in 1.9h)[0m
+[32m06:05:35[0m | [1mINFO   [0m | [1mresolved NBA event nba-okc-cha-2026-12-18 -> {'home': 'nba-okc-cha-2026-12-18', 'away': 'nba-okc-cha-2026-12-18'}[0m
+[32m06:05:39[0m | [1mINFO   [0m | [1mlive order placed for nba-okc-cha-2026-12-18: 0x9cfd9f56830be8ac8d142281beb48643493bd9ce5544e8a37b5f569d89ca2709 @ 0.390 x 5.00 shares ($1.95)[0m
+[32m06:05:39[0m | [1mINFO   [0m | [1mlive intent (live): Hornets vs Thunder -> home @ 0.390 x 5.00 shares ($1.95)[0m
+[32m06:05:39[0m | [1mINFO   [0m | [1mHeat vs Clippers skipped: already has a prediction (no model calls)[0m
+[32m06:05:39[0m | [1mINFO   [0m | [1mWizards vs Knicks skipped: already has a prediction (no model calls)[0m
+[32m06:05:40[0m | [1mINFO   [0m | [1mresolved NBA event nba-uta-bos-2026-12-18 -> {'home': 'nba-uta-bos-2026-12-18', 'away': 'nba-uta-bos-2026-12-18'}[0m
+[32m06:05:42[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m06:05:45[0m | [1mINFO   [0m | [1mstats ok in 2822 ms[0m
+[32m06:05:45[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Remote end closed connection without response>[0m
+[32m06:05:46[0m | [33m[1mWARNING[0m | [33m[1mmodel 'meta-llama/llama-4-maverick' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
+[32m06:05:51[0m | [33m[1mWARNING[0m | [33m[1minjury attempt 1 produced invalid output: answer is not valid JSON: Expecting value at char 7[0m
+[32m06:05:53[0m | [1mINFO   [0m | [1minjury ok in 8438 ms[0m
+[32m06:06:00[0m | [1mINFO   [0m | [1mtactics ok in 6683 ms[0m
+[32m06:06:03[0m | [1mINFO   [0m | [1mverify ok in 3035 ms[0m
+[32m06:06:03[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.004)[0m
+[32m06:06:05[0m | [1mINFO   [0m | [1mresolved NBA event nba-uta-bos-2026-12-18 -> {'home': 'nba-uta-bos-2026-12-18', 'away': 'nba-uta-bos-2026-12-18'}[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mbook home: bid 0.8200 x47962 | ask 0.8300 x212602 | mid 0.8250 | spread 0.0100[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mbook away: bid 0.1700 x212602 | ask 0.1800 x47962 | mid 0.1750 | spread 0.0100[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1msignal side=none edge=+0.0080 kelly=0.0000 confidence=high[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mCeltics vs Jazz -> no trade[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mNets vs Magic skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mPistons vs Cavaliers skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mRaptors vs Warriors skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mGrizzlies vs Rockets skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mBucks vs Suns skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mTimberwolves vs Lakers skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mPelicans vs Kings skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1mSpurs vs Bulls skipped: already has a prediction (no model calls)[0m
+[32m06:06:07[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
