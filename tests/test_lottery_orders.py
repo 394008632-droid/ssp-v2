@@ -27,7 +27,7 @@ def test_market_kind():
 
 def test_eligible_filters():
     assert lo.eligible(_market(), NOW)
-    assert not lo.eligible(_market(volume=50), NOW)
+    assert lo.eligible(_market(volume=0), NOW)  # no volume floor anymore
     assert not lo.eligible(_market(liquidity=100), NOW)
     assert not lo.eligible(_market(question="Will Team A win?"), NOW)
     soon = (NOW + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")

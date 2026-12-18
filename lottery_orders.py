@@ -37,12 +37,12 @@ SOCKS_PROXY = "socks5://127.0.0.1:1080"
 GAMMA_API = "https://gamma-api.polymarket.com"
 
 MAX_MARKETS = 20
-MAX_ORDERS = 40
+MAX_ORDERS = 1000  # user: hang everything, no funds cap
 BUY_PRICE = 0.03
 SELL_PRICE = 0.97
 SHARES = 34.0
-MAX_RESERVED_USDC = 45.0
-MIN_VOLUME = 100.0
+MAX_RESERVED_USDC = 100000.0  # effectively uncapped; exchange balance is the limit
+MIN_VOLUME = 0.0
 MAX_LIQUIDITY = 15.0
 END_MIN_HOURS = 3
 END_MAX_DAYS = 6
@@ -260,7 +260,7 @@ def scan_markets(http: Http) -> list[dict]:
     }
     found: list[dict] = []
     seen: set[str] = set()
-    for offset in range(0, 500, 100):
+    for offset in range(0, 3000, 100):
         params["offset"] = str(offset)
         url = f"{GAMMA_API}/markets?" + urllib.parse.urlencode(params)
         batch = http.get_json(url)
@@ -272,7 +272,7 @@ def scan_markets(http: Http) -> list[dict]:
             seen.add(m.get("id"))
             if eligible(m, now):
                 found.append(m)
-        if len(found) >= MAX_MARKETS * 3:
+        if len(found) >= 1000:
             break
     found.sort(key=lambda m: -float(m.get("volume") or 0))
     return found
@@ -311,6 +311,13 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
                                     is_position=is_position, neg_risk=neg_risk,
                                     tick_size=tick_size)
         except Exception as exc:
+            if "not enough balance" in str(exc):
+                # Exchange locks collateral per buy order; balance is the
+                # real cap. Stop this round, retry after fills/cancels.
+                state["balance_exhausted_until"] = time.time() + 1800
+                save_state(state)
+                log("balance exhausted, pausing placement for 30 min")
+                return placed
             append_ledger({"ts": now_iso(), "action": "error",
                            "slug": market.get("slug"), "outcome": outcome,
                            "error": f"{type(exc).__name__}: {exc}"})
@@ -342,9 +349,7 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     need = MAX_ORDERS - open_buy_count(state)
     if need <= 0:
         return
-    cash = trader.cash()
-    if cash is not None and cash < 60:
-        log(f"cash ${cash:.2f} low, not replenishing")
+    if time.time() < float(state.get("balance_exhausted_until") or 0):
         return
     slugs = active_slugs(state)
     candidates = [m for m in scan_markets(trader.http)
@@ -352,6 +357,8 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     log(f"scan: {len(candidates)} candidates, need {need} buy orders")
     for market in candidates:
         if open_buy_count(state) >= MAX_ORDERS:
+            break
+        if time.time() < float(state.get("balance_exhausted_until") or 0):
             break
         placed = place_market_orders(trader, state, market)
         log(f"{market.get('question')} -> {placed} buy orders "
