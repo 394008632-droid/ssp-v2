@@ -88,12 +88,41 @@ def parse_dt(value) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+def slug_game_date(slug: str):
+    """Game date embedded in the slug (YYYY-MM-DD), or None."""
+    import re
+    from datetime import date
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", slug or "")
+    if not m:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
+def game_too_soon(slug: str, now: datetime) -> bool:
+    """True if the game is today or past (Asia/Shanghai).
+
+    endDate is unreliable for in-play adverse fills (verified 2026-12-18:
+    Valorant/tennis markets filled after the outcome was decided while
+    endDate was still days away). The slug date is the game date; only
+    hang games at least tomorrow.
+    """
+    gd = slug_game_date(slug)
+    if gd is None:
+        return False
+    return gd <= now.astimezone(CST).date()
+
+
 def eligible(market: dict, now: datetime) -> bool:
     if market_kind(market.get("question") or "") not in KINDS:
         return False
     if float(market.get("volume") or 0) < MIN_VOLUME:
         return False
     if float(market.get("liquidity") or 0) > MAX_LIQUIDITY:
+        return False
+    if game_too_soon(market.get("slug") or "", now):
         return False
     end = parse_dt(market.get("endDate"))
     if end is None:
@@ -521,10 +550,12 @@ def handle_sell_fill(trader: LotteryTrader, state: dict, order_id: str,
 
 def poll_orders(trader: LotteryTrader, state: dict) -> None:
     now = datetime.now(timezone.utc)
-    # Cancel resting buys on sides the tightened selection no longer hangs.
+    # Cancel resting buys on sides the tightened selection no longer hangs,
+    # and buys on games that are today/past (in-play adverse-fill risk).
     for order_id, order in list(state["orders"].items()):
         if (order["status"] == "open" and order["side"] == "BUY"
-                and not side_ok(order["title"], order["outcome"], order.get("slug") or "")):
+                and (not side_ok(order["title"], order["outcome"], order.get("slug") or "")
+                     or game_too_soon(order.get("slug") or "", now))):
             resp = trader.get_order(order_id)
             matched = float((resp or {}).get("size_matched") or 0)
             if matched > order.get("filled", 0.0):
@@ -632,11 +663,13 @@ def adverse_book_check(trader: LotteryTrader, state: dict) -> None:
 
 def settle_check(http: Http, state: dict) -> None:
     for token, pos in list(state["positions"].items()):
-        if pos.get("sell_order_id"):
-            continue
         try:
             payload = http.get_json(f"{GAMMA_API}/markets", {"slug": pos["slug"]})
             market = payload[0] if isinstance(payload, list) and payload else {}
+            if not market:
+                payload = http.get_json(f"{GAMMA_API}/markets",
+                                        {"slug": pos["slug"], "closed": "true"})
+                market = payload[0] if isinstance(payload, list) and payload else {}
         except Exception:
             continue
         if not market.get("closed"):
@@ -653,6 +686,9 @@ def settle_check(http: Http, state: dict) -> None:
                        "shares": pos["shares"], "avg_cost": pos["avg_cost"],
                        "payout": payout, "est_pnl": round(pnl, 4)})
         log(f"settled {pos['title']} {pos['outcome']} payout {payout} pnl ${pnl:.2f}")
+        sell_oid = pos.get("sell_order_id")
+        if sell_oid and sell_oid in state["orders"]:
+            state["orders"][sell_oid]["status"] = "cancelled"
         del state["positions"][token]
         save_state(state)
 

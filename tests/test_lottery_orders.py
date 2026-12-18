@@ -32,7 +32,7 @@ def test_eligible_filters():
     assert not lo.eligible(_market(question="Will Team A win?"), NOW)
     soon = (NOW + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert not lo.eligible(_market(endDate=soon), NOW)
-    far = (NOW + timedelta(days=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    far = (NOW + timedelta(days=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert not lo.eligible(_market(endDate=far), NOW)
 
 
@@ -87,6 +87,14 @@ def test_side_ok():
                           "nfl-ind-ten-2h-team-total")
     assert lo.side_ok("Titans 2H Team Total: O/U 6.5", "Over",
                       "nfl-ind-ten-2h-team-total")
+
+
+def test_game_too_soon():
+    # NOW = 2026-12-18 12:00 UTC = 20:00 CST.
+    assert lo.game_too_soon("val-spe-meatzn-2026-12-18-total-games-2pt5", NOW)
+    assert lo.game_too_soon("atp-x-y-2026-12-17-match-total", NOW)
+    assert not lo.game_too_soon("nfl-bal-pit-2026-12-20-2h-spread", NOW)
+    assert not lo.game_too_soon("no-date-slug", NOW)
 
 
 def test_dynamic_sell_price():
