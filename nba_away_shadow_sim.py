@@ -20,8 +20,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def gamma_event(slug):
+    # --socks5-hostname: remote DNS via tunnel; env socks5:// makes curl
+    # resolve locally, which fails on the VM (all Gamma fetches silently
+    # returned nothing, found 2026-12-19).
     out = subprocess.run(
-        ["curl", "-s", "--max-time", "30",
+        ["curl", "-s", "--max-time", "30", "--socks5-hostname",
+         "127.0.0.1:1080",
          f"https://gamma-api.polymarket.com/events?slug={slug}"],
         capture_output=True, text=True)
     try:
