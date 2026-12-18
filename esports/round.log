@@ -2129,3 +2129,54 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
 23:35:19 | WARNING | AI 呼叫失敗 (attempt 2/3): Expecting value: line 1 column 1 (char 0)
 23:35:30 | INFO    | [4/12] CS2 [nodata] | DENDELE CS vs BARCA | 市價=0.835
 23:35:35 | INFO    | [5/12] VALORANT [real] | YFP Gaming vs Leones | 市價=0.987
+23:35:41 | INFO    | [6/12] DOTA2 [nodata] | Avice Team vs Lizok_ssk Team | 市價=1.000
+23:35:49 | INFO    | [7/12] CS2 [nodata] | Without a Roof vs Marsborne | 市價=0.255
+23:35:54 | INFO    | [8/12] CS2 [nodata] | POOHANK vs Haze | 市價=0.018
+23:36:02 | INFO    | [9/12] CS2 [nodata] | LAG Gaming vs kairo | 市價=0.785
+23:36:08 | INFO    | [10/12] VALORANT [real] | Fnatic vs 100 Thieves | 市價=0.565
+23:36:16 | INFO    | [11/12] VALORANT [real] | Sentinels vs LOUD | 市價=0.555
+23:36:24 | INFO    | [12/12] DOTA2 [nodata] | Monaspa vs Team Synapse | 市價=0.570
+23:36:30 | INFO    | ========================================================================
+23:36:30 | INFO    | 預測摘要
+23:36:30 | INFO    | ========================================================================
+23:36:30 | INFO    |   [CS2 BO5 nodata] magic vs fnatic | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+23:36:30 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場價格與隊伍名氣為主。A 的系列賽勝率被定價在 0.001，換算單圖勝率極低；BO5 進一步壓縮弱隊爆冷空間。因資料嚴重不足，將單圖勝率壓在允許下限附近並降低 confidence。...
+23:36:30 | INFO    |   [CS2 BO3 nodata] HOTU vs BBL | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+23:36:30 | INFO    |      本場缺乏真實近期戰績與地圖數據，唯一強訊號是 Polymarket 對 A 勝系列賽給出 1.000 的極端價格。因此將 A 的單圖勝率校準至高位但保留 BO3 單圖波動，設定為 0.88。因資料品質為 nodata，c...
+23:36:30 | INFO    |   [DOTA2 BO3 partial] Team Lynx vs Zero Tenacity | 市價 0.000 → 模型 0.470 (edge +0.470) | conf 0.35 | AVOID
+23:36:30 | INFO    |      Zero Tenacity 雖有 6勝4負的真實戰績，但近期狀態起伏且與 Team Lynx 交手各勝一場；Team Lynx 缺乏可驗證數據，無法建立明確優勢。單圖勝率因此取接近五五波，略給有數據的 Zero 一點經驗...
+23:36:30 | INFO    |   [CS2 BO5 nodata] DENDELE CS vs BARCA | 市價 0.835 → 模型 0.837 (edge +0.002) | conf 0.40 | AVOID
+23:36:30 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可靠訊號是 Polymarket 系列賽勝率 0.835。依 BO5 公式回推，單圖勝率約在 0.70 附近。由於資料品質為 nodata，校準後仍維持此估計，但信心度僅給 0.40...
+23:36:30 | INFO    |   [VALORANT BO5 real] YFP Gaming vs Leones | 市價 0.987 → 模型 0.950 (edge -0.036) | conf 0.66 | AVOID
+23:36:30 | INFO    |      YFP 近期直接交手擊敗 Leones，且面對較強對手的整體表現優於 Leones，市場定價也強烈傾斜 YFP。以系列賽 0.987 反推 BO5 單圖勝率約落在 0.88 附近，但缺乏地圖池與單圖數據，因此不給到更極端...
+23:36:30 | INFO    |   [DOTA2 BO3 nodata] Avice Team vs Lizok_ssk Team | 市價 1.000 → 模型 0.947 (edge -0.053) | conf 0.50 | AVOID
+23:36:30 | INFO    |      市場價格強烈傾向 Avice Team，系列賽勝率近乎確定，因此 Game 1 也應給予明顯高機率。但本場無真實近期戰績與地圖數據，且 BO3 首圖波動高於系列賽，不能過度極端。故給出偏高但未貼近上限的單圖勝率，並以低信...
+23:36:30 | INFO    |   [CS2 BO3 nodata] Without a Roof vs Marsborne | 市價 0.255 → 模型 0.255 (edge -0.000) | conf 0.35 | AVOID
+23:36:30 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可靠訊號是 Polymarket 系列賽價格 0.255。以 BO3 獨立地圖模型回推，單圖勝率約落在 0.33，故以此為基準並保留小幅彈性。由於資料品質為 nodata，判斷以市場...
+23:36:30 | INFO    |   [CS2 BO3 nodata] POOHANK vs Haze | 市價 0.018 → 模型 0.050 (edge +0.033) | conf 0.30 | AVOID
+23:36:30 | INFO    |      市場以 0.018 定價 POOHANK 贏下 BO3，換算單圖勝率約 0.08，屬於極端弱勢方。由於兩隊皆查無真實近期戰績，無法從狀態或地圖池面進行修正，只能以市場價格為主要錨點，並因 CS2 單圖隨機性與資料缺口略微...
+23:36:30 | INFO    |   [CS2 BO3 nodata] LAG Gaming vs kairo | 市價 0.785 → 模型 0.784 (edge -0.001) | conf 0.38 | AVOID
+23:36:30 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格作為主要訊號。A 的系列賽勝率約 0.785，依 BO3 獨立單圖近似折算，單圖勝率約落在 0.70 附近。因無可驗證狀態資料，信心偏低，且不編造任...
+23:36:30 | INFO    |   [VALORANT BO3 real] Fnatic vs 100 Thieves | 市價 0.565 → 模型 0.590 (edge +0.025) | conf 0.62 | HOLD
+23:36:30 | INFO    |      Fnatic 近期真實戰績 8勝2負且擊敗多支強隊，100 Thieves 則為5勝5負並處於連敗，近期狀態權重下應略偏 Fnatic。惟市場系列賽價格僅 0.565，換算單圖優勢有限，且缺少地圖池與版本資訊，因此將單圖...
+23:36:30 | INFO    |   [VALORANT BO3 real] Sentinels vs LOUD | 市價 0.555 → 模型 0.530 (edge -0.025) | conf 0.55 | HOLD
+23:36:30 | INFO    |      LOUD 近期 8勝2負，狀態面優於 Sentinels，但 Sentinels 最近曾 2:0 擊敗 LOUD，且市場系列賽價格僅略偏 Sentinels。換算 BO3 後單圖勝率約在五五波附近，因此給 Sentine...
+23:36:30 | INFO    |   [DOTA2 BO3 nodata] Monaspa vs Team Synapse | 市價 0.570 → 模型 0.575 (edge +0.005) | conf 0.35 | AVOID
+23:36:30 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格反推單圖勝率。A 隊系列賽價格 0.570 對應 BO3 單圖勝率約 0.55，因此給予略高於五成的校準值。由於數據品質為 nodata，信心度壓低...
+23:36:30 | INFO    | ------------------------------------------------------------------------
+23:36:30 | INFO    | 總場次: 12 | 價值單: 0
+23:36:30 | INFO    | 平均 |edge|: 0.0624 | 最大 |edge|: 0.4700
+23:36:30 | INFO    | JSON → outputs/predictions_20261218_233358.json
+23:36:30 | INFO    | CSV  → outputs/predictions_20261218_233358.csv
+23:36:30 | INFO    | 完成 | run_id=20261218_233358 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+=== round done ===
