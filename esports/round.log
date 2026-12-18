@@ -1718,3 +1718,69 @@ LIVE BUY dota2-ina-ven1-2026-12-16 B 5 @ 0.034 order=None status=None blocked=be
 11:33:13 | INFO    | 流動性過濾後: 19/23 場
 11:33:44 | INFO    | [1/12] CS2 [nodata] | Acend vs NAVI Junior | 市價=0.001
 11:33:51 | INFO    | [2/12] CS2 [nodata] | ex-Alter Ego vs TYLOO | 市價=0.485
+11:34:05 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting property name enclosed in double quotes: line 8 column 5 (char 192)
+=== esports round 2026-12-18T11:34:54Z ===
+11:34:56 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261218_113456 ===
+11:34:56 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+11:34:56 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+11:34:58 | INFO    | [CS2] API 返回 6 個事件
+11:35:00 | INFO    | [LOL] API 返回 5 個事件
+11:35:02 | INFO    | [DOTA2] API 返回 6 個事件
+11:35:04 | INFO    | [VALORANT] API 返回 6 個事件
+11:35:04 | INFO    | 流動性過濾後: 19/23 場
+11:35:37 | INFO    | [1/12] CS2 [nodata] | Acend vs NAVI Junior | 市價=0.001
+11:35:43 | INFO    | [2/12] CS2 [nodata] | ex-Alter Ego vs TYLOO | 市價=0.485
+11:35:48 | INFO    | [3/12] CS2 [nodata] | magic vs fnatic | 市價=0.535
+11:35:58 | INFO    | [4/12] CS2 [nodata] | Luminosity vs HOTU | 市價=0.505
+11:36:03 | INFO    | [5/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.320
+11:36:09 | INFO    | [6/12] CS2 [nodata] | Envy vs 9INE | 市價=0.715
+11:36:16 | INFO    | [7/12] CS2 [nodata] | WBT Academy vs SAW | 市價=0.485
+11:36:24 | INFO    | [8/12] DOTA2 [nodata] | 7Hope eSports vs Spirit Academy | 市價=0.000
+11:36:35 | INFO    | [9/12] VALORANT [real] | FUT Esports vs Aurora Gaming | 市價=0.926
+11:36:47 | INFO    | [10/12] VALORANT [real] | Sharper Esport vs MeatZn | 市價=0.001
+11:36:55 | INFO    | [11/12] DOTA2 [nodata] | Mongolia vs Greece | 市價=1.000
+11:37:02 | INFO    | [12/12] DOTA2 [partial] | 7Hope eSports vs Zero Tenacity | 市價=0.165
+11:37:07 | INFO    | ========================================================================
+11:37:07 | INFO    | 預測摘要
+11:37:07 | INFO    | ========================================================================
+11:37:07 | INFO    |   [CS2 BO3 nodata] Acend vs NAVI Junior | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+11:37:07 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場價格與隊伍名氣推斷。市場將 Acend 系列賽勝率壓至 0.001，隱含單圖勝率遠低於 0.1，故取模型下限 0.08。由於缺乏可驗證數據，信心偏低，僅反映市場共識而非獨立分析...
+11:37:07 | INFO    |   [CS2 BO5 nodata] ex-Alter Ego vs TYLOO | 市價 0.485 → 模型 0.481 (edge -0.004) | conf 0.33 | AVOID
+11:37:07 | INFO    |      本場完全缺乏可驗證的近期戰績與地圖數據，唯一可靠訊號是 Polymarket 對 A 隊勝系列賽的 0.485 定價。以 BO5 二項分布回推，單圖勝率約落在 0.49 附近，因此不做大幅偏離市場的調整。TYLOO 的組...
+11:37:07 | INFO    |   [CS2 BO5 nodata] magic vs fnatic | 市價 0.535 → 模型 0.537 (edge +0.003) | conf 0.40 | AVOID
+11:37:07 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格為主要錨點。0.535 的系列賽勝率換算成 BO5 單圖約在 0.52 附近，因此給出接近五五波的單圖勝率。由於資料品質為 nodata，判斷把握度...
+11:37:07 | INFO    |   [CS2 BO3 nodata] Luminosity vs HOTU | 市價 0.505 → 模型 0.500 (edge -0.005) | conf 0.30 | AVOID
+11:37:07 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可依據的是 Polymarket 系列賽價格 0.505，顯示市場認為雙方勢均力敵。BO3 下系列賽勝率約 0.50 對應的單圖勝率亦接近 0.50，故取 0.50。由於缺乏狀態與地...
+11:37:07 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.320 → 模型 0.295 (edge -0.025) | conf 0.45 | AVOID
+11:37:07 | INFO    |      Yellow Submarine 是唯一有真實近期戰績的一方，7勝3負使其在單圖上應略占優勢；Dawn Bulls 無數據，不能編造其狀態。以系列賽價格0.320反推，市場隱含單圖勝率約0.38，因此將 A 隊校準至略低...
+11:37:07 | INFO    |   [CS2 BO3 nodata] Envy vs 9INE | 市價 0.715 → 模型 0.705 (edge -0.011) | conf 0.38 | AVOID
+11:37:07 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 0.715；以獨立同分佈模型反推，單圖勝率約 0.64 至 0.65。為避免對名氣與市場樂觀情緒過度外推，取略低於換算值的 0.64，並...
+11:37:07 | INFO    |   [CS2 BO3 nodata] WBT Academy vs SAW | 市價 0.485 → 模型 0.455 (edge -0.030) | conf 0.32 | AVOID
+11:37:07 | INFO    |      本場完全缺乏真實戰績與地圖數據，唯一可靠訊號是 Polymarket 系列賽價格 0.485，按 BO3 獨立地圖模型反推單圖勝率約 0.49。考慮 SAW 屬成熟職業體系、WBT Academy 為學院隊，在資訊不足下...
+11:37:07 | INFO    |   [DOTA2 BO3 nodata] 7Hope eSports vs Spirit Academy | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+11:37:07 | INFO    |      本場無任何真實近期戰績或地圖數據可參考，僅能依市場價格推斷。市場對 A 方系列賽勝率報價接近 0，顯示資金強烈偏向 Spirit Academy，故單圖勝率同樣給低。考量 BO3 首圖的隨機性與資料不足，將 A 方單圖勝...
+11:37:07 | INFO    |   [VALORANT BO3 real] FUT Esports vs Aurora Gaming | 市價 0.926 → 模型 0.914 (edge -0.012) | conf 0.62 | HOLD
+11:37:07 | INFO    |      以近期對手品質與狀態訊號看，FUT 明顯優於 Aurora，且市場系列賽價 0.926 也指向強勢方。依 BO3 獨立單圖近似，該系列價約對應 0.83 左右單圖勝率，但考量 FUT 自身 5 勝 5 負與資料缺乏地圖池...
+11:37:07 | INFO    |   [VALORANT BO3 real] Sharper Esport vs MeatZn | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.72 | AVOID
+11:37:07 | INFO    |      MeatZn 近期9勝1負且剛以2:0擊敗 Sharper，狀態與直接對戰都明顯佔優。Sharper 面對較強對手時出現0:2、0:3敗仗，單圖勝率應偏低。由於缺少地圖勝率與選圖資料，且模型需遵守0.08下限，將A隊單圖...
+11:37:07 | INFO    |   [DOTA2 BO3 nodata] Mongolia vs Greece | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+11:37:07 | INFO    |      本場無任何真實近期戰績可參考，唯一有效訊號是 Polymarket 系列賽價格高達 1.000，顯示市場認為 Mongolia 實力明顯占優。將系列賽近確定性折算到 BO3 首圖，勝率應略低於系列賽，落在 0.90 附近...
+11:37:07 | INFO    |   [DOTA2 BO3 partial] 7Hope eSports vs Zero Tenacity | 市價 0.165 → 模型 0.168 (edge +0.003) | conf 0.38 | AVOID
+11:37:07 | INFO    |      目前僅Zero Tenacity有可驗證近期戰績，且7Hope完全缺少真實數據，市場也將A的系列賽勝率壓在0.165。以BO3系列價粗略反推，A單圖勝率約落在0.25至0.27，因此取0.26。資料品質僅partial，...
+11:37:07 | INFO    | ------------------------------------------------------------------------
+11:37:07 | INFO    | 總場次: 12 | 價值單: 0
+11:37:07 | INFO    | 平均 |edge|: 0.0241 | 最大 |edge|: 0.0500
+11:37:07 | INFO    | JSON → outputs/predictions_20261218_113456.json
+11:37:07 | INFO    | CSV  → outputs/predictions_20261218_113456.csv
+11:37:07 | INFO    | 完成 | run_id=20261218_113456 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+=== round done ===
