@@ -386,7 +386,8 @@ def target_markets(http: Http) -> list[dict]:
         if t.get("side") != "BUY":
             continue
         slug = t.get("slug") or ""
-        if slug and slug not in slugs and not game_too_soon(slug):
+        if slug and slug not in slugs and not game_too_soon(
+                slug, datetime.now(timezone.utc)):
             slugs.append(slug)
     markets = []
     for slug in slugs:
