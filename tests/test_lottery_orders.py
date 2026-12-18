@@ -66,10 +66,10 @@ def test_side_ok():
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
     assert lo.side_ok("Exact Score: Any Other Score?", "No")
     # US O/U: both sides.
-    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Over",
-                      "nfl-no-tb-2026-12-20-2h-team-total-no-19pt5")
-    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under",
-                      "nfl-no-tb-2026-12-20-2h-team-total-no-19pt5")
+    assert lo.side_ok("Saints 2H Team Total: O/U 13.5", "Over",
+                      "nfl-no-tb-2026-12-20-2h-team-total-no-13pt5")
+    assert lo.side_ok("Saints 2H Team Total: O/U 13.5", "Under",
+                      "nfl-no-tb-2026-12-20-2h-team-total-no-13pt5")
     # Soccer match total: extreme alternate lines are one-sided longshots.
     assert not lo.side_ok("Vancouver Whitecaps FC vs. New England "
                           "Revolution: O/U 8.5", "Over", "mls-vwh-ner-total")
@@ -78,6 +78,15 @@ def test_side_ok():
     assert lo.side_ok("Team A vs. Team B: O/U 2.5", "Over", "epl-a-b-total")
     assert not lo.side_ok("Team A vs. Team B: O/U 1.5", "Under",
                           "epl-a-b-total")
+    # NFL half team-total extremes.
+    assert not lo.side_ok("Saints 2H Team Total: O/U 19.5", "Over",
+                          "nfl-no-tb-2h-team-total")
+    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under",
+                      "nfl-no-tb-2h-team-total")
+    assert not lo.side_ok("Titans 2H Team Total: O/U 6.5", "Under",
+                          "nfl-ind-ten-2h-team-total")
+    assert lo.side_ok("Titans 2H Team Total: O/U 6.5", "Over",
+                      "nfl-ind-ten-2h-team-total")
 
 
 def test_dynamic_sell_price():

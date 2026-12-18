@@ -129,6 +129,15 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
             spread_team = m.group(1).strip()
             return outcome.strip() != spread_team
         return True
+    if kind == "ou" and slug.startswith("nfl-") and "Half Team Total" in (title or "") or \
+            kind == "ou" and slug.startswith("nfl-") and "2H Team Total" in (title or "") or \
+            kind == "ou" and slug.startswith("nfl-") and "1H Team Total" in (title or ""):
+        # NFL half team-total alternate extremes (audit 2026-12-18):
+        # Over 19.5+ needs 3 TDs in a half, Under 6.5 needs a near-shutout.
+        m = re.search(r"O/U ([\d.]+)", title or "")
+        if m:
+            line = float(m.group(1))
+            return line <= 17.5 if outcome == "Over" else line >= 10.5
     if kind == "ou" and not slug.startswith(US_SLUG_PREFIXES):
         m = re.search(r"O/U ([\d.]+)", title or "")
         if m:
