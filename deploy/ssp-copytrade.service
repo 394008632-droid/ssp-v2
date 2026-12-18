@@ -1,0 +1,18 @@
+[Unit]
+Description=SSP Polymarket copy-trade loop (wallet 0xe188...a504)
+After=network-online.target ssp-tunnel.service
+Wants=network-online.target
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/ssp
+Environment=HOME=/home/hatch
+Environment=NO_PROXY=localhost,127.0.0.1
+Environment=no_proxy=localhost,127.0.0.1
+Environment=TZ=Asia/Shanghai
+ExecStart=/home/hatch/workspace/ssp/.venv/bin/python /home/hatch/workspace/ssp/copy_trader.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/hatch/workspace/ssp/logs/copytrade.log
+StandardError=append:/home/hatch/workspace/ssp/logs/copytrade.log
+[Install]
+WantedBy=default.target

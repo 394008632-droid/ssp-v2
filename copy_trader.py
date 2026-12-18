@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""Copy-trade a Polymarket wallet with the SSP funder account.
+
+Target wallet (Ryan, 2026-12-18): 0xe188937db643232f8056e608ebbcb76c6c8ea504
+("tmills-149"). Its pattern over 2026-12-02..18: 336 trades, buys stale
+orders in near-decided markets (median buy price 0.02, sells ~9 min later at
+~0.98; also 0.97 -> 0.99 exact-score round trips). Because the cheap depth
+is usually gone once his fill is visible, copying is price-guarded:
+
+- BUY signal: market-buy (FAK limit at the cap) ~10 shares only when the
+  best ask is within BUY_SLIPPAGE of his fill price (tighter for high-price
+  buys). Shares are raised above 10 only to meet Polymarket's $1 minimum
+  order value (Ryan's standing rule), capped at MAX_SHARES.
+- SELL signal: market-sell (FAK) our whole copy position in that token only
+  when the best bid is within SELL_SLIPPAGE of his fill price; otherwise
+  hold for settlement (these markets are near-decided; redemption pays $1).
+  Sells for tokens we never copied are ignored.
+
+All traffic (activity polling, order books, order submission) goes through
+the HK SOCKS tunnel (socks5://127.0.0.1:1080), same as the live lines.
+State/ledger live in copytrade/ and are pushed to the repo by the watchdog.
+
+Run: NO_PROXY=localhost,127.0.0.1 .venv/bin/python copy_trader.py [--once]
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+TARGET_WALLET = "0xe188937db643232f8056e608ebbcb76c6c8ea504"
+SOCKS_PROXY = "socks5://127.0.0.1:1080"
+DATA_API = "https://data-api.polymarket.com"
+CLOB_API = "https://clob.polymarket.com"
+GAMMA_API = "https://gamma-api.polymarket.com"
+
+BASE_SHARES = 10.0
+MAX_SHARES = 100.0
+MIN_ORDER_VALUE = 1.0
+POLL_SECONDS = 4.0
+BUY_SLIPPAGE = 0.03          # max ask above his buy price
+BUY_SLIPPAGE_HIGH = 0.01     # when his buy price >= 0.90
+SELL_SLIPPAGE = 0.05         # max bid below his sell price
+MAX_SIGNAL_AGE_S = 180       # ignore buy signals older than this (downtime)
+MAX_OPEN_EXPOSURE_USDC = 50.0
+MAX_DAILY_LOSS_USDC = 20.0
+SETTLE_CHECK_SECONDS = 600
+
+OUT_DIR = ROOT / "copytrade"
+STATE_PATH = OUT_DIR / "state.json"
+LEDGER_PATH = OUT_DIR / "ledger.jsonl"
+CST = timezone(timedelta(hours=8))
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def log(msg: str) -> None:
+    print(f"{datetime.now(CST):%H:%M:%S} copytrade | {msg}", flush=True)
+
+
+# -- pure sizing / guard helpers (unit-tested) ------------------------------
+
+def buy_cap(his_price: float) -> float:
+    slip = BUY_SLIPPAGE_HIGH if his_price >= 0.90 else BUY_SLIPPAGE
+    return min(0.99, round(his_price + slip, 4))
+
+
+def sell_floor(his_price: float) -> float:
+    return max(0.01, round(his_price - SELL_SLIPPAGE, 4))
+
+
+def copy_shares(ask: float) -> float:
+    """~10 shares, raised only to meet the $1 minimum order value."""
+    if ask <= 0:
+        return BASE_SHARES
+    return min(MAX_SHARES, max(BASE_SHARES, float(math.ceil(MIN_ORDER_VALUE / ask))))
+
+
+def signal_key(row: dict) -> str:
+    return "|".join(str(row.get(k)) for k in
+                    ("transaction_hash", "token_id", "side", "size", "timestamp"))
+
+
+# -- state -------------------------------------------------------------------
+
+def load_state() -> dict | None:
+    if STATE_PATH.exists():
+        try:
+            return json.loads(STATE_PATH.read_text())
+        except Exception:
+            return None
+    return None
+
+
+def save_state(state: dict) -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    state["seen"] = state["seen"][-500:]
+    tmp = STATE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=1))
+    tmp.replace(STATE_PATH)
+
+
+def append_ledger(entry: dict) -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    with LEDGER_PATH.open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def open_exposure(state: dict) -> float:
+    return sum(p["shares"] * p["avg_cost"] for p in state["positions"].values())
+
+
+def realized_today(state: dict) -> float:
+    day = datetime.now(CST).strftime("%Y-%m-%d")
+    return float(state.get("realized_by_day", {}).get(day, 0.0))
+
+
+def add_realized(state: dict, pnl: float) -> None:
+    day = datetime.now(CST).strftime("%Y-%m-%d")
+    state.setdefault("realized_by_day", {})[day] = round(
+        float(state["realized_by_day"].get(day, 0.0)) + pnl, 4)
+
+
+# -- HTTP through the HK tunnel ----------------------------------------------
+
+class Http:
+    def __init__(self) -> None:
+        import httpx
+        self.client = httpx.Client(proxy=SOCKS_PROXY, timeout=15.0)
+
+    def get_json(self, url: str, params: dict | None = None):
+        r = self.client.get(url, params=params)
+        r.raise_for_status()
+        return r.json()
+
+
+def fetch_activity(http: Http, limit: int = 50) -> list[dict]:
+    payload = http.get_json(f"{DATA_API}/v2/activity",
+                            {"user": TARGET_WALLET, "limit": limit, "type": "TRADE"})
+    rows = payload.get("data", []) if isinstance(payload, dict) else payload
+    return sorted(rows, key=lambda r: r.get("timestamp") or 0)
+
+
+def fetch_book(http: Http, token_id: str) -> dict:
+    return http.get_json(f"{CLOB_API}/book", {"token_id": token_id})
+
+
+def best_prices(book: dict) -> tuple[float | None, float | None, float]:
+    bids = [float(b["price"]) for b in book.get("bids") or []]
+    asks = [float(a["price"]) for a in book.get("asks") or []]
+    tick = float(book.get("tick_size") or 0.01)
+    return (max(bids) if bids else None, min(asks) if asks else None, tick)
+
+
+# -- order placement ----------------------------------------------------------
+
+class CopyTrader:
+    def __init__(self, http: Http) -> None:
+        self.http = http
+        self._client = None
+
+    def client(self):
+        if self._client is None:
+            from soccer_signal_pipeline.config import load_settings
+            from soccer_signal_pipeline.live_trading import LiveTrader
+            settings = load_settings(ROOT / "config" / "default.yaml")
+            trader = LiveTrader(settings.live, OUT_DIR)
+            self._client = trader._get_client()  # SOCKS-proxied, funder-funded
+        return self._client
+
+    def place_fak(self, token_id: str, side: str, price: float, shares: float) -> dict:
+        """FAK limit order = market order with a price cap/floor.
+
+        Activity token ids are position ids on current (v2) markets, so route
+        via position_id first; fall back to token_id on a routing/signature
+        rejection (a rejected order cannot have filled).
+        """
+        from py_clob_client_v2.clob_types import (
+            OrderArgsV2, OrderType, PartialCreateOrderOptions)
+        client = self.client()
+        last_exc: Exception | None = None
+        for route in ("position_id", "token_id"):
+            kwargs = {route: token_id, "price": price, "size": round(shares, 4),
+                      "side": side}
+            try:
+                resp = client.create_and_post_order(
+                    OrderArgsV2(**kwargs),
+                    PartialCreateOrderOptions(version=2, neg_risk=None),
+                    order_type=OrderType.FAK,
+                )
+                if isinstance(resp, dict) and (resp.get("orderID") or resp.get("orderId")):
+                    return {"order_id": resp.get("orderID") or resp.get("orderId"),
+                            "status": resp.get("status"), "route": route, "raw": resp}
+                last_exc = RuntimeError(f"no order id in response: {resp!r}")
+            except Exception as exc:  # routing mismatch -> try the other route
+                last_exc = exc
+                if not any(s in str(exc).lower() for s in
+                           ("signature", "version", "invalid order")):
+                    break
+        raise RuntimeError(f"placement failed: {type(last_exc).__name__}: {last_exc}")
+
+    def filled_shares(self, order_id: str, fallback: float) -> float:
+        try:
+            time.sleep(1.0)
+            resp = self.client().get_order(order_id)
+            if isinstance(resp, dict):
+                matched = resp.get("size_matched", resp.get("sizeMatched"))
+                if matched is not None:
+                    return float(matched)
+        except Exception as exc:
+            log(f"get_order failed for {order_id}: {exc}")
+        return fallback
+
+
+# -- signal handling ----------------------------------------------------------
+
+def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
+    token = str(row["token_id"])
+    his = float(row["price"])
+    age = time.time() - float(row["timestamp"])
+    entry = {"ts": now_iso(), "action": "buy_signal", "title": row.get("title"),
+             "outcome": row.get("outcome"), "slug": row.get("slug"),
+             "token_id": token, "his_price": his, "his_size": row.get("size"),
+             "signal_age_s": round(age, 1)}
+    if age > MAX_SIGNAL_AGE_S:
+        entry["result"] = "skipped_stale_signal"
+        return entry
+    if realized_today(state) <= -MAX_DAILY_LOSS_USDC:
+        entry["result"] = "skipped_daily_loss_cap"
+        return entry
+    book = fetch_book(trader.http, token)
+    _, ask, tick = best_prices(book)
+    entry["ask_at_detection"] = ask
+    cap = buy_cap(his)
+    entry["cap"] = cap
+    if ask is None or ask > cap:
+        entry["result"] = "skipped_price_moved"
+        return entry
+    shares = copy_shares(ask)
+    cost = shares * ask
+    if open_exposure(state) + cost > MAX_OPEN_EXPOSURE_USDC:
+        entry["result"] = "skipped_exposure_cap"
+        return entry
+    limit = max(tick, math.floor(cap / tick) * tick)
+    limit = round(min(limit, 1 - tick), 4)
+    placed = trader.place_fak(token, "BUY", limit, shares)
+    filled = trader.filled_shares(placed["order_id"], shares)
+    entry.update({"result": "placed" if filled > 0 else "placed_no_fill",
+                  "order_id": placed["order_id"], "status": placed["status"],
+                  "limit": limit, "shares": shares, "filled_shares": filled,
+                  "est_cost": round(filled * ask, 4)})
+    if filled > 0:
+        pos = state["positions"].get(token)
+        if pos:
+            total = pos["shares"] + filled
+            pos["avg_cost"] = (pos["shares"] * pos["avg_cost"] + filled * ask) / total
+            pos["shares"] = total
+        else:
+            state["positions"][token] = {
+                "title": row.get("title"), "outcome": row.get("outcome"),
+                "slug": row.get("slug"), "outcome_index": row.get("outcome_index"),
+                "shares": filled, "avg_cost": ask, "opened_at": now_iso()}
+    return entry
+
+
+def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
+    token = str(row["token_id"])
+    his = float(row["price"])
+    entry = {"ts": now_iso(), "action": "sell_signal", "title": row.get("title"),
+             "outcome": row.get("outcome"), "slug": row.get("slug"),
+             "token_id": token, "his_price": his, "his_size": row.get("size"),
+             "signal_age_s": round(time.time() - float(row["timestamp"]), 1)}
+    pos = state["positions"].get(token)
+    if not pos or pos["shares"] <= 0:
+        entry["result"] = "skipped_no_position"
+        return entry
+    book = fetch_book(trader.http, token)
+    bid, _, tick = best_prices(book)
+    entry["bid_at_detection"] = bid
+    floor = sell_floor(his)
+    entry["floor"] = floor
+    if bid is None or bid < floor:
+        entry["result"] = "held_bid_too_low"
+        return entry
+    shares = float(pos["shares"])
+    limit = round(max(tick, math.floor(floor / tick) * tick), 4)
+    placed = trader.place_fak(token, "SELL", limit, shares)
+    filled = trader.filled_shares(placed["order_id"], shares)
+    pnl = filled * (bid - pos["avg_cost"])
+    entry.update({"result": "placed" if filled > 0 else "placed_no_fill",
+                  "order_id": placed["order_id"], "status": placed["status"],
+                  "limit": limit, "shares": shares, "filled_shares": filled,
+                  "avg_cost": pos["avg_cost"], "est_pnl": round(pnl, 4)})
+    if filled > 0:
+        add_realized(state, pnl)
+        pos["shares"] = round(shares - filled, 4)
+        if pos["shares"] <= 0:
+            del state["positions"][token]
+    return entry
+
+
+def settle_check(http: Http, state: dict) -> bool:
+    """Mark copy positions settled when Gamma says the market closed."""
+    changed = False
+    for token, pos in list(state["positions"].items()):
+        slug = pos.get("slug")
+        if not slug:
+            continue
+        try:
+            payload = http.get_json(f"{GAMMA_API}/markets", {"slug": slug})
+            market = payload[0] if isinstance(payload, list) and payload else {}
+        except Exception:
+            continue
+        if not market.get("closed"):
+            continue
+        prices = market.get("outcomePrices")
+        if isinstance(prices, str):
+            try:
+                prices = json.loads(prices)
+            except Exception:
+                prices = None
+        idx = pos.get("outcome_index")
+        payout = None
+        if isinstance(prices, list) and isinstance(idx, int) and idx < len(prices):
+            payout = float(prices[idx])
+        if payout is None:
+            continue
+        pnl = pos["shares"] * (payout - pos["avg_cost"])
+        add_realized(state, pnl)
+        append_ledger({"ts": now_iso(), "action": "settled", "title": pos["title"],
+                       "outcome": pos["outcome"], "slug": slug, "token_id": token,
+                       "shares": pos["shares"], "avg_cost": pos["avg_cost"],
+                       "payout": payout, "est_pnl": round(pnl, 4)})
+        log(f"settled {pos['title']} {pos['outcome']}: payout {payout} pnl ${pnl:.2f}")
+        del state["positions"][token]
+        changed = True
+    return changed
+
+
+def main() -> int:
+    once = "--once" in sys.argv
+    http = Http()
+    trader = CopyTrader(http)
+    state = load_state()
+    if state is None:
+        rows = fetch_activity(http, limit=100)
+        state = {"seen": [signal_key(r) for r in rows], "positions": {},
+                 "realized_by_day": {}, "baseline_at": now_iso(),
+                 "target_wallet": TARGET_WALLET}
+        save_state(state)
+        log(f"baseline: {len(rows)} historical trades marked seen, "
+            "copying only new trades from now")
+    else:
+        log(f"resumed: {len(state['positions'])} open copy position(s), "
+            f"exposure ${open_exposure(state):.2f}, "
+            f"realized today ${realized_today(state):.2f}")
+    last_settle = 0.0
+    while True:
+        try:
+            rows = fetch_activity(http)
+            seen = set(state["seen"])
+            fresh = [r for r in rows if signal_key(r) not in seen]
+            for row in fresh:
+                state["seen"].append(signal_key(row))
+                try:
+                    if row.get("side") == "BUY":
+                        entry = handle_buy(trader, state, row)
+                    elif row.get("side") == "SELL":
+                        entry = handle_sell(trader, state, row)
+                    else:
+                        continue
+                except Exception as exc:
+                    entry = {"ts": now_iso(), "action": "error",
+                             "title": row.get("title"), "side": row.get("side"),
+                             "error": f"{type(exc).__name__}: {exc}"}
+                append_ledger(entry)
+                log(f"{entry.get('action')} {entry.get('title')} "
+                    f"{entry.get('outcome')} his@{entry.get('his_price')} "
+                    f"-> {entry.get('result')}"
+                    + (f" ask={entry['ask_at_detection']}" if "ask_at_detection" in entry else "")
+                    + (f" bid={entry['bid_at_detection']}" if "bid_at_detection" in entry else "")
+                    + (f" filled={entry['filled_shares']}" if "filled_shares" in entry else ""))
+                save_state(state)
+            if time.time() - last_settle > SETTLE_CHECK_SECONDS:
+                last_settle = time.time()
+                if settle_check(http, state):
+                    save_state(state)
+        except Exception as exc:
+            log(f"poll error: {type(exc).__name__}: {exc}")
+        if once:
+            return 0
+        time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
