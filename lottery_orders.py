@@ -143,7 +143,16 @@ def eligible(market: dict, now: datetime) -> bool:
     if kind not in ("player_prop", "exact_score") and \
             float(market.get("volume") or 0) < MIN_VOLUME:
         return False
-    if float(market.get("liquidity") or 0) > MAX_LIQUIDITY:
+    # Derivative market types tmills trades (quarter/half spreads, team
+    # totals, quarter totals, corners) carry higher book liquidity once
+    # hunters pile in; cap them at 2000 instead of 50 so coverage does
+    # not depend on mirroring his fills after the fact.
+    import re
+    title = market.get("question") or ""
+    derivative = bool(re.search(
+        r"[1-4][HQ] (Spread|O/U)|Team Total|Corners|1st Half Spread", title))
+    liq_cap = 2000.0 if derivative else MAX_LIQUIDITY
+    if float(market.get("liquidity") or 0) > liq_cap:
         return False
     if game_too_soon(market.get("slug") or "", now):
         return False
@@ -175,7 +184,11 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     """
     import re
     kind = market_kind(title)
-    if kind in ("player_prop", "exact_score"):
+    if kind == "exact_score":
+        # tmills only trades Any Other Score No; specific-score No books
+        # are dead weight (108 hung vs his 19 Any-Other fills).
+        return outcome == "No" and "Any Other" in (title or "")
+    if kind == "player_prop":
         return outcome == "No"
     if kind == "spread":
         m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
@@ -416,7 +429,7 @@ def scan_markets(http: Http) -> list[dict]:
         "end_date_min": (now + timedelta(hours=END_MIN_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "end_date_max": (now + timedelta(days=END_MAX_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "order": "volume", "ascending": "false",
-        "liquidity_num_max": str(MAX_LIQUIDITY),
+        "liquidity_num_max": "2000",
         # No server-side volume floor: eligible() applies it locally with
         # a player-prop exemption.
     }
