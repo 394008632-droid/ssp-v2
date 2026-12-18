@@ -588,12 +588,16 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     if time.time() < float(state.get("balance_exhausted_until") or 0):
         return
     slugs = active_slugs(state)
-    mirrored = [m for m in target_markets(trader.http)
-                if m.get("slug") not in slugs]
+    all_targets = target_markets(trader.http)
+    mirrored = [m for m in all_targets if m.get("slug") not in slugs]
     seen = {m.get("slug") for m in mirrored}
     candidates = mirrored + [m for m in scan_markets(trader.http)
                              if m.get("slug") not in slugs
                              and m.get("slug") not in seen]
+    state["target_slugs"] = sorted(
+        set(state.get("target_slugs", []))
+        | {m.get("slug") for m in all_targets})
+    save_state(state)
     log(f"mirror: {len(mirrored)} target markets to hang")
     items = [(m.get("slug") or "", m.get("question") or "") for m in candidates]
     items += [(o["slug"], o["title"]) for o in state["orders"].values()
@@ -738,6 +742,9 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
     bad_totals = non_main_total_slugs(
         [(o["slug"], o["title"]) for o in state["orders"].values()
          if o["status"] == "open" and o["side"] == "BUY"])
+    # Mirrored tmills markets are exempt: exact replication beats our
+    # main-line heuristic (he fills alternate lines too).
+    bad_totals -= set(state.get("target_slugs", []))
     for order_id, order in list(state["orders"].items()):
         if (order["status"] == "open" and order["side"] == "BUY"
                 and (not side_ok(order["title"], order["outcome"], order.get("slug") or "")
