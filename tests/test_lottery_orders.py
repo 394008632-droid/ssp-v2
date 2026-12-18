@@ -109,3 +109,25 @@ def test_parse_list():
     assert lo.parse_list(["a"]) == ["a"]
     assert lo.parse_list("nope") == []
     assert lo.parse_list(None) == []
+
+
+def test_non_main_total_lines_flagged():
+    items = [
+        ("cfb-ill-unc-2026-12-26-total-35pt5", "Illinois vs. North Carolina: O/U 35.5"),
+        ("cfb-ill-unc-2026-12-26-total-39pt5", "Illinois vs. North Carolina: O/U 39.5"),
+        ("cfb-ill-unc-2026-12-26-total-57pt5", "Illinois vs. North Carolina: O/U 57.5"),
+        ("nfl-a-b-2026-12-20-total-44pt5", "A vs. B: O/U 44.5"),
+    ]
+    bad = lo.non_main_total_slugs(items)
+    assert "cfb-ill-unc-2026-12-26-total-35pt5" in bad
+    assert "cfb-ill-unc-2026-12-26-total-57pt5" in bad
+    assert "cfb-ill-unc-2026-12-26-total-39pt5" not in bad
+    assert "nfl-a-b-2026-12-20-total-44pt5" not in bad
+
+
+def test_player_yardage_extremes():
+    assert not lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Under", "nfl-x")
+    assert lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Over", "nfl-x")
+    assert lo.side_ok("Garrett Wilson: Receiving Yards O/U 29.5", "Under", "nfl-x")
+    assert not lo.side_ok("J.J. McCarthy: Passing Yards O/U 124.5", "Under", "nfl-x")
+    assert lo.side_ok("J.J. McCarthy: Passing Yards O/U 174.5", "Under", "nfl-x")

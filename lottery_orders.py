@@ -167,6 +167,18 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         if m:
             line = float(m.group(1))
             return line <= 17.5 if outcome == "Over" else line >= 10.5
+    if kind == "ou" and re.search(
+            r"(Receiving|Rushing|Passing) Yards O/U", title or ""):
+        # Player yardage alternate extremes (audit 2026-12-18): Under a low
+        # line / Over a high line is a one-sided longshot.
+        m = re.search(r"O/U ([\d.]+)", title or "")
+        if m:
+            line = float(m.group(1))
+            if "Passing" in title:
+                return line <= 324.5 if outcome == "Over" else line >= 174.5
+            if "Rushing" in title:
+                return line <= 109.5 if outcome == "Over" else line >= 39.5
+            return line <= 99.5 if outcome == "Over" else line >= 29.5
     if kind == "ou" and not slug.startswith(US_SLUG_PREFIXES):
         m = re.search(r"O/U ([\d.]+)", title or "")
         if m:
@@ -411,6 +423,47 @@ def open_buy_count(state: dict) -> int:
                if o["status"] == "open" and o["side"] == "BUY")
 
 
+def total_group_key(slug: str) -> str:
+    """Slug with the trailing line segment stripped, grouping alternate
+    total lines of the same event/family (e.g. ...-total-57pt5)."""
+    import re
+    return re.sub(r"-\d+(pt\d+)?$", "", slug or "")
+
+
+def ou_line(title: str) -> float | None:
+    import re
+    m = re.search(r"O/U ([\d.]+)", title or "")
+    return float(m.group(1)) if m else None
+
+
+def non_main_total_slugs(items: list[tuple[str, str]]) -> set[str]:
+    """Slugs whose O/U line is not the median line of their group.
+
+    Alternate total lines far from the main line are one-sided longshots
+    (audit 2026-12-18); only hang the main (median) line. Items are
+    (slug, title) pairs; groups with a single distinct line keep all.
+    """
+    from collections import defaultdict
+    groups: dict[str, list[tuple[float, str]]] = defaultdict(list)
+    for slug, title in items:
+        if market_kind(title) != "ou":
+            continue
+        line = ou_line(title)
+        if line is None:
+            continue
+        groups[total_group_key(slug)].append((line, slug))
+    bad: set[str] = set()
+    for entries in groups.values():
+        lines = sorted({line for line, _ in entries})
+        if len(lines) < 2:
+            continue
+        median = lines[len(lines) // 2]
+        for line, slug in entries:
+            if line != median:
+                bad.add(slug)
+    return bad
+
+
 def replenish(trader: LotteryTrader, state: dict) -> None:
     need = MAX_ORDERS - open_buy_count(state)
     if need <= 0:
@@ -420,6 +473,12 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     slugs = active_slugs(state)
     candidates = [m for m in scan_markets(trader.http)
                   if m.get("slug") not in slugs]
+    items = [(m.get("slug") or "", m.get("question") or "") for m in candidates]
+    items += [(o["slug"], o["title"]) for o in state["orders"].values()
+              if o["status"] == "open" and o["side"] == "BUY"]
+    bad = non_main_total_slugs(items)
+    if bad:
+        candidates = [m for m in candidates if m.get("slug") not in bad]
     log(f"scan: {len(candidates)} candidates, need {need} buy orders")
     last_poll = time.time()
     for market in candidates:
@@ -551,11 +610,16 @@ def handle_sell_fill(trader: LotteryTrader, state: dict, order_id: str,
 def poll_orders(trader: LotteryTrader, state: dict) -> None:
     now = datetime.now(timezone.utc)
     # Cancel resting buys on sides the tightened selection no longer hangs,
-    # and buys on games that are today/past (in-play adverse-fill risk).
+    # buys on games that are today/past (in-play adverse-fill risk), and
+    # non-main alternate total lines.
+    bad_totals = non_main_total_slugs(
+        [(o["slug"], o["title"]) for o in state["orders"].values()
+         if o["status"] == "open" and o["side"] == "BUY"])
     for order_id, order in list(state["orders"].items()):
         if (order["status"] == "open" and order["side"] == "BUY"
                 and (not side_ok(order["title"], order["outcome"], order.get("slug") or "")
-                     or game_too_soon(order.get("slug") or "", now))):
+                     or game_too_soon(order.get("slug") or "", now)
+                     or order["slug"] in bad_totals)):
             resp = trader.get_order(order_id)
             matched = float((resp or {}).get("size_matched") or 0)
             if matched > order.get("filled", 0.0):
