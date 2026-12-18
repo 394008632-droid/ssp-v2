@@ -269,10 +269,15 @@ def scan_markets(http: Http) -> list[dict]:
     }
     found: list[dict] = []
     seen: set[str] = set()
-    for offset in range(0, 3000, 100):
+    for offset in range(0, 2000, 100):
         params["offset"] = str(offset)
         url = f"{GAMMA_API}/markets?" + urllib.parse.urlencode(params)
-        batch = http.get_json(url)
+        try:
+            batch = http.get_json(url)
+        except Exception as exc:
+            # Gamma rejects offsets beyond ~2000 with 422; keep what we have.
+            log(f"scan page offset={offset} failed: {exc}")
+            break
         if not isinstance(batch, list) or not batch:
             break
         for m in batch:
