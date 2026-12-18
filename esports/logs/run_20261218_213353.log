@@ -1,0 +1,55 @@
+2026-12-18 21:33:53,077 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261218_213353 ===
+2026-12-18 21:33:53,077 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+2026-12-18 21:33:53,077 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+2026-12-18 21:33:54,815 | INFO    | [CS2] API 返回 6 個事件
+2026-12-18 21:33:56,587 | INFO    | [LOL] API 返回 5 個事件
+2026-12-18 21:33:58,299 | INFO    | [DOTA2] API 返回 6 個事件
+2026-12-18 21:34:00,220 | INFO    | [VALORANT] API 返回 6 個事件
+2026-12-18 21:34:00,220 | INFO    | 流動性過濾後: 19/23 場
+2026-12-18 21:34:41,065 | INFO    | [1/12] CS2 [nodata] | magic vs fnatic | 市價=0.235
+2026-12-18 21:34:47,579 | INFO    | [2/12] DOTA2 [real] | CyberHero vs HULIGANI | 市價=1.000
+2026-12-18 21:34:56,442 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting value: line 1 column 1 (char 0)
+2026-12-18 21:35:08,920 | WARNING | AI 呼叫失敗 (attempt 2/3): Expecting value: line 1 column 1 (char 0)
+2026-12-18 21:35:21,283 | WARNING | AI 呼叫失敗 (attempt 3/3): Expecting value: line 1 column 1 (char 0)
+2026-12-18 21:35:21,284 | ERROR   | 達到最大重試, 跳過該場 (不記錄假預測): CyberHero vs HULIGANI
+2026-12-18 21:35:21,284 | INFO    | [3/12] CS2 [nodata] | HOTU vs BBL | 市價=0.545
+2026-12-18 21:35:26,965 | INFO    | [4/12] CS2 [nodata] | WBT Academy vs SAW | 市價=0.001
+2026-12-18 21:35:31,515 | INFO    | [5/12] CS2 [nodata] | Envy vs WBT | 市價=0.001
+2026-12-18 21:35:37,553 | INFO    | [6/12] DOTA2 [partial] | Team Lynx vs Zero Tenacity | 市價=0.465
+2026-12-18 21:35:44,408 | INFO    | [7/12] VALORANT [real] | BBL Esports vs Gentle Mates | 市價=0.000
+2026-12-18 21:35:49,550 | INFO    | [8/12] CS2 [nodata] | DENDELE CS vs BARCA | 市價=0.765
+2026-12-18 21:35:57,916 | INFO    | [9/12] CS2 [nodata] | TTG Esports vs fish123 | 市價=1.000
+2026-12-18 21:36:03,862 | INFO    | [10/12] VALORANT [real] | YFP Gaming vs Leones | 市價=0.715
+2026-12-18 21:36:09,903 | INFO    | [11/12] DOTA2 [nodata] | Avice Team vs Lizok_ssk Team | 市價=1.000
+2026-12-18 21:36:15,858 | INFO    | [12/12] VALORANT [real] | Sentinels vs LOUD | 市價=0.545
+2026-12-18 21:36:21,406 | INFO    | ========================================================================
+2026-12-18 21:36:21,406 | INFO    | 預測摘要
+2026-12-18 21:36:21,407 | INFO    | ========================================================================
+2026-12-18 21:36:21,407 | INFO    |   [CS2 BO5 nodata] magic vs fnatic | 市價 0.235 → 模型 0.235 (edge +0.000) | conf 0.35 | AVOID
+2026-12-18 21:36:21,407 | INFO    |      本場無真實近期戰績與地圖數據，只能以市場系列賽價格反推。依 BO5 獨立地圖近似，系列賽 0.235 約對應單圖勝率 0.35。因資料不足且名氣權重有限，信心偏低，不編造任何戰績。
+2026-12-18 21:36:21,407 | INFO    |   [CS2 BO3 nodata] HOTU vs BBL | 市價 0.545 → 模型 0.545 (edge -0.000) | conf 0.35 | AVOID
+2026-12-18 21:36:21,407 | INFO    |      本場無任何真實近期戰績或地圖數據可參考，唯一可用訊號是 Polymarket 系列賽價格 0.545，因此以 BO3 數學關係反推單圖勝率約 0.53。由於缺乏狀態與地圖資訊，無法做出偏離市場的調整，僅在市場隱含值附近微...
+2026-12-18 21:36:21,407 | INFO    |   [CS2 BO3 nodata] WBT Academy vs SAW | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.45 | AVOID
+2026-12-18 21:36:21,407 | INFO    |      市場以 0.001 的系列賽價格幾乎完全定價 SAW 獲勝，且 WBT Academy 為學院隊、層級與名氣明顯落後。由於雙方均無真實近期戰績與地圖數據，只能以市場訊號為主，並將單圖勝率壓至下限 0.08。BO3 進一步...
+2026-12-18 21:36:21,407 | INFO    |   [CS2 BO3 nodata] Envy vs WBT | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+2026-12-18 21:36:21,407 | INFO    |      本場無任何真實近期戰績或地圖數據可佐證，唯一有效訊號是流動性充足的市場價格：Envy 系列賽勝率被壓到 0.001，隱含單圖勝率極低。依「近期狀態 > 地圖/版本 > 名氣」原則，在狀態資料全缺下只能高度尊重市場共識，並...
+2026-12-18 21:36:21,407 | INFO    |   [DOTA2 BO3 partial] Team Lynx vs Zero Tenacity | 市價 0.465 → 模型 0.455 (edge -0.010) | conf 0.35 | AVOID
+2026-12-18 21:36:21,407 | INFO    |      僅 Zero Tenacity 有真實近期戰績，且呈現「能贏弱隊、對 Yellow Submarine 連敗」的不穩定型態；Team Lynx 資料缺失，不能編造其狀態。市場系列賽價格約 0.465，換算到 Game 1...
+2026-12-18 21:36:21,407 | INFO    |   [VALORANT BO3 real] BBL Esports vs Gentle Mates | 市價 0.000 → 模型 0.590 (edge +0.590) | conf 0.55 | AVOID
+2026-12-18 21:36:21,407 | INFO    |      BBL 近10場 7勝3負且近期連勝多場系列賽，整體狀態優於 Gentle Mates 的 4勝6負；Gentle Mates 近5場僅靠 2:0 擊敗 BBL 取得一勝，其餘皆敗。雖然最近一次交手由 Gentle Ma...
+2026-12-18 21:36:21,408 | INFO    |   [CS2 BO5 nodata] DENDELE CS vs BARCA | 市價 0.765 → 模型 0.765 (edge -0.000) | conf 0.35 | AVOID
+2026-12-18 21:36:21,408 | INFO    |      本場無真實近期戰績與地圖數據，僅能以 Polymarket 系列賽價格作主要依據。A 的系列賽勝率約 0.765，在 BO5 獨立地圖假設下反推單圖勝率約 0.65。因資料不足，信心偏低，且不編造任何戰績或地圖勝率。
+2026-12-18 21:36:21,408 | INFO    |   [CS2 BO3 nodata] TTG Esports vs fish123 | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+2026-12-18 21:36:21,408 | INFO    |      本場沒有可驗證的近期戰績或地圖數據，只能以市場價格作為主要訊號。Polymarket 對 TTG Esports 的系列賽勝率報價為 1.000，顯示市場認為其勝出幾乎確定，因此校準後單圖勝率應給到上限附近。但為避免把極...
+2026-12-18 21:36:21,408 | INFO    |   [VALORANT BO5 real] YFP Gaming vs Leones | 市價 0.715 → 模型 0.717 (edge +0.002) | conf 0.58 | HOLD
+2026-12-18 21:36:21,408 | INFO    |      以系列賽價格 0.715 反推 BO5 獨立單圖勝率，約為 0.62，與近期直接交手 YFP 2:1 勝 Leones 的方向一致。YFP 近期戰績略優且對位有優勢，但 Leones 近8場 6勝2負，狀態並不懸殊。由於...
+2026-12-18 21:36:21,408 | INFO    |   [DOTA2 BO3 nodata] Avice Team vs Lizok_ssk Team | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.40 | AVOID
+2026-12-18 21:36:21,408 | INFO    |      本場唯一可用的訊號是 Polymarket 對 A 隊的系列賽報價，價格已接近 1.000，且成交量不低，顯示市場極度看好 A 隊。由於 BO3 中單圖勝率必然低於系列賽勝率，我把 A 隊 Game 1 的勝率壓低到 0...
+2026-12-18 21:36:21,408 | INFO    |   [VALORANT BO3 real] Sentinels vs LOUD | 市價 0.545 → 模型 0.530 (edge -0.015) | conf 0.55 | HOLD
+2026-12-18 21:36:21,408 | INFO    |      LOUD 近期勝率與穩定性較好，但 Sentinels 有近期2:0擊敗 LOUD 的直接交手紀錄，且市場系列賽價格僅略偏 Sentinels。將系列賽價格折算後，單圖勝率約在五五波附近，因此給 Sentinels 0....
+2026-12-18 21:36:21,408 | INFO    | ------------------------------------------------------------------------
+2026-12-18 21:36:21,408 | INFO    | 總場次: 11 | 價值單: 0
+2026-12-18 21:36:21,408 | INFO    | 平均 |edge|: 0.0741 | 最大 |edge|: 0.5896
+2026-12-18 21:36:21,411 | INFO    | JSON → outputs/predictions_20261218_213353.json
+2026-12-18 21:36:21,414 | INFO    | CSV  → outputs/predictions_20261218_213353.csv
+2026-12-18 21:36:21,415 | INFO    | 完成 | run_id=20261218_213353 | 預測 11 場, 跳過 1 場 | 日誌與結果已寫入 logs/ 與 outputs/
