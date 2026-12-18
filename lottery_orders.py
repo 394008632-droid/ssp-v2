@@ -228,6 +228,15 @@ class LotteryTrader:
             raise RuntimeError(f"no order id in response: {resp!r}")
         return {"order_id": order_id, "status": resp.get("status")}
 
+    def open_orders(self) -> dict | None:
+        """All open orders in a few paged calls: {order_id: order}."""
+        try:
+            rows = self.client().get_open_orders()
+            return {str(r.get("id")): r for r in rows if isinstance(r, dict)}
+        except Exception as exc:
+            log(f"get_open_orders failed: {exc}")
+            return None
+
     def get_order(self, order_id: str) -> dict | None:
         try:
             resp = self.client().get_order(order_id)
@@ -475,13 +484,25 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
                            "outcome": order["outcome"], "order_id": order_id})
             log(f"cancelled adverse side {order['title']} {order['outcome']}")
             save_state(state)
+    live = trader.open_orders()
     for order_id, order in list(state["orders"].items()):
         if order["status"] != "open":
             continue
         end = parse_dt(order.get("end_date"))
         expiring = end is not None and now > end - timedelta(
             hours=CANCEL_BEFORE_END_HOURS)
-        resp = trader.get_order(order_id)
+        if live is not None and order_id in live:
+            resp = live[order_id]
+        elif live is not None and not expiring:
+            # Missing from open orders: filled/cancelled/expired. One
+            # individual lookup to learn the matched size.
+            resp = trader.get_order(order_id)
+            if resp is None:
+                continue
+        elif live is not None:
+            resp = None
+        else:
+            resp = trader.get_order(order_id)
         filled = order.get("filled", 0.0)
         status = ""
         if resp:
