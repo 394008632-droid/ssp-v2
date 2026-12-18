@@ -66,6 +66,7 @@ END_MAX_DAYS = 14  # derivative markets list ~12d pre-game (verified 2026-12-18)
 CANCEL_BEFORE_END_HOURS = 1
 ADVERSE_ASK = 0.09          # cancel buy if best ask falls to this (fair collapse)
 SCAN_SECONDS = 1800
+MIRROR_SECONDS = 300  # tmills fills cluster in bursts; mirror new markets fast
 POLL_SECONDS = 60
 BOOK_CHECK_SECONDS = 600
 KINDS = ("spread", "ou", "player_prop", "exact_score")
@@ -366,7 +367,8 @@ class LotteryTrader:
 
 # -- market scan ----------------------------------------------------------------
 
-def target_markets(http: Http) -> list[dict]:
+def target_markets(http: Http, skip_slugs: set[str] | None = None
+                   ) -> tuple[list[dict], list[str]]:
     """Markets tmills-149 has bought in future games, fetched directly.
 
     Exact replication (user 2026-12-18): his proven markets now show
@@ -380,7 +382,7 @@ def target_markets(http: Http) -> list[dict]:
         trades = fetch_activity(http, limit=500)
     except Exception as exc:
         log(f"target activity fetch failed: {exc}")
-        return []
+        return [], []
     slugs: list[str] = []
     for t in trades:
         if t.get("side") != "BUY":
@@ -391,13 +393,15 @@ def target_markets(http: Http) -> list[dict]:
             slugs.append(slug)
     markets = []
     for slug in slugs:
+        if skip_slugs and slug in skip_slugs:
+            continue  # already hung; avoid 89 Gamma lookups per mirror check
         try:
             rows = http.get_json(f"{GAMMA_API}/markets", {"slug": slug})
         except Exception:
             continue
         if rows and not rows[0].get("closed"):
             markets.append(rows[0])
-    return markets
+    return markets, slugs
 
 
 def scan_markets(http: Http) -> list[dict]:
@@ -579,7 +583,8 @@ def guardrail_reason(state: dict, now: datetime | None = None) -> str | None:
     return None
 
 
-def replenish(trader: LotteryTrader, state: dict) -> None:
+def replenish(trader: LotteryTrader, state: dict,
+              mirror_only: bool = False) -> None:
     if state.get("paused"):
         return
     need = MAX_ORDERS - open_buy_count(state)
@@ -588,21 +593,21 @@ def replenish(trader: LotteryTrader, state: dict) -> None:
     if time.time() < float(state.get("balance_exhausted_until") or 0):
         return
     slugs = active_slugs(state)
-    all_targets = target_markets(trader.http)
-    mirrored = [m for m in all_targets if m.get("slug") not in slugs]
+    mirrored, target_slugs = target_markets(trader.http, skip_slugs=slugs)
     seen = {m.get("slug") for m in mirrored}
-    candidates = mirrored + [m for m in scan_markets(trader.http)
-                             if m.get("slug") not in slugs
-                             and m.get("slug") not in seen]
+    candidates = mirrored if mirror_only else mirrored + [
+        m for m in scan_markets(trader.http)
+        if m.get("slug") not in slugs and m.get("slug") not in seen]
     state["target_slugs"] = sorted(
-        set(state.get("target_slugs", []))
-        | {m.get("slug") for m in all_targets})
+        set(state.get("target_slugs", [])) | set(target_slugs))
     save_state(state)
+    if mirror_only and not mirrored:
+        return
     log(f"mirror: {len(mirrored)} target markets to hang")
     items = [(m.get("slug") or "", m.get("question") or "") for m in candidates]
     items += [(o["slug"], o["title"]) for o in state["orders"].values()
               if o["status"] == "open" and o["side"] == "BUY"]
-    bad = non_main_total_slugs(items)
+    bad = non_main_total_slugs(items) - set(state.get("target_slugs", []))
     if bad:
         candidates = [m for m in candidates if m.get("slug") not in bad]
     log(f"scan: {len(candidates)} candidates, need {need} buy orders")
@@ -900,6 +905,7 @@ def main() -> int:
         f"{len(state['positions'])} positions")
     last_scan = 0.0
     last_book = 0.0
+    last_mirror = time.time()
     while True:
         try:
             poll_orders(trader, state)
@@ -920,7 +926,11 @@ def main() -> int:
                 settle_check(http, state)
             if time.time() - last_scan > SCAN_SECONDS:
                 last_scan = time.time()
+                last_mirror = time.time()
                 replenish(trader, state)
+            elif time.time() - last_mirror > MIRROR_SECONDS:
+                last_mirror = time.time()
+                replenish(trader, state, mirror_only=True)
         except Exception as exc:
             log(f"loop error: {type(exc).__name__}: {exc}")
         if once:
