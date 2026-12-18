@@ -1,0 +1,53 @@
+2026-12-18 01:33:23,419 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261218_013323 ===
+2026-12-18 01:33:23,419 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+2026-12-18 01:33:23,419 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+2026-12-18 01:33:25,146 | INFO    | [CS2] API 返回 6 個事件
+2026-12-18 01:33:26,901 | INFO    | [LOL] API 返回 5 個事件
+2026-12-18 01:33:30,086 | INFO    | [DOTA2] API 返回 6 個事件
+2026-12-18 01:33:31,974 | INFO    | [VALORANT] API 返回 6 個事件
+2026-12-18 01:33:31,975 | INFO    | 流動性過濾後: 19/23 場
+2026-12-18 01:34:01,734 | INFO    | [1/12] CS2 [nodata] | LAG Gaming vs Marsborne | 市價=0.165
+2026-12-18 01:34:10,232 | INFO    | [2/12] DOTA2 [partial] | Dawn Bulls vs Yellow Submarine | 市價=0.330
+2026-12-18 01:34:17,844 | INFO    | [3/12] DOTA2 [nodata] | 7Hope eSports vs Spirit Academy | 市價=0.000
+2026-12-18 01:34:26,635 | INFO    | [4/12] VALORANT [real] | Leones vs Elevate | 市價=0.885
+2026-12-18 01:34:35,927 | INFO    | [5/12] CS2 [nodata] | yngods vs ENCELADE | 市價=0.001
+2026-12-18 01:34:42,305 | INFO    | [6/12] CS2 [nodata] | ex-Alter Ego vs TYLOO | 市價=0.155
+2026-12-18 01:34:55,928 | INFO    | [7/12] LOL [real] | Lille Esport vs Galions Sharks | 市價=0.000
+2026-12-18 01:35:01,266 | INFO    | [8/12] VALORANT [real] | FUT Esports vs Aurora Gaming | 市價=0.655
+2026-12-18 01:35:10,191 | INFO    | [9/12] DOTA2 [nodata] | New Zealand vs Belarus | 市價=0.040
+2026-12-18 01:35:14,775 | INFO    | [10/12] CS2 [nodata] | Lazer Cats vs BIG Academy | 市價=0.545
+2026-12-18 01:35:20,302 | INFO    | [11/12] CS2 [nodata] | Luminosity vs HOTU | 市價=0.515
+2026-12-18 01:35:26,727 | INFO    | [12/12] CS2 [nodata] | 9z vs LA FALCONETA | 市價=0.961
+2026-12-18 01:35:32,950 | INFO    | ========================================================================
+2026-12-18 01:35:32,950 | INFO    | 預測摘要
+2026-12-18 01:35:32,951 | INFO    | ========================================================================
+2026-12-18 01:35:32,951 | INFO    |   [CS2 BO3 nodata] LAG Gaming vs Marsborne | 市價 0.165 → 模型 0.156 (edge -0.009) | conf 0.35 | AVOID
+2026-12-18 01:35:32,951 | INFO    |      本場完全缺乏可驗證的近期戰績與地圖數據，只能以 Polymarket 系列賽價格作為主要訊號。由 A 勝系列賽約 0.165 反推，若地圖勝率獨立，單圖勝率約落在 0.25 左右。因資料品質為 nodata，對判斷把握度...
+2026-12-18 01:35:32,951 | INFO    |   [DOTA2 BO3 partial] Dawn Bulls vs Yellow Submarine | 市價 0.330 → 模型 0.309 (edge -0.021) | conf 0.45 | AVOID
+2026-12-18 01:35:32,951 | INFO    |      Yellow Submarine 有真實近10場7勝3負的狀態優勢，而 Dawn Bulls 缺少可驗證近期戰績，因此校準後仍將 A 放在劣勢方。市場系列賽價格 0.330 也支持 B 較強，換算至單圖約落在 0.36~...
+2026-12-18 01:35:32,951 | INFO    |   [DOTA2 BO3 nodata] 7Hope eSports vs Spirit Academy | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.30 | AVOID
+2026-12-18 01:35:32,951 | INFO    |      本场无真实近期战绩与地图数据，无法按近期状态优先校准。市场对 A 胜系列赛给出 0.000 的极端定价，反映 7Hope eSports 被强烈看衰，而 Spirit Academy 在名气与体系上占优。考虑 BO3 单...
+2026-12-18 01:35:32,951 | INFO    |   [VALORANT BO3 real] Leones vs Elevate | 市價 0.885 → 模型 0.876 (edge -0.009) | conf 0.62 | HOLD
+2026-12-18 01:35:32,951 | INFO    |      Leones 近期勝率與對手質量略優於 Elevate，且市場系列賽價格已反映其強勢地位，換算 BO3 後單圖勝率約在0.79附近。惟缺少地圖池與交手數據，不宜完全追隨市場極端定價，因此微調至0.78並維持中等信心。
+2026-12-18 01:35:32,951 | INFO    |   [CS2 BO3 nodata] yngods vs ENCELADE | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+2026-12-18 01:35:32,951 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以市場價格為主要依據。Polymarket 對 A 勝系列賽定價僅 0.001，隱含單圖勝率遠低於 0.08，但因輸出下限約束取 0.08。資料品質為 nodata，故 confi...
+2026-12-18 01:35:32,951 | INFO    |   [CS2 BO5 nodata] ex-Alter Ego vs TYLOO | 市價 0.155 → 模型 0.150 (edge -0.005) | conf 0.40 | AVOID
+2026-12-18 01:35:32,951 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格為主要錨點。A 的系列賽隱含勝率約 0.155，在 BO5 且假設地圖獨立同質下，對應單圖勝率約 0.29。由於無數據可校準地圖池與狀態，判斷信心偏...
+2026-12-18 01:35:32,951 | INFO    |   [LOL BO1 real] Lille Esport vs Galions Sharks | 市價 0.000 → 模型 0.350 (edge +0.350) | conf 0.55 | AVOID
+2026-12-18 01:35:32,952 | INFO    |      以近期真實戰績與直接交手來看，Galions Sharks 明顯較被看好，Lille Esport 雖有零星勝場但整體 3勝7負偏弱。BO1 隨機性高，因此不給極端勝率，將 Lille 校準在約三成半。市場價格接近 0 ...
+2026-12-18 01:35:32,952 | INFO    |   [VALORANT BO3 real] FUT Esports vs Aurora Gaming | 市價 0.655 → 模型 0.655 (edge +0.000) | conf 0.55 | HOLD
+2026-12-18 01:35:32,952 | INFO    |      以 Polymarket 系列賽 0.655 反推 BO3 單圖勝率約 0.60，並依近期真實戰績微調。FUT 近期有對 Eternal Fire 等勝場，Aurora 雖近10場較好但近期三連敗，故給予 FUT 略高於...
+2026-12-18 01:35:32,952 | INFO    |   [DOTA2 BO1 nodata] New Zealand vs Belarus | 市價 0.040 → 模型 0.080 (edge +0.041) | conf 0.35 | AVOID
+2026-12-18 01:35:32,952 | INFO    |      本場完全無近期戰績可參考，只能以市場價格與隊伍整體 Dota 2 實力名氣推斷。Belarus 的競技基礎明顯優於紐西蘭，市場 0.04 反映極低勝率，合理。惟 BO1 波動大且流動性薄，將勝率微調至 0.07 以反映爆...
+2026-12-18 01:35:32,952 | INFO    |   [CS2 BO3 nodata] Lazer Cats vs BIG Academy | 市價 0.545 → 模型 0.545 (edge -0.000) | conf 0.30 | AVOID
+2026-12-18 01:35:32,952 | INFO    |      本場無真實近期戰績或地圖數據，無法進行狀態與地圖池分析。以 Polymarket 系列賽價格 0.545 反推 BO3 單圖勝率約 0.53，因此給出略高於五五波的校準值。由於資料嚴重不足，信心度壓低至 0.28，僅供市...
+2026-12-18 01:35:32,952 | INFO    |   [CS2 BO3 nodata] Luminosity vs HOTU | 市價 0.515 → 模型 0.515 (edge +-0.000) | conf 0.30 | AVOID
+2026-12-18 01:35:32,952 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格為主要錨點。將 A 隊系列賽勝率 0.515 依 BO3 獨立近似換算，單圖勝率約為 0.51。由於資料品質為 nodata，無法驗證隊伍狀態、地圖...
+2026-12-18 01:35:32,952 | INFO    |   [CS2 BO3 nodata] 9z vs LA FALCONETA | 市價 0.961 → 模型 0.950 (edge -0.011) | conf 0.45 | AVOID
+2026-12-18 01:35:32,952 | INFO    |      本場缺乏任何可驗證的近期戰績與地圖數據，只能以市場價格作為主要依據。9z 的隊伍名氣與層級明顯高於 LA FALCONETA，且 BO3 進一步壓縮爆冷空間，因此單圖勝率應貼近市場隱含值。惟資料品質為 nodata，故將...
+2026-12-18 01:35:32,952 | INFO    | ------------------------------------------------------------------------
+2026-12-18 01:35:32,952 | INFO    | 總場次: 12 | 價值單: 0
+2026-12-18 01:35:32,952 | INFO    | 平均 |edge|: 0.0453 | 最大 |edge|: 0.3500
+2026-12-18 01:35:32,955 | INFO    | JSON → outputs/predictions_20261218_013323.json
+2026-12-18 01:35:32,957 | INFO    | CSV  → outputs/predictions_20261218_013323.csv
+2026-12-18 01:35:32,958 | INFO    | 完成 | run_id=20261218_013323 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
