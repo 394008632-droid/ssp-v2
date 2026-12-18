@@ -60,7 +60,7 @@ def test_side_ok():
     assert not lo.side_ok("2Q Spread: Broncos (-13.5)", "Broncos")
     assert lo.side_ok("2Q Spread: Broncos (-13.5)", "Raiders")
     # Small spread: both sides.
-    assert lo.side_ok("Spread: Team A (-1.5)", "Team A")
+    assert not lo.side_ok("Spread: Team A (-1.5)", "Team A")
     # Player props / exact score: No only.
     assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
@@ -131,3 +131,20 @@ def test_player_yardage_extremes():
     assert lo.side_ok("Garrett Wilson: Receiving Yards O/U 29.5", "Under", "nfl-x")
     assert not lo.side_ok("J.J. McCarthy: Passing Yards O/U 124.5", "Under", "nfl-x")
     assert lo.side_ok("J.J. McCarthy: Passing Yards O/U 174.5", "Under", "nfl-x")
+
+
+def test_tmills_profile_alignment():
+    # spreads: underdog side only, even small lines
+    assert lo.side_ok("Spread: Penn State (-1.5)", "Kentucky", "cfb-x")
+    assert not lo.side_ok("Spread: Penn State (-1.5)", "Penn State", "cfb-x")
+    assert lo.side_ok("2H Spread: Ravens (-5.5)", "Steelers", "nfl-x")
+    # O/U: Under default; team-total / half-total Over excluded
+    assert lo.side_ok("Saints 2H Team Total: O/U 19.5", "Under", "nfl-x")
+    assert not lo.side_ok("Saints 2H Team Total: O/U 19.5", "Over", "nfl-x")
+    assert lo.side_ok("Bengals 1H Team Total: O/U 6.5", "Under", "nfl-x")
+    assert not lo.side_ok("Bears vs. Bills: 2H O/U 16.5", "Over", "nfl-x")
+    assert lo.side_ok("Bears vs. Bills: 2H O/U 16.5", "Under", "nfl-x")
+    # Over kept: full-game total, corners, yardage
+    assert lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
+    assert lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Over", "epl-x")
+    assert lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")

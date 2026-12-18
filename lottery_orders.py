@@ -141,12 +141,14 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     A buy on the longshot side of an extreme market fills via the rational
     flow buying the favourite (adverse selection, verified 2026-12-18:
     1H -2.5 cover sides @0.03 and soccer total O/U 8.5 Over @0.05).
-    Hang only:
+    Hang only (aligned to tmills-149's fill profile, audited 2026-12-18:
+    104/104 spread buys on the underdog side, O/U buys 28 Under vs 6 Over):
     - player props / exact score: the No side (usually the favourite);
-    - spreads with |line| >= 2.5: the underdog (+points) side only;
+    - spreads: the underdog (+points) side only, all lines;
+    - O/U: Under by default; Over only on full-game match totals, corners,
+      player yardage and low soccer total lines;
     - soccer totals: Over only on low lines, Under only on high lines
-      (alternate extreme lines are longshots on one side);
-    - small spreads and US-sports O/U: both sides.
+      (alternate extreme lines are longshots on one side).
     """
     import re
     kind = market_kind(title)
@@ -154,9 +156,13 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         return outcome == "No"
     if kind == "spread":
         m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
-        if m and abs(float(m.group(2))) >= 2.5:
+        if m:
             spread_team = m.group(1).strip()
-            return outcome.strip() != spread_team
+            line = float(m.group(2))
+            if line < 0:
+                return outcome.strip() != spread_team
+            if line > 0:
+                return outcome.strip() == spread_team
         return True
     if kind == "ou" and slug.startswith("nfl-") and "Half Team Total" in (title or "") or \
             kind == "ou" and slug.startswith("nfl-") and "2H Team Total" in (title or "") or \
@@ -166,7 +172,8 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         m = re.search(r"O/U ([\d.]+)", title or "")
         if m:
             line = float(m.group(1))
-            return line <= 17.5 if outcome == "Over" else line >= 10.5
+            # tmills fills include team-total Under 6.5/10.5; keep >= 6.5.
+            return False if outcome == "Over" else line >= 6.5
     if kind == "ou" and slug.startswith(US_SLUG_PREFIXES) and re.search(
             r" vs\.? .*: O/U [\d.]+$", title or ""):
         # US full-game total alternate extremes (audit 2026-12-18): a line
@@ -190,6 +197,11 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
             if "Rushing" in title:
                 return line <= 109.5 if outcome == "Over" else line >= 39.5
             return line <= 99.5 if outcome == "Over" else line >= 29.5
+    if kind == "ou" and "Corners" in (title or ""):
+        m = re.search(r"O/U ([\d.]+)", title or "")
+        if m:
+            line = float(m.group(1))
+            return line <= 4.5 if outcome == "Over" else line >= 2.5
     if kind == "ou" and not slug.startswith(US_SLUG_PREFIXES):
         m = re.search(r"O/U ([\d.]+)", title or "")
         if m:
@@ -198,6 +210,11 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
                 return line <= 3.5 if outcome == "Over" else line >= 2.5
             if line <= 12.5:                  # soccer team total
                 return line <= 2.5 if outcome == "Over" else line >= 1.5
+    if kind == "ou" and outcome == "Over" and (
+            "Team Total" in (title or "")
+            or re.search(r"[1-4][HQ] O/U", title or "")):
+        # tmills O/U fills are Under except full-game totals/corners/yardage.
+        return False
     return True
 
 
