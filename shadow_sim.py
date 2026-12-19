@@ -21,6 +21,8 @@ PROXY = os.environ.get("https_proxy") or os.environ.get("ALL_PROXY")
 SIGNAL_MIN_SIZE = 80          # layer-1 threshold
 FINGERPRINT = {100, 105, 107, 250, 300, 350, 1302}
 SELL_WINDOW = 3600            # 1h max hold in sim
+START_CASH = 98.0             # real account constraint
+KILL_DRAWDOWN = 0.20          # stop new signals at -20% equity
 
 
 def log(rec):
@@ -31,8 +33,11 @@ def log(rec):
 
 class Sim:
     def __init__(self):
-        self.pending = {}   # token -> signal awaiting taker sell
-        self.positions = {}  # token -> filled buy awaiting 0.98 taker
+        self.pending = {}
+        self.positions = {}
+        self.cash = START_CASH
+        self.realized = 0.0
+        self.killed = False
 
     def on_price_change(self, token, ch):
         price = float(ch.get("price") or 0)
@@ -49,8 +54,23 @@ class Sim:
     def on_trade(self, token, price, side, size):
         now = time.time()
         if side == "SELL" and price <= 0.02 and token in self.pending:
-            sig = self.pending.pop(token)
-            fill = min(size, sig["size"])
+            sig = self.pending[token]
+            sig["ahead"] = sig.get("ahead", sig["size"]) - size
+            if sig["ahead"] > 0:
+                return  # queue ahead not eaten yet
+            self.pending.pop(token)
+            fill = min(-sig["ahead"], sig["size"])
+            if fill <= 0:
+                log({"event": "signal_unfilled", "token": token,
+                     "reason": "排队未轮到", "ts": now})
+                return
+            cost = fill * 0.02
+            if self.killed or cost > self.cash:
+                log({"event": "signal_rejected", "token": token,
+                     "reason": "kill开关" if self.killed else "现金不足",
+                     "ts": now})
+                return
+            self.cash -= cost
             self.positions[token] = {
                 "signal_ts": sig["signal_ts"], "buy_ts": now,
                 "shares": fill, "fingerprint": sig["fingerprint"]}
@@ -61,6 +81,8 @@ class Sim:
             pos = self.positions.pop(token)
             sold = min(size, pos["shares"])
             hold = now - pos["buy_ts"]
+            self.cash += sold * 0.98
+            self.realized += sold * 0.96
             log({"event": "sim_sell_fill", "token": token,
                  "shares": sold, "hold_s": round(hold, 1),
                  "within_10m": hold <= 600, "within_30m": hold <= 1800,
@@ -71,9 +93,17 @@ class Sim:
         for token, pos in list(self.positions.items()):
             if now - pos["buy_ts"] > SELL_WINDOW:
                 self.positions.pop(token)
+                self.realized -= pos["shares"] * 0.02
                 log({"event": "sim_timeout_unsold", "token": token,
                      "shares": pos["shares"],
-                     "reason": "0.98无对手方", "ts": now})
+                     "reason": "0.98无对手方",
+                     "loss": round(pos["shares"] * 0.02, 2), "ts": now})
+        equity = self.cash + sum(p["shares"] * 0.02
+                                 for p in self.positions.values())
+        if not self.killed and equity < START_CASH * (1 - KILL_DRAWDOWN):
+            self.killed = True
+            log({"event": "kill_switch", "equity": round(equity, 2),
+                 "ts": now})
 
 
 def load_tokens():
