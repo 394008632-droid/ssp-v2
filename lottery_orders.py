@@ -37,9 +37,9 @@ SOCKS_PROXY = "socks5://127.0.0.1:1080"
 GAMMA_API = "https://gamma-api.polymarket.com"
 
 MAX_MARKETS = 20
-MAX_ORDERS = 1000  # user: hang everything, no funds cap
-BUY_PRICE = 0.05  # fallback only; see assigned_price (A/B test)
-SELL_PRICE = 0.97
+MAX_ORDERS = 1  # spec 2026-12-19: one order at a time
+BUY_PRICE = 0.02
+SELL_PRICE = 0.98
 SHARES = 300.0
 
 
@@ -49,7 +49,7 @@ def assigned_price(slug: str, outcome: str) -> float:
     replenish/cleanup stay stable. Measure fill ratio + sell completion."""
     import hashlib
     h = int(hashlib.md5(f"{slug}|{outcome}".encode()).hexdigest(), 16)
-    return 0.02 if h % 2 == 0 else 0.05
+    return BUY_PRICE
 
 
 def assigned_shares(slug: str, outcome: str) -> float:
@@ -58,7 +58,8 @@ def assigned_shares(slug: str, outcome: str) -> float:
     import hashlib
     h = int(hashlib.md5(f"size|{slug}|{outcome}".encode()).hexdigest(), 16)
     return float(100 + h % 301)
-MAX_RESERVED_USDC = 100000.0  # effectively uncapped; exchange balance is the limit
+MAX_RESERVED_USDC = 20.0  # per-order premium cap (spec 2026-12-19)
+BUY_TTL_MINUTES = 45  # cancel unfilled buys after 45 minutes
 MIN_VOLUME = 100.0  # low-volume markets only attract rational bargain flow
 MAX_LIQUIDITY = 50.0  # target wallet big orders push liquidity past 15
 END_MIN_HOURS = 3
@@ -69,7 +70,7 @@ SCAN_SECONDS = 1800
 MIRROR_SECONDS = 300  # tmills fills cluster in bursts; mirror new markets fast
 POLL_SECONDS = 60
 BOOK_CHECK_SECONDS = 600
-KINDS = ("spread", "ou", "player_prop", "exact_score")
+KINDS = ("spread", "ou")
 
 OUT_DIR = ROOT / "lottery"
 STATE_PATH = OUT_DIR / "state.json"
@@ -137,8 +138,7 @@ def game_too_soon(slug: str, now: datetime) -> bool:
 # NFL 119, Serie A 9, LaLiga 8, Colombia 5, Bundesliga 5, EPL 5,
 # Portugal 4, CFB 4, UEL 3. General scan sticks to these; mirror
 # coverage still follows him anywhere.
-SCAN_LEAGUES = ("nfl-", "cfb-", "epl-", "lal-", "bun-", "sea-",
-                "col-", "por-", "uel-")
+SCAN_LEAGUES = ("nfl-", "cfb-", "epl-", "lal-", "bun-", "sea-")
 
 
 def eligible(market: dict, now: datetime) -> bool:
@@ -194,12 +194,12 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     """
     import re
     kind = market_kind(title)
-    if kind == "exact_score":
-        # tmills only trades Any Other Score No; specific-score No books
-        # are dead weight (108 hung vs his 19 Any-Other fills).
-        return outcome == "No" and "Any Other" in (title or "")
-    if kind == "player_prop":
-        return outcome == "No"
+    if kind in ("exact_score", "player_prop"):
+        return False
+    if "Corners" in (title or ""):
+        return False
+    if kind == "ou" and outcome == "Over":
+        return False
     if kind == "spread":
         m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
         if m:
@@ -265,11 +265,7 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
 
 
 def dynamic_sell_price(best_ask: float | None) -> float:
-    """Undercut the best ask by one tick (queue priority for fat-finger
-    market sells on the other side), capped [0.90, SELL_PRICE]."""
-    if best_ask is None:
-        return SELL_PRICE
-    return round(min(SELL_PRICE, max(0.90, best_ask - 0.01)), 2)
+    return SELL_PRICE
 
 
 def parse_list(value) -> list:
@@ -358,6 +354,7 @@ class LotteryTrader:
             PartialCreateOrderOptions(version=2, neg_risk=neg_risk,
                                       tick_size=tick_size),
             order_type=OrderType.GTC,
+            post_only=True,
         )
         order_id = None
         if isinstance(resp, dict):
@@ -484,7 +481,7 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict,
             continue
         price = assigned_price(market.get("slug") or "", outcome)
         shares = assigned_shares(market.get("slug") or "", outcome)
-        if reserved_usdc(state) + price * shares > MAX_RESERVED_USDC:
+        if price * shares > MAX_RESERVED_USDC:
             log("reserved cap reached, not placing more")
             break
         # Skip a side whose book already trades near the bid (adverse) or
@@ -640,26 +637,20 @@ def replenish(trader: LotteryTrader, state: dict,
     if state.get("paused"):
         return
     need = MAX_ORDERS - open_buy_count(state)
-    if need <= 0:
+    if need <= 0 or state.get("positions"):
         return
     if time.time() < float(state.get("balance_exhausted_until") or 0):
         return
     slugs = active_slugs(state)
-    mirrored, target_slugs = target_markets(trader.http, skip_slugs=slugs)
-    seen = {m.get("slug") for m in mirrored}
-    candidates = mirrored if mirror_only else mirrored + [
-        m for m in scan_markets(trader.http)
-        if m.get("slug") not in slugs and m.get("slug") not in seen]
-    state["target_slugs"] = sorted(
-        set(state.get("target_slugs", [])) | set(target_slugs))
-    save_state(state)
-    if mirror_only and not mirrored:
+    seen = set()
+    if mirror_only:
         return
-    log(f"mirror: {len(mirrored)} target markets to hang")
+    candidates = [m for m in scan_markets(trader.http)
+                  if m.get("slug") not in slugs]
     items = [(m.get("slug") or "", m.get("question") or "") for m in candidates]
     items += [(o["slug"], o["title"]) for o in state["orders"].values()
               if o["status"] == "open" and o["side"] == "BUY"]
-    bad = non_main_total_slugs(items) - set(state.get("target_slugs", []))
+    bad = non_main_total_slugs(items)
     if bad:
         candidates = [m for m in candidates if m.get("slug") not in bad]
     log(f"scan: {len(candidates)} candidates, need {need} buy orders")
@@ -793,6 +784,11 @@ def handle_sell_fill(trader: LotteryTrader, state: dict, order_id: str,
     save_state(state)
 
 
+def buy_expired(order: dict, now: datetime) -> bool:
+    placed = parse_dt(order.get("placed_at"))
+    return placed is not None and (now - placed).total_seconds() > BUY_TTL_MINUTES * 60
+
+
 def poll_orders(trader: LotteryTrader, state: dict) -> None:
     now = datetime.now(timezone.utc)
     # Cancel resting buys on sides the tightened selection no longer hangs,
@@ -809,6 +805,7 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
                 and (not side_ok(order["title"], order["outcome"], order.get("slug") or "")
                      or game_too_soon(order.get("slug") or "", now)
                      or order["slug"] in bad_totals
+                     or buy_expired(order, now)
                      or order["price"] != assigned_price(order["slug"], order["outcome"])
                      or order["shares"] != assigned_shares(order["slug"], order["outcome"]))):
             resp = trader.get_order(order_id)

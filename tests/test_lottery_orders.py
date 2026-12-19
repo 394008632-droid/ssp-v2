@@ -62,10 +62,10 @@ def test_side_ok():
     assert lo.side_ok("2Q Spread: Broncos (-13.5)", "Raiders")
     # Small spread: underdog side only (tmills profile).
     assert not lo.side_ok("Spread: Team A (-1.5)", "Team A")
-    # Player props / exact score: No only.
-    assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
+    # Player props / exact score: excluded by spec.
+    assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
-    assert lo.side_ok("Exact Score: Any Other Score?", "No")
+    assert not lo.side_ok("Exact Score: Any Other Score?", "No")
     # US O/U: Under default (tmills profile), team-total Over excluded.
     assert not lo.side_ok("Saints 2H Team Total: O/U 13.5", "Over",
                       "nfl-no-tb-2026-12-20-2h-team-total-no-13pt5")
@@ -76,7 +76,7 @@ def test_side_ok():
                           "Revolution: O/U 8.5", "Over", "mls-vwh-ner-total")
     assert lo.side_ok("Vancouver Whitecaps FC vs. New England "
                       "Revolution: O/U 8.5", "Under", "mls-vwh-ner-total")
-    assert lo.side_ok("Team A vs. Team B: O/U 2.5", "Over", "epl-a-b-total")
+    assert not lo.side_ok("Team A vs. Team B: O/U 2.5", "Over", "epl-a-b-total")
     assert not lo.side_ok("Team A vs. Team B: O/U 1.5", "Under",
                           "epl-a-b-total")
     # NFL half team-total extremes.
@@ -99,10 +99,9 @@ def test_game_too_soon():
 
 
 def test_dynamic_sell_price():
-    assert lo.dynamic_sell_price(None) == 0.97
-    assert lo.dynamic_sell_price(0.99) == 0.97
-    assert lo.dynamic_sell_price(0.94) == 0.93
-    assert lo.dynamic_sell_price(0.51) == 0.90
+    assert lo.dynamic_sell_price(None) == 0.98
+    assert lo.dynamic_sell_price(0.99) == 0.98
+    assert lo.dynamic_sell_price(0.51) == 0.98
 
 
 def test_parse_list():
@@ -128,7 +127,7 @@ def test_non_main_total_lines_flagged():
 
 def test_player_yardage_extremes():
     assert not lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Under", "nfl-x")
-    assert lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Over", "nfl-x")
+    assert not lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Over", "nfl-x")
     assert lo.side_ok("Garrett Wilson: Receiving Yards O/U 29.5", "Under", "nfl-x")
     assert not lo.side_ok("J.J. McCarthy: Passing Yards O/U 124.5", "Under", "nfl-x")
     assert lo.side_ok("J.J. McCarthy: Passing Yards O/U 174.5", "Under", "nfl-x")
@@ -145,10 +144,10 @@ def test_tmills_profile_alignment():
     assert lo.side_ok("Bengals 1H Team Total: O/U 6.5", "Under", "nfl-x")
     assert not lo.side_ok("Bears vs. Bills: 2H O/U 16.5", "Over", "nfl-x")
     assert lo.side_ok("Bears vs. Bills: 2H O/U 16.5", "Under", "nfl-x")
-    # Over kept: full-game total, corners, yardage
-    assert lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
-    assert lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Over", "epl-x")
-    assert lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")
+    # Over excluded everywhere by spec, corners too.
+    assert not lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
+    assert not lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Under", "epl-x")
+    assert not lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")
 
 
 def test_guardrail_unsold_and_loss_cap():
@@ -170,8 +169,7 @@ def test_guardrail_unsold_and_loss_cap():
 
 def test_ab_price_and_size_assignment():
     prices = [lo.assigned_price(f"slug-{i}", "Under") for i in range(200)]
-    assert set(prices) == {0.02, 0.05}
-    assert 70 <= prices.count(0.02) <= 130
+    assert set(prices) == {0.02}
     sizes = [lo.assigned_shares(f"slug-{i}", "Under") for i in range(200)]
     assert all(100 <= s <= 400 for s in sizes)
     assert len(set(sizes)) > 50
