@@ -133,6 +133,13 @@ async def main():
                     if isinstance(events, dict):
                         events = [events]
                     for ev in events:
+                        seq = ev.get("seq") or ev.get("epoch_seq") or ev.get("update_id")
+                        if seq is not None:
+                            last = getattr(main, "_seq", None)
+                            if last is not None and seq != last + 1:
+                                log({"event": "seq_gap", "last": last,
+                                     "got": seq, "ts": time.time()})
+                            main._seq = seq
                         token = ev.get("asset_id")
                         if ev.get("event_type") == "price_change":
                             for ch in ev.get("price_changes") or []:
