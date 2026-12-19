@@ -67,7 +67,7 @@ def _fetch_injuries(date_str: str) -> list[dict]:
             def redirect_request(self, *args):
                 raise RuntimeError("redirect refused")
 
-        with urllib.request.build_opener(_NoRedirect()).open(request, timeout=30) as resp:
+        with _egress_opener(_NoRedirect()).open(request, timeout=30) as resp:
             payload = read_json_response(resp)
         rows = payload.get("response") or []
         if payload.get("errors"):
@@ -119,7 +119,7 @@ def _fetch_fpl_absences() -> list[dict]:
         pass
     try:
         request = urllib.request.Request(FPL_URL, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(request, timeout=30) as resp:
+        with _egress_opener().open(request, timeout=30) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         teams = {t["id"]: t["name"] for t in payload.get("teams") or []}
         rows = []
@@ -193,7 +193,7 @@ def _bsd_get(path: str) -> dict | None:
             f"{BSD_BASE}{path}",
             headers={"Authorization": f"Token {token}", "User-Agent": "Mozilla/5.0"},
         )
-        with urllib.request.urlopen(request, timeout=30) as resp:
+        with _egress_opener().open(request, timeout=30) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except Exception as exc:
         logger.warning("bsd fetch failed {}: {}", path, exc)
@@ -319,6 +319,24 @@ def _egress_proxy_url() -> str | None:
     return None
 
 
+def _egress_opener(*handlers):
+    """Opener routed via the HTTP egress proxy, never the HK SOCKS tunnel.
+
+    All injury sources (API-Football, FPL, BSD, ESPN) are plain HTTPS data
+    APIs; urllib cannot speak SOCKS, so inheriting the loop service's
+    https_proxy=socks5://127.0.0.1:1080 made every fetch fail with
+    "Remote end closed connection" (78 failures in loop.log by
+    2026-12-19, soccer analyses ran with no BSD/FPL injury data).
+    """
+    proxy = _egress_proxy_url()
+    return urllib.request.build_opener(
+        urllib.request.ProxyHandler(
+            {"http": proxy, "https": proxy} if proxy else {}
+        ),
+        *handlers,
+    )
+
+
 def _fetch_espn_nba_injuries() -> list[dict]:
     """ESPN NBA injury report (no key needed), cached on disk for 3h.
 
@@ -335,14 +353,7 @@ def _fetch_espn_nba_injuries() -> list[dict]:
         request = urllib.request.Request(
             ESPN_NBA_INJURIES_URL, headers={"User-Agent": "Mozilla/5.0"}
         )
-        proxy = _egress_proxy_url()
-        # Explicit handler so the SOCKS tunnel env is never used here.
-        opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler(
-                {"http": proxy, "https": proxy} if proxy else {}
-            )
-        )
-        with opener.open(request, timeout=20) as resp:
+        with _egress_opener().open(request, timeout=20) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         rows = payload.get("injuries") or []
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
