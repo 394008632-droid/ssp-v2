@@ -1,0 +1,11 @@
+[Unit]
+Description=SSP Polymarket WS thin-book signal monitor (shadow)
+After=network-online.target ssp-tunnel.service
+[Service]
+WorkingDirectory=/home/hatch/workspace/ssp
+Environment=ALL_PROXY=socks5://127.0.0.1:1080
+ExecStart=/home/hatch/workspace/ssp/.venv/bin/python ws_monitor.py
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target
