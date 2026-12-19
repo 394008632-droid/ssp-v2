@@ -71,7 +71,7 @@ SCAN_SECONDS = 1800
 MIRROR_SECONDS = 300  # tmills fills cluster in bursts; mirror new markets fast
 POLL_SECONDS = 60
 BOOK_CHECK_SECONDS = 600
-KINDS = ("spread", "ou")
+KINDS = ("spread", "ou", "player_prop")
 
 OUT_DIR = ROOT / "lottery"
 STATE_PATH = OUT_DIR / "state.json"
@@ -204,8 +204,10 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     """
     import re
     kind = market_kind(title)
-    if kind in ("exact_score", "player_prop"):
+    if kind == "exact_score":
         return False
+    if kind == "player_prop":
+        return outcome == "No"
     if "Corners" in (title or ""):
         return False
     if kind == "ou" and outcome == "Over":

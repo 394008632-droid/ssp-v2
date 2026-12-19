@@ -67,7 +67,7 @@ def test_side_ok():
     # Small spread: underdog side only (tmills profile).
     assert not lo.side_ok("Spread: Team A (-1.5)", "Team A")
     # Player props / exact score: excluded by spec.
-    assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
+    assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
     assert not lo.side_ok("Exact Score: Any Other Score?", "No")
     # US O/U: Under default (tmills profile), team-total Over excluded.
