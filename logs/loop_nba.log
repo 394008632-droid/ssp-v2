@@ -2381,3 +2381,26 @@
 [32m00:36:53[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 23 order(s)[0m
 [32m00:36:53[0m | [1mINFO   [0m | [1mcycle 2: 4 match(es) in window, 0 due for analysis (discovery+settle took 18s)[0m
 [32m00:36:53[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m01:06:58[0m | [1mINFO   [0m | [1mfound 4 match(es) within 24h (swept 1 tags)[0m
+[32m01:07:11[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 23 order(s)[0m
+[32m01:07:11[0m | [1mINFO   [0m | [1mcycle 3: 4 match(es) in window, 1 due for analysis (discovery+settle took 17s)[0m
+[32m01:07:13[0m | [1mINFO   [0m | [1mresolved NBA event nba-por-cha-2026-12-19 -> {'home': 'nba-por-cha-2026-12-19', 'away': 'nba-por-cha-2026-12-19'}[0m
+[32m01:07:15[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m01:07:21[0m | [1mINFO   [0m | [1mstats ok in 5762 ms[0m
+[32m01:07:41[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error timed out>[0m
+[32m01:07:43[0m | [1mINFO   [0m | [1minjury ok in 22415 ms[0m
+[32m01:07:54[0m | [1mINFO   [0m | [1mtactics ok in 10310 ms[0m
+[32m01:07:58[0m | [1mINFO   [0m | [1mverify ok in 4670 ms[0m
+[32m01:07:58[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.073); mean used[0m
+[32m01:08:08[0m | [1mINFO   [0m | [1mreconciled in 10140 ms: confidence low (capped at medium), max gap 0.109[0m
+[32m01:08:10[0m | [1mINFO   [0m | [1mresolved NBA event nba-por-cha-2026-12-19 -> {'home': 'nba-por-cha-2026-12-19', 'away': 'nba-por-cha-2026-12-19'}[0m
+[32m01:08:12[0m | [1mINFO   [0m | [1mbook home: bid 0.3600 x17364 | ask 0.3700 x5281 | mid 0.3650 | spread 0.0100[0m
+[32m01:08:12[0m | [1mINFO   [0m | [1mbook away: bid 0.6300 x5281 | ask 0.6400 x17364 | mid 0.6350 | spread 0.0100[0m
+[32m01:08:12[0m | [1mINFO   [0m | [1mchose home: model 0.481 vs entry costs, edge +0.0805 (fee 0.020 + slip 0.010), kelly 0.0300 (cap 0.030)[0m
+[32m01:08:12[0m | [1mINFO   [0m | [1msignal side=home edge=+0.0805 kelly=0.0300 confidence=low[0m
+[32m01:08:12[0m | [1mINFO   [0m | [1mrecorded prediction: Hornets vs Trail Blazers -> home @ 0.370 (edge +0.0805, conf low)[0m
+[32m01:08:12[0m | [1mINFO   [0m | [1mHornets vs Trail Blazers -> home edge +0.0805 (kicks off in 5.9h)[0m
+[32m01:08:14[0m | [1mINFO   [0m | [1mresolved NBA event nba-por-cha-2026-12-19 -> {'home': 'nba-por-cha-2026-12-19', 'away': 'nba-por-cha-2026-12-19'}[0m
+[32m01:08:18[0m | [1mINFO   [0m | [1mlive order placed for nba-por-cha-2026-12-19: 0x1f5c6e565089710f33640e1b523ab804865ad321a495844b886da54ced6fc173 @ 0.360 x 5.00 shares ($1.80)[0m
+[32m01:08:18[0m | [1mINFO   [0m | [1mlive intent (live): Hornets vs Trail Blazers -> home @ 0.360 x 5.00 shares ($1.80)[0m
+[32m01:08:18[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
