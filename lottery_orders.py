@@ -48,8 +48,8 @@ def assigned_price(slug: str, outcome: str) -> float:
     """A/B test (2026-12-18): half the markets bid 0.02 (tmills layer,
     stealth), half 0.05 (queue jump), deterministic per market side so
     replenish/cleanup stay stable. Measure fill ratio + sell completion."""
-    import hashlib
-    h = int(hashlib.md5(f"{slug}|{outcome}".encode()).hexdigest(), 16)
+    if "become-ufc-champion" in (slug or ""):
+        return 0.06  # his champion-futures layer (2026-12-19)
     return BUY_PRICE
 
 
@@ -733,7 +733,8 @@ def place_sell(trader: LotteryTrader, state: dict, token: str, pos: dict) -> boo
         _, best_ask, _ = best_prices(book)
     except Exception:
         best_ask = None
-    price = dynamic_sell_price(best_ask)
+    price = 0.94 if "become-ufc-champion" in (pos.get("slug") or "") \
+        else dynamic_sell_price(best_ask)
     try:
         resp = trader.place_gtc(token, "SELL", price, shares,
                                 is_position=pos["is_position"],
