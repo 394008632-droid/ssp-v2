@@ -97,6 +97,16 @@ def market_kind(question: str) -> str:
         return "ou"
     if "goals" in q or "assists" in q or "touchdown" in q:
         return "player_prop"
+    # NBA player-stat props are Yes/No markets despite the O/U title
+    # (tmills first NBA buy 2026-12-20 00:34 CST: Quentin Grimes
+    # 3-Pointers Made O/U 2.5, No @0.02 x105). Classifying them "ou"
+    # hung the adverse Yes side too and applied the volume floor.
+    # Yardage/receptions stay "ou": their Over/Under side rules differ.
+    import re as _re
+    if _re.search(r": (3-pointers made|points|rebounds|blocks|steals|"
+                  r"turnovers) o/u", q) or "double-double" in q \
+            or "triple-double" in q:
+        return "player_prop"
     if "spread" in q:
         return "spread"
     if "o/u" in q:

@@ -31,6 +31,18 @@ def test_market_kind():
     # (tmills fill 2026-12-19); anytime-TD No stays a player prop.
     assert lo.market_kind("Cowboys Total Touchdowns: O/U 2.5") == "ou"
     assert lo.market_kind("John FitzPatrick: Anytime Touchdown") == "player_prop"
+    # NBA player-stat props are Yes/No despite the O/U title
+    # (tmills 2026-12-20: Grimes 3-Pointers No @0.02); No side only.
+    assert lo.market_kind(
+        "Quentin Grimes: 3-Pointers Made O/U 2.5") == "player_prop"
+    assert lo.market_kind("LeBron James: Points O/U 24.5") == "player_prop"
+    assert lo.side_ok("Quentin Grimes: 3-Pointers Made O/U 2.5", "No",
+                      "nba-lal-den-2026-12-19-threes-quentin-grimes-2pt5")
+    assert not lo.side_ok("Quentin Grimes: 3-Pointers Made O/U 2.5", "Yes",
+                          "nba-lal-den-2026-12-19-threes-quentin-grimes-2pt5")
+    # Yardage stays ou (Over low line / Under high line rules).
+    assert lo.market_kind(
+        "Carnell Tate: Receiving Yards O/U 39.5") == "ou"
 
 
 def test_eligible_filters():
