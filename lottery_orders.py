@@ -635,7 +635,7 @@ def guardrail_reason(state: dict, now: datetime | None = None) -> str | None:
 
 def replenish(trader: LotteryTrader, state: dict,
               mirror_only: bool = False) -> None:
-    if state.get("paused"):
+    if state.get("paused") or state.get("freeze_until_roundtrip"):
         return
     need = MAX_ORDERS - open_buy_count(state)
     if need <= 0 or any(not pos.get("legacy") for pos in state.get("positions", {}).values()):
@@ -786,6 +786,7 @@ def handle_sell_fill(trader: LotteryTrader, state: dict, order_id: str,
         pos["sell_order_id"] = None
         if pos["shares"] <= 0:
             del state["positions"][order["token_id"]]
+            state.pop("freeze_until_roundtrip", None)
     save_state(state)
 
 
