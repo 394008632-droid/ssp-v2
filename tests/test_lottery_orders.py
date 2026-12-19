@@ -27,6 +27,10 @@ def test_market_kind():
     assert lo.market_kind(
         "Will Alexander Volkov become UFC champion in 2026?"
     ) == "champion_futures"
+    # Team total-touchdowns O/U is a totals market, not a player prop
+    # (tmills fill 2026-12-19); anytime-TD No stays a player prop.
+    assert lo.market_kind("Cowboys Total Touchdowns: O/U 2.5") == "ou"
+    assert lo.market_kind("John FitzPatrick: Anytime Touchdown") == "player_prop"
 
 
 def test_eligible_filters():
@@ -164,6 +168,11 @@ def test_tmills_profile_alignment():
     assert lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
     assert lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Over", "epl-x")
     assert lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")
+    # Team total-touchdowns: Under only (his 2026-12-19 fill).
+    assert lo.side_ok("Cowboys Total Touchdowns: O/U 2.5", "Under",
+                      "nfl-dal-la-2026-12-20-team-tds-dal-2pt5")
+    assert not lo.side_ok("Cowboys Total Touchdowns: O/U 2.5", "Over",
+                          "nfl-dal-la-2026-12-20-team-tds-dal-2pt5")
 
 
 def test_guardrail_unsold_and_loss_cap():

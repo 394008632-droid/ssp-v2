@@ -89,6 +89,12 @@ def market_kind(question: str) -> str:
     q = (question or "").lower()
     if "become ufc champion" in q:
         return "champion_futures"
+    if "total touchdowns" in q:
+        # Team total-touchdowns O/U (tmills fill 2026-12-19 22:36 CST:
+        # Cowboys Total Touchdowns O/U 2.5 Under @0.02). Must precede the
+        # player-prop touchdown rule, which only hangs No and so rejected
+        # both Over/Under sides of this category entirely.
+        return "ou"
     if "goals" in q or "assists" in q or "touchdown" in q:
         return "player_prop"
     if "spread" in q:
@@ -188,7 +194,8 @@ def eligible(market: dict, now: datetime) -> bool:
     import re
     title = market.get("question") or ""
     derivative = bool(re.search(
-        r"[1-4][HQ] (Spread|O/U)|Team Total|Corners|1st Half Spread", title))
+        r"[1-4][HQ] (Spread|O/U)|Team Total|Total Touchdowns|Corners|"
+        r"1st Half Spread", title))
     liq_cap = 2000.0 if derivative or kind in ("player_prop", "exact_score") else MAX_LIQUIDITY
     if float(market.get("liquidity") or 0) > liq_cap:
         return False
@@ -228,6 +235,10 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         return outcome == "No" and "Any Other" in (title or "")
     if kind == "player_prop":
         return outcome == "No"
+    if kind == "ou" and "total touchdowns" in (title or "").lower():
+        # Team total-touchdowns: Under only, like team totals (his
+        # 2026-12-19 fill was Under 2.5; no Over evidence).
+        return outcome == "Under"
     if kind == "spread":
         m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
         if m:
