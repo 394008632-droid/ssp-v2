@@ -493,10 +493,28 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
             bid, ask, _ = best_prices(book)
         except Exception:
             bid = ask = None
+            book = {}
         if ask is not None and ask <= price + 0.04:
             append_ledger({"ts": now_iso(), "action": "skipped_adverse_book",
                            "slug": market.get("slug"), "outcome": outcome,
                            "ask": ask})
+            continue
+        # Depth scan (2026-12-19): tmills only hangs illiquid books
+        # (MM 0.49x10 + hunter layers). ~43% of our sampled open buys sat
+        # in liquid books with >500 shares of real bids above 0.10, where
+        # a counterparty market order fills real bids long before ever
+        # reaching 0.02/0.05. Skip those.
+        try:
+            real_depth = sum(
+                float(b["size"]) for b in book.get("bids", [])
+                if float(b["price"]) > 0.10
+                and not (float(b["price"]) == 0.49 and float(b["size"]) <= 10))
+        except Exception:
+            real_depth = 0.0
+        if real_depth > 1000:
+            append_ledger({"ts": now_iso(), "action": "skipped_deep_book",
+                           "slug": market.get("slug"), "outcome": outcome,
+                           "real_depth": round(real_depth)})
             continue
         try:
             resp = trader.place_gtc(str(token), "BUY", price, shares,
