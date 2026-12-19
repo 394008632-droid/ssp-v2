@@ -123,6 +123,13 @@ async def main():
                         {"topic": "activity", "type": "trades"}]}))
                 print("watching", list(TARGETS.values()), flush=True)
                 hb = asyncio.create_task(heartbeat(ws, 5))
+                # RTDS health: count ALL activity messages, not just
+                # target fills, so "no target trade" is distinguishable
+                # from a frozen stream (user 2026-12-20). First
+                # heartbeat after 60s, then every 5 minutes.
+                msg_count = 0
+                target_count = 0
+                last_hb = time.time() - 240
                 try:
                     while True:
                         # Activity stream is busy; 60s silence = frozen
@@ -135,10 +142,17 @@ async def main():
                             msg = json.loads(raw)
                         except Exception:
                             continue
+                        msg_count += 1
+                        if time.time() - last_hb >= 300:
+                            last_hb = time.time()
+                            log({"event": "rtds_heartbeat",
+                                 "msgs_total": msg_count,
+                                 "target_fills_total": target_count})
                         p = msg.get("payload") or {}
                         wallet = (p.get("proxyWallet")
                                   or p.get("proxy_wallet") or "").lower()
                         if wallet in TARGETS:
+                            target_count += 1
                             rec = {"event": "fill",
                                    "wallet": TARGETS[wallet],
                                    "side": p.get("side"),

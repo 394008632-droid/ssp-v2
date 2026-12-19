@@ -2804,3 +2804,60 @@ skip val-tl1-gm-2026-12-19: already bought
 19:34:14 | INFO    | [3/12] CS2 [nodata] | Johnny Speeds vs Alliance | 市價=0.345
 19:34:19 | INFO    | [4/12] DOTA2 [partial] | Team Lynx vs CyberHero | 市價=0.245
 19:34:27 | INFO    | [5/12] DOTA2 [partial] | Zero Tenacity vs ggsel | 市價=1.000
+19:34:39 | INFO    | [6/12] DOTA2 [partial] | Stariy bog Team vs Gorgc Team | 市價=0.995
+19:34:46 | INFO    | [7/12] CS2 [nodata] | Falcons Force vs VP.Prodigy | 市價=0.305
+19:34:51 | INFO    | [8/12] VALORANT [real] | Fnatic vs LOUD | 市價=0.655
+19:34:57 | INFO    | [9/12] CS2 [nodata] | Mongolia vs Romania | 市價=0.185
+19:35:03 | INFO    | [10/12] CS2 [nodata] | TYLOO vs 100RA | 市價=0.895
+19:35:10 | INFO    | [11/12] DOTA2 [partial] | Level UP vs Legends Gaming | 市價=0.280
+19:35:16 | INFO    | [12/12] CS2 [nodata] | Kazakhstan vs Lithuania | 市價=0.370
+19:35:22 | INFO    | ========================================================================
+19:35:22 | INFO    | 預測摘要
+19:35:22 | INFO    | ========================================================================
+19:35:22 | INFO    |   [CS2 BO3 nodata] B8 vs WBT | 市價 0.620 → 模型 0.619 (edge -0.001) | conf 0.35 | AVOID
+19:35:22 | INFO    |      本場無任何真實近期戰績或地圖勝率資料，唯一可依據的是 Polymarket 系列賽價格 0.620。以 BO3 標準換算，單圖勝率約落在 0.58，故以市場隱含值為核心錨點並略微收斂。由於資料完全缺失，confidenc...
+19:35:22 | INFO    |   [DOTA2 BO3 partial] Spirit Academy vs PuckChamp | 市價 1.000 → 模型 0.425 (edge -0.575) | conf 0.38 | AVOID
+19:35:22 | INFO    |      唯一可用的真實數據是 PuckChamp 近10場 9勝1負，狀態明顯在線；而 Spirit Academy 完全沒有近期戰績，無法驗證其實力，因此不能單憑隊名給予太多加分。不過 PuckChamp 的連勝對手偏弱（en...
+19:35:22 | INFO    |   [CS2 BO5 nodata] Johnny Speeds vs Alliance | 市價 0.345 → 模型 0.352 (edge +0.007) | conf 0.35 | AVOID
+19:35:22 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，唯一可靠訊號是 Polymarket 系列賽價格 0.345。以 BO5 獨立地圖模型反推，單圖勝率約落在 0.41-0.42，故取 0.42。由於缺乏狀態與地圖池資訊，不做名氣導向...
+19:35:22 | INFO    |   [DOTA2 BO3 partial] Team Lynx vs CyberHero | 市價 0.245 → 模型 0.255 (edge +0.010) | conf 0.45 | AVOID
+19:35:22 | INFO    |      以 Polymarket 系列賽 A 勝率 0.245 反推 BO3 單圖勝率約 0.32，作為主要校準基準。CyberHero 雖有真實 5勝5負戰績，但表現中性，不足以大幅上修或下修 A 的單圖機率。Team Lyn...
+19:35:22 | INFO    |   [DOTA2 BO3 partial] Zero Tenacity vs ggsel | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+19:35:22 | INFO    |      市場對 Zero Tenacity 系列賽給出接近確定的價格，且 A 隊有可驗證的 6勝4負近期戰績，B 隊則完全無真實數據。依近期狀態與市場定價，A 在 Game 1 應為明顯優勢方，但單圖隨機性與 B 隊資訊缺失使勝...
+19:35:22 | INFO    |   [DOTA2 BO3 partial] Stariy bog Team vs Gorgc Team | 市價 0.995 → 模型 0.950 (edge -0.045) | conf 0.55 | AVOID
+19:35:22 | INFO    |      市场给 A 队系列赛 0.995 的极高定价，换算单图胜率应接近上限；但 A 队无任何真实近期数据，只能依赖市场价格信号。B 队近10场5胜5负，缺乏压制力，难以支撑对 A 队的反向判断。因数据仅部分可得，将单图胜率校准...
+19:35:22 | INFO    |   [CS2 BO3 nodata] Falcons Force vs VP.Prodigy | 市價 0.305 → 模型 0.242 (edge -0.063) | conf 0.35 | AVOID
+19:35:22 | INFO    |      本場資料品質為 nodata, 兩隊均查無真實近期戰績, 因此不編造任何地圖或交手數據。判斷以 Polymarket 價格 0.305 為主要錨點, 僅因 BO3 單圖機率天然向 0.5 收斂而微幅上調至 0.32。兩隊...
+19:35:22 | INFO    |   [VALORANT BO3 real] Fnatic vs LOUD | 市價 0.655 → 模型 0.662 (edge +0.007) | conf 0.62 | HOLD
+19:35:22 | INFO    |      Fnatic 近期狀態與交手紀錄略優於 LOUD，且市場系列賽價格隱含的單圖勝率約在 0.60 上下，因此校準後給 0.61。LOUD 戰績不差且 BO3 波動大，故不進一步拉高，confidence 因缺少地圖池細節而...
+19:35:22 | INFO    |   [CS2 BO3 nodata] Mongolia vs Romania | 市價 0.185 → 模型 0.179 (edge -0.006) | conf 0.35 | AVOID
+19:35:22 | INFO    |      資料品質為 nodata，兩隊近期戰績與地圖勝率均缺失，只能以 Polymarket 系列賽價格反推。以 BO3 獨立同分佈近似，0.185 系列勝率對應單圖約 0.27。因缺乏真實賽況，僅做低信心校準，不編造戰績。
+19:35:22 | INFO    |   [CS2 BO3 nodata] TYLOO vs 100RA | 市價 0.895 → 模型 0.896 (edge +0.001) | conf 0.55 | HOLD
+19:35:22 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場價格與隊伍名氣為主。系列賽 0.895 若按獨立單圖模型回推，單圖勝率約落在 0.80 附近。為避免過度相信名氣與市場溢價，將單圖勝率校準在 0.80，並因資料不足把信心限制在...
+19:35:22 | INFO    |   [DOTA2 BO3 partial] Level UP vs Legends Gaming | 市價 0.280 → 模型 0.242 (edge -0.038) | conf 0.42 | AVOID
+19:35:22 | INFO    |      Level UP 近10場 3勝7負,且近期對 ViKin.gg 連敗,狀態不佳;市場以 0.280 定價其系列賽勝率,反映其為明顯劣勢方。Legends Gaming 無任何真實數據,無法確認其實力,因此僅能以市場價格...
+19:35:22 | INFO    |   [CS2 BO3 nodata] Kazakhstan vs Lithuania | 市價 0.370 → 模型 0.366 (edge -0.004) | conf 0.35 | AVOID
+19:35:22 | INFO    |      本場缺乏任何可驗證的近期戰績與地圖數據，因此不編造隊伍強弱細節，主要以 Polymarket 系列賽價格 0.37 反推 BO3 單圖勝率約 0.41。Kazakhstan 被市場定價為劣勢方，但 BO3 下單圖差距不會...
+19:35:22 | INFO    | ------------------------------------------------------------------------
+19:35:22 | INFO    | 總場次: 12 | 價值單: 0
+19:35:22 | INFO    | 平均 |edge|: 0.0673 | 最大 |edge|: 0.5747
+19:35:22 | INFO    | JSON → outputs/predictions_20261219_193329.json
+19:35:22 | INFO    | CSV  → outputs/predictions_20261219_193329.csv
+19:35:22 | INFO    | 完成 | run_id=20261219_193329 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 6,
+  "newly_settled": 6,
+  "total_settled": 10,
+  "wins": 3,
+  "losses": 7,
+  "win_rate": 0.3,
+  "total_pnl_per_unit": 21.69,
+  "roi": 2.169
+}
+  settled: VALORANT Team Liquid vs Gentle Mates BUY_A @ 0.475 -> loss -1.00U [real]
+  settled: VALORANT Team Liquid vs Gentle Mates BUY_A @ 0.455 -> loss -1.00U [real]
+  settled: VALORANT Team Liquid vs Gentle Mates BUY_A @ 0.455 -> loss -1.00U [real]
+  settled: VALORANT Team Liquid vs Gentle Mates BUY_A @ 0.455 -> loss -1.00U [real]
+  settled: VALORANT Team Liquid vs Gentle Mates BUY_A @ 0.455 -> loss -1.00U [real]
+  settled: VALORANT Team Liquid vs Gentle Mates BUY_A @ 0.435 -> loss -1.00U [real]
+=== round done ===

@@ -43,3 +43,34 @@ def test_joint_grade_size_alone_is_not_high():
     assert grade(250.0, deep, now) == "medium"
     assert grade(250.0, imminent, now) == "medium"
     assert grade(160.0, thin_soon, now) == "low"
+
+
+def test_liquidity_tier_and_game_start_preference():
+    from ws_monitor import liquidity_tier, tokens_from_markets
+    assert liquidity_tier(5.0) == "low"
+    assert liquidity_tier(500.0) == "high"
+    assert liquidity_tier(None) == "unknown"
+    market = {
+        "question": "Exact Score: Any Other Score?",
+        "slug": "epl-xxx-exact-score-any-other",
+        "clobTokenIds": '["tok_yes", "tok_no"]',
+        "outcomes": '["Yes", "No"]',
+        "liquidity": 10,
+        "gameStartTime": "2026-12-23T20:00:00Z",
+        "endDate": "2026-12-24T20:00:00Z",
+    }
+    toks = tokens_from_markets([market])
+    assert toks["tok_no"]["time_source"] == "gameStartTime"
+
+
+def test_shadow_sim_epoch_change_voids_pending():
+    from shadow_sim import Sim
+    sim = Sim()
+    sim.on_book("tok")
+    sim.pending["tok"] = {"signal_ts": 0, "size": 250.0,
+                          "fingerprint": True}
+    assert sim.on_epoch("tok", 1) is False   # first sighting
+    assert sim.on_epoch("tok", 1) is False   # same epoch
+    assert sim.on_epoch("tok", 2) is True    # epoch change -> resync
+    assert "tok" not in sim.pending
+    assert "tok" not in sim.seeded

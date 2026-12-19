@@ -59,6 +59,15 @@ def fingerprint_match(delta: float) -> str | None:
     return None
 
 
+def liquidity_tier(liq) -> str:
+    """Stratification label (user 2026-12-20): distinguish strategy
+    failure from market selection. <=50 = thin books he actually
+    fills in; above that hunters/MM already crowd the level."""
+    if liq is None:
+        return "unknown"
+    return "low" if float(liq) <= 50.0 else "high"
+
+
 def grade(delta: float, meta: dict, now: float | None = None) -> str:
     """Joint filter (step 3): size is never the sole trigger."""
     if not fingerprint_match(delta):
@@ -113,7 +122,11 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
             continue
         title = m.get("question") or ""
         slug = m.get("slug") or ""
-        end = parse_dt(m.get("endDate"))
+        # gameStartTime is the event start; endDate can be the
+        # settlement deadline on non-sports markets. Prefer start,
+        # fall back to endDate, and record which one was used.
+        start = parse_dt(m.get("gameStartTime"))
+        end = start or parse_dt(m.get("endDate"))
         for token, outcome in zip(tokens, outcomes):
             if not side_ok(title, outcome, slug):
                 continue
@@ -122,6 +135,7 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
                 "kind": market_kind(title),
                 "liquidity": float(m.get("liquidity") or 0),
                 "end_ts": end.timestamp() if end else None,
+                "time_source": "gameStartTime" if start else "endDate",
             }
     ordered = sorted(toks.items(), key=lambda kv: kv[1]["liquidity"])
     return dict(ordered[:limit])
@@ -230,6 +244,17 @@ async def run_session(toks: dict, proxy) -> None:
                                 "prev_size": size - delta,
                                 "delta_size": round(delta, 2),
                                 "liquidity": meta.get("liquidity"),
+                                "liquidity_tier": liquidity_tier(
+                                    meta.get("liquidity")),
+                                # Complete only if the book snapshot
+                                # seeded this token before the delta;
+                                # otherwise the level may predate our
+                                # subscription (30-min rescan window)
+                                # and the signal must stay out of the
+                                # recall denominator.
+                                "coverage_complete": token in tracker.seeded,
+                                "time_source": meta.get("time_source"),
+                                "event_ts": ev.get("timestamp"),
                                 "hours_to_end": (
                                     round((meta["end_ts"] - time.time()) / 3600, 1)
                                     if meta.get("end_ts") else None),

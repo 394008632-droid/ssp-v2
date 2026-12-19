@@ -32,12 +32,36 @@ def log(rec):
 
 
 class Sim:
-    def __init__(self):
+    def __init__(self, meta=None):
         self.pending = {}
         self.positions = {}
         self.cash = START_CASH
         self.realized = 0.0
         self.killed = False
+        self.meta = meta or {}
+        self.seeded = set()   # tokens whose book snapshot we have seen
+        self.epochs = {}
+
+    def on_book(self, token):
+        self.seeded.add(token)
+
+    def on_epoch(self, token, epoch):
+        """Epoch change: reset seq cursor AND void the pending sim
+        order for that token -- its ahead-queue state came from the
+        old epoch's book and cannot be carried over (user 2026-12-20).
+        Returns True if a resync happened."""
+        if epoch is None or not token:
+            return False
+        prev = self.epochs.get(token)
+        self.epochs[token] = epoch
+        if prev is None or prev == epoch:
+            return False
+        self.seeded.discard(token)
+        voided = self.pending.pop(token, None)
+        log({"event": "resync_epoch", "token": token,
+             "old_epoch": prev, "new_epoch": epoch,
+             "voided_pending": bool(voided), "ts": time.time()})
+        return True
 
     def on_price_change(self, token, ch):
         price = float(ch.get("price") or 0)
@@ -57,8 +81,15 @@ class Sim:
             self.pending[token] = {
                 "signal_ts": time.time(), "size": size,
                 "fingerprint": round(size) in FINGERPRINT}
+            meta = self.meta.get(token, {})
+            liq = meta.get("liquidity")
             log({"event": "signal", "token": token, "size": size,
                  "fingerprint": round(size) in FINGERPRINT,
+                 "coverage_complete": token in self.seeded,
+                 "liquidity": liq,
+                 "liquidity_tier": ("unknown" if liq is None else
+                                    "low" if liq <= 50 else "high"),
+                 "slug": meta.get("slug"), "outcome": meta.get("outcome"),
                  "ts": time.time()})
 
     def on_trade(self, token, price, side, size):
@@ -117,18 +148,29 @@ class Sim:
 
 
 def load_tokens():
+    """Fresh-scan universe persisted by ws_monitor (lottery/ws_tokens.json).
+    The old loader read open orders from state.json; after the
+    2026-12-20 full cancel that is a stale, shrinking set and the sim
+    would silently monitor the wrong markets. State is last fallback."""
+    try:
+        saved = json.load(open(os.path.join(
+            BASE, "lottery", "ws_tokens.json")))["tokens"]
+        if saved:
+            return saved
+    except Exception:
+        pass
     try:
         state = json.load(open(os.path.join(BASE, "lottery", "state.json")))
-        toks = [o["token_id"] for o in state["orders"].values()
-                if o.get("token_id")]
-        return list(dict.fromkeys(toks))[:500]
+        return {o["token_id"]: {} for o in state["orders"].values()
+                if o.get("token_id")}
     except Exception:
-        return []
+        return {}
 
 
 async def main():
-    sim = Sim()
-    tokens = load_tokens()
+    meta = load_tokens()
+    sim = Sim(meta)
+    tokens = list(meta)[:500]
     print("shadow sim tokens", len(tokens), flush=True)
     while True:
         try:
@@ -145,6 +187,8 @@ async def main():
                     for ev in events:
                         seq = ev.get("seq") or ev.get("epoch_seq")
                         token0 = ev.get("asset_id")
+                        if sim.on_epoch(token0, ev.get("epoch")):
+                            getattr(main, "_seqs", {}).pop(token0, None)
                         if seq is not None and token0:
                             seqs = getattr(main, "_seqs", {})
                             last = seqs.get(token0)
@@ -155,7 +199,9 @@ async def main():
                             seqs[token0] = max(seq, last or seq)
                             main._seqs = seqs
                         token = ev.get("asset_id")
-                        if ev.get("event_type") == "price_change":
+                        if ev.get("event_type") == "book":
+                            sim.on_book(token)
+                        elif ev.get("event_type") == "price_change":
                             for ch in ev.get("price_changes") or []:
                                 sim.on_price_change(
                                     ch.get("asset_id") or token, ch)
