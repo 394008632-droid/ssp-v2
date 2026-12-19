@@ -171,7 +171,7 @@ def test_guardrail_unsold_and_loss_cap():
 
 def test_ab_price_and_size_assignment():
     prices = [lo.assigned_price(f"slug-{i}", "Under") for i in range(200)]
-    assert set(prices) == {0.02}
+    assert set(prices) == {0.03}
     sizes = [lo.assigned_shares(f"slug-{i}", "Under") for i in range(200)]
     assert all(100 <= s <= 400 for s in sizes)
     assert len(set(sizes)) > 50
