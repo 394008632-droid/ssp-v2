@@ -481,7 +481,10 @@ def scan_markets(http: Http) -> list[dict]:
     }
     found: list[dict] = []
     seen: set[str] = set()
-    for offset in range(0, 2000, 100):
+    for order, ascending in (("volume", "false"), ("endDate", "true")):
+      params["order"] = order
+      params["ascending"] = ascending
+      for offset in range(0, 2000, 100):
         params["offset"] = str(offset)
         url = f"{GAMMA_API}/markets?" + urllib.parse.urlencode(params)
         try:
