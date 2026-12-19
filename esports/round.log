@@ -2260,3 +2260,60 @@ LIVE BUY val-tl1-gm-2026-12-19 A 5 @ 0.465 order=0x597d961ee94e9731e162fafe4432c
 03:33:46 | INFO    | 流動性過濾後: 19/23 場
 03:34:31 | INFO    | [1/12] CS2 [nodata] | DENDELE CS vs BARCA | 市價=1.000
 03:34:37 | INFO    | [2/12] DOTA2 [nodata] | zxcursed Team vs Avice Team | 市價=1.000
+03:34:42 | INFO    | [3/12] VALORANT [real] | Sentinels vs LOUD | 市價=0.575
+03:34:46 | INFO    | [4/12] CS2 [nodata] | Voca vs LAG Gaming | 市價=0.925
+03:34:55 | INFO    | [5/12] CS2 [nodata] | LAG Gaming vs kairo | 市價=0.830
+03:35:02 | INFO    | [6/12] VALORANT [real] | Fnatic vs 100 Thieves | 市價=0.565
+03:35:09 | INFO    | [7/12] DOTA2 [nodata] | Mongolia vs Belarus | 市價=0.195
+03:35:14 | INFO    | [8/12] CS2 [nodata] | GenOne vs Nice Try | 市價=0.655
+03:35:20 | INFO    | [9/12] CS2 [nodata] | Marsborne vs Swole Patrol | 市價=0.995
+03:35:26 | INFO    | [10/12] VALORANT [real] | Team Liquid vs Gentle Mates | 市價=0.455
+03:35:32 | INFO    | [11/12] DOTA2 [nodata] | Monaspa vs Team Synapse | 市價=0.570
+03:35:37 | INFO    | [12/12] VALORANT [real] | Nongshim RedForce vs Rex Regum Qeon | 市價=0.485
+03:35:45 | INFO    | ========================================================================
+03:35:45 | INFO    | 預測摘要
+03:35:45 | INFO    | ========================================================================
+03:35:45 | INFO    |   [CS2 BO5 nodata] DENDELE CS vs BARCA | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+03:35:45 | INFO    |      市場對 DENDELE CS 的系列賽勝率給到 1.000，顯示其被視為壓倒性熱門，因此單圖勝率應明顯偏高。但本場完全沒有真實近期戰績、地圖池或選圖數據，無法精細校準，只能以市場價格為主要依據。BO5 雖降低系列賽爆冷機...
+03:35:45 | INFO    |   [DOTA2 BO3 nodata] zxcursed Team vs Avice Team | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.40 | AVOID
+03:35:45 | INFO    |      本場無任何真實近期戰績、地圖勝率或選手資訊，唯一可用訊號是 Polymarket 系列賽價格 1.000，顯示市場極度看好 A 隊。依優先權重無法評估狀態與版本，只能以市場定價為錨，並對單圖隨機性做折減，故將單圖勝率壓在...
+03:35:45 | INFO    |   [VALORANT BO3 real] Sentinels vs LOUD | 市價 0.575 → 模型 0.545 (edge -0.030) | conf 0.62 | HOLD
+03:35:45 | INFO    |      LOUD 近期勝率較高，但 Sentinels 在最近直接交手中 2:0 取勝，且市場系列賽價格略偏 Sentinels。以 BO3 系列價反推，單圖勝率約在 0.55 附近；考量 LOUD 狀態優勢與資料不足，將 Se...
+03:35:45 | INFO    |   [CS2 BO5 nodata] Voca vs LAG Gaming | 市價 0.925 → 模型 0.926 (edge +0.001) | conf 0.45 | AVOID
+03:35:45 | INFO    |      以 BO5 系列賽價 0.925 反推，若假設各圖獨立且同質，單圖勝率約落在 0.78 附近。由於完全沒有真實近期戰績與地圖數據，本次判斷主要依賴市場定價，校準信心偏低。
+03:35:45 | INFO    |   [CS2 BO3 nodata] LAG Gaming vs kairo | 市價 0.830 → 模型 0.821 (edge -0.009) | conf 0.35 | AVOID
+03:35:45 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，因此以 Polymarket 系列賽價格為主要錨點。0.830 的 BO3 系列賽隱含單圖勝率約 0.73，故給出接近該值的校準結果。由於資料品質為 nodata，信心僅設 0.35...
+03:35:45 | INFO    |   [VALORANT BO3 real] Fnatic vs 100 Thieves | 市價 0.565 → 模型 0.604 (edge +0.039) | conf 0.66 | HOLD
+03:35:45 | INFO    |      Fnatic 近期戰績與擊敗對手的品質明顯優於 100 Thieves，因此單圖勝率應略高於五成。以市場系列賽價格回推，BO3 下單圖勝率約在 0.54 附近，但近期狀態優勢支持小幅上調至 0.57。由於缺少地圖池與選圖...
+03:35:45 | INFO    |   [DOTA2 BO3 nodata] Mongolia vs Belarus | 市價 0.195 → 模型 0.156 (edge -0.039) | conf 0.35 | AVOID
+03:35:45 | INFO    |      本場完全缺乏真實近期戰績與地圖數據，唯一可靠訊號為 Polymarket 系列賽價格 0.195，隱含 A 隊為明顯劣勢方。BO3 首圖的單圖勝率通常略高於系列賽勝率，因此將 A 隊單圖勝率校準至約 0.25。由於無任何...
+03:35:45 | INFO    |   [CS2 BO3 nodata] GenOne vs Nice Try | 市價 0.655 → 模型 0.648 (edge -0.007) | conf 0.33 | AVOID
+03:35:45 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 0.655，依 BO3 換算單圖勝率約 0.60。由於缺乏狀態與地圖資訊，我將數值略向 0.5 收縮以反映不確定性，最終取 0.60。整...
+03:35:45 | INFO    |   [CS2 BO3 nodata] Marsborne vs Swole Patrol | 市價 0.995 → 模型 0.950 (edge -0.045) | conf 0.45 | AVOID
+03:35:45 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，無法做常規實力校準。Polymarket 系列賽價格 0.995 強烈指向 Marsborne 為極端熱門，依 BO3 折算單圖勝率應接近 0.95，但受資料不足與市場風險限制，保守下...
+03:35:45 | INFO    | ★ [VALORANT BO3 real] Team Liquid vs Gentle Mates | 市價 0.455 → 模型 0.590 (edge +0.135) | conf 0.55 | BUY_A
+03:35:45 | INFO    |      以近期真實戰績來看，Team Liquid 狀態與敗場品質均優於 Gentle Mates，單圖應略占上風。但市場系列賽價格接近五五波，且缺少地圖與陣容細節，因此僅給溫和偏 A 的單圖勝率。信心度中等偏低，反映資料有限與...
+03:35:45 | INFO    |   [DOTA2 BO3 nodata] Monaspa vs Team Synapse | 市價 0.570 → 模型 0.575 (edge +0.005) | conf 0.35 | AVOID
+03:35:45 | INFO    |      本場無任何真實戰績或地圖數據，只能以 Polymarket 系列賽價格 0.570 反推單圖勝率約 0.55（BO3 換算）。市場給予 Monaspa 輕微優勢，但缺乏可驗證依據，因此僅做小幅校準並壓低信心。資料不足下不...
+03:35:45 | INFO    |   [VALORANT BO3 real] Nongshim RedForce vs Rex Regum Qeon | 市價 0.485 → 模型 0.500 (edge +0.015) | conf 0.56 | HOLD
+03:35:45 | INFO    |      Nongshim RedForce 近期勝率與內容略優於 RRQ，但 RRQ 在最近交手中以2:1取勝，抵消部分狀態優勢。市場系列賽價格接近五五波，換算單圖勝率約在0.49附近，因此校準為0.50。資料僅有近期戰績與市場...
+03:35:45 | INFO    | ------------------------------------------------------------------------
+03:35:45 | INFO    | 總場次: 12 | 價值單: 1
+03:35:45 | INFO    | 價值單:
+03:35:45 | INFO    |   → 買 Team Liquid          | edge=+0.135 | conf=0.55 | vol=17,498 | real
+03:35:45 | INFO    | 平均 |edge|: 0.0353 | 最大 |edge|: 0.1346
+03:35:45 | INFO    | JSON → outputs/predictions_20261219_033339.json
+03:35:45 | INFO    | CSV  → outputs/predictions_20261219_033339.csv
+03:35:45 | INFO    | 完成 | run_id=20261219_033339 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 2,
+  "newly_settled": 0,
+  "total_settled": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate": 0.667,
+  "total_pnl_per_unit": 26.63,
+  "roi": 8.877
+}
+skip val-tl1-gm-2026-12-19: already bought
+=== round done ===
