@@ -742,8 +742,16 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
     for other_id, other in list(state["orders"].items()):
         if other_id != order_id and other["status"] == "open" and other["side"] == "BUY":
             trader.cancel(other_id)
-            resp = trader.get_order(other_id)
-            matched = float((resp or {}).get("size_matched") or 0)
+            # Re-check matched size until stable: a fill landing around
+            # the cancel confirmation must not be missed.
+            matched = -1.0
+            for _ in range(5):
+                resp = trader.get_order(other_id)
+                cur = float((resp or {}).get("size_matched") or 0)
+                if cur == matched:
+                    break
+                matched = cur
+                time.sleep(1)
             if matched > other.get("filled", 0.0):
                 also_filled.append((other_id, other, matched))
             else:
