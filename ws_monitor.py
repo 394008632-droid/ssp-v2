@@ -1,65 +1,263 @@
 """Shadow monitor: Polymarket market WebSocket book/price_change events.
 
-Detects new bids at 0.02 with size 80-200 (tmills-149 fingerprint) on
-thin-book markets we cover, logs them with timestamp so we can measure
-how much earlier than his fill the signal appears. Read-only: places
-no orders.
+Records *changes* (delta_size) of the 0.02 bid level on thin-book
+markets matching the target wallets' profile, so we can measure how
+much earlier than a wallet fill the resting order appears, and whether
+the delta matches the size fingerprint (user spec 2026-12-20):
+
+  step 1  wallet fill sizes at 0.02: ileon/fowler fixed tiers
+          250/300/350, 0xf2f66c fixed 1302, tmills-149 recent fills
+          concentrated 100-130 (residual fills, not fixed size).
+  step 2  here: every 0.02 level delta, same distribution stats.
+  step 3  joint filter: size match alone is a low-grade signal; only
+          size + liquidity + time-to-game inside the validated range
+          upgrades it. Size is one filter, never the sole trigger.
+
+price_change `size` is the aggregate size at the price level, not the
+new order's size -- the previous version logged it raw, so one resting
+100-share level re-reported on every book touch looked like repeated
+100-share orders (verified in ws_signals.jsonl 2026-12-20: identical
+134 x3, 100 x4). We track the level per token, seed it from the
+initial `book` snapshot without signalling, and only log deltas.
+
+Token universe comes from a fresh eligible-market scan (same scan the
+lottery line used), NOT from open orders in state.json: after the
+2026-12-20 full cancel there are zero open orders, so the old loader
+would monitor 0 tokens after any restart. The scanned universe is
+persisted to lottery/ws_tokens.json as fallback and rescanned every
+30 minutes. Read-only: places no orders.
 """
 import asyncio
 import json
 import os
 import time
+from datetime import datetime, timezone
 
 import websockets
 
+ROOT = os.path.dirname(os.path.abspath(__file__))
 WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
-OUT = os.path.join(os.path.dirname(__file__), "lottery", "ws_signals.jsonl")
+OUT = os.path.join(ROOT, "lottery", "ws_signals.jsonl")
+TOKENS_PATH = os.path.join(ROOT, "lottery", "ws_tokens.json")
+STATE_PATH = os.path.join(ROOT, "lottery", "state.json")
+
+WATCH_PRICE = 0.02
+MIN_DELTA = 10.0          # ignore dust level wiggles in the distribution
+FINGERPRINT_TIERS = (250.0, 300.0, 350.0, 1302.0)   # ileon/fowler/0xf2f66c
+TMILLS_RANGE = (100.0, 130.0)                       # tmills recent fills
+MAX_TOKENS = 500
+RESCAN_SECONDS = 1800
 
 
-def load_tokens(limit=500):
-    state = json.load(open(os.path.join(os.path.dirname(__file__),
-                                        "lottery", "state.json")))
+def fingerprint_match(delta: float) -> str | None:
+    """Which wallet size fingerprint a level delta matches, if any."""
+    for tier in FINGERPRINT_TIERS:
+        if abs(delta - tier) <= 1.0:
+            return f"tier_{int(tier)}"
+    if TMILLS_RANGE[0] <= delta <= TMILLS_RANGE[1]:
+        return "tmills_100_130"
+    return None
+
+
+def grade(delta: float, meta: dict, now: float | None = None) -> str:
+    """Joint filter (step 3): size is never the sole trigger."""
+    if not fingerprint_match(delta):
+        return "low"
+    now = time.time() if now is None else now
+    liq = meta.get("liquidity")
+    end_ts = meta.get("end_ts")
+    thin = liq is not None and liq <= 2000.0
+    # >6h to game start (his hang window), <14d (scan window)
+    timed = end_ts is not None and 6 * 3600 < end_ts - now < 14 * 86400
+    return "high" if (thin and timed) else "medium"
+
+
+class LevelTracker:
+    """Aggregate size at (token, side, price); emits signed deltas."""
+
+    def __init__(self):
+        self.levels: dict[tuple, float] = {}
+        self.seeded: set[str] = set()
+
+    def seed_book(self, token: str, bids: list, asks: list) -> None:
+        for side, rows in (("BUY", bids), ("SELL", asks)):
+            for row in rows or []:
+                try:
+                    self.levels[(token, side, float(row["price"]))] = \
+                        float(row["size"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+        self.seeded.add(token)
+
+    def apply_change(self, token: str, side: str, price: float,
+                     size: float) -> float | None:
+        """Return delta vs previous level, or None for a first sighting
+        (baseline only -- an unseen level reported by price_change may
+        have rested there long before we subscribed)."""
+        key = (token, side, price)
+        prev = self.levels.get(key)
+        self.levels[key] = size
+        if prev is None:
+            return None
+        return size - prev
+
+
+def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
+    """Eligible thin-book side_ok tokens, thinnest liquidity first."""
+    from lottery_orders import market_kind, parse_dt, parse_list, side_ok
+    toks: dict[str, dict] = {}
+    for m in markets:
+        tokens = parse_list(m.get("clobTokenIds"))
+        outcomes = parse_list(m.get("outcomes"))
+        if len(tokens) != 2 or len(outcomes) != 2:
+            continue
+        title = m.get("question") or ""
+        slug = m.get("slug") or ""
+        end = parse_dt(m.get("endDate"))
+        for token, outcome in zip(tokens, outcomes):
+            if not side_ok(title, outcome, slug):
+                continue
+            toks[token] = {
+                "slug": slug, "title": title, "outcome": outcome,
+                "kind": market_kind(title),
+                "liquidity": float(m.get("liquidity") or 0),
+                "end_ts": end.timestamp() if end else None,
+            }
+    ordered = sorted(toks.items(), key=lambda kv: kv[1]["liquidity"])
+    return dict(ordered[:limit])
+
+
+def tokens_from_state(limit: int = MAX_TOKENS) -> dict:
+    """Fallback: tokens we previously hung on (any status)."""
+    try:
+        state = json.load(open(STATE_PATH))
+    except Exception:
+        return {}
     toks = {}
-    for o in state["orders"].values():
-        if o["status"] == "open" and o["side"] == "BUY":
-            toks[o["token_id"]] = (o["slug"], o["title"], o["outcome"])
+    for o in state.get("orders", {}).values():
+        if o.get("side") == "BUY" and o.get("token_id"):
+            toks[o["token_id"]] = {"slug": o.get("slug"), "title": o.get("title"),
+                                   "outcome": o.get("outcome"), "kind": None,
+                                   "liquidity": None, "end_ts": None}
     return dict(list(toks.items())[:limit])
 
 
+def load_universe() -> dict:
+    """Fresh scan; persisted snapshot, then state, as fallbacks."""
+    try:
+        from copy_trader import Http
+        from lottery_orders import scan_markets
+        toks = tokens_from_markets(scan_markets(Http()))
+        if toks:
+            with open(TOKENS_PATH, "w") as f:
+                json.dump({"ts": time.time(), "tokens": toks}, f)
+            return toks
+        print("scan returned no tokens, using fallback", flush=True)
+    except Exception as exc:
+        print(f"scan failed ({exc}), using fallback", flush=True)
+    try:
+        saved = json.load(open(TOKENS_PATH))["tokens"]
+        if saved:
+            return saved
+    except Exception:
+        pass
+    return tokens_from_state()
+
+
+def log_signal(rec: dict) -> None:
+    with open(OUT, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+    print("SIGNAL", rec, flush=True)
+
+
+async def heartbeat(ws):
+    # CLOB market channel keepalive is a text PING every 10s.
+    while True:
+        await asyncio.sleep(10)
+        await ws.send("PING")
+
+
+async def run_session(toks: dict, proxy) -> None:
+    tracker = LevelTracker()
+    async with websockets.connect(WS_URL, proxy=proxy,
+                                  ping_interval=None) as ws:
+        await ws.send(json.dumps({"assets_ids": list(toks),
+                                  "type": "market"}))
+        print(f"monitoring {len(toks)} tokens", flush=True)
+        hb = asyncio.create_task(heartbeat(ws))
+        deadline = time.time() + RESCAN_SECONDS
+        try:
+            while time.time() < deadline:
+                try:
+                    raw = await asyncio.wait_for(ws.recv(), 60)
+                except asyncio.TimeoutError:
+                    continue
+                if raw in ("PONG", "PING"):
+                    continue
+                try:
+                    events = json.loads(raw)
+                except Exception:
+                    continue
+                if isinstance(events, dict):
+                    events = [events]
+                for ev in events:
+                    etype = ev.get("event_type")
+                    if etype == "book":
+                        tracker.seed_book(ev.get("asset_id"),
+                                          ev.get("bids"), ev.get("asks"))
+                    elif etype == "price_change":
+                        for ch in ev.get("price_changes") or []:
+                            token = ch.get("asset_id")
+                            try:
+                                price = float(ch.get("price") or 0)
+                                size = float(ch.get("size") or 0)
+                            except (TypeError, ValueError):
+                                continue
+                            delta = tracker.apply_change(
+                                token, ch.get("side"), price, size)
+                            if delta is None or ch.get("side") != "BUY" \
+                                    or price != WATCH_PRICE \
+                                    or abs(delta) < MIN_DELTA:
+                                continue
+                            meta = toks.get(token, {})
+                            rec = {
+                                "ts": time.time(), "event": "level_delta",
+                                "slug": meta.get("slug"),
+                                "title": meta.get("title"),
+                                "outcome": meta.get("outcome"),
+                                "kind": meta.get("kind"),
+                                "price": price, "size": size,
+                                "prev_size": size - delta,
+                                "delta_size": round(delta, 2),
+                                "liquidity": meta.get("liquidity"),
+                                "hours_to_end": (
+                                    round((meta["end_ts"] - time.time()) / 3600, 1)
+                                    if meta.get("end_ts") else None),
+                            }
+                            if delta > 0:
+                                rec["fingerprint"] = fingerprint_match(delta)
+                                rec["grade"] = grade(delta, meta)
+                            log_signal(rec)
+        finally:
+            hb.cancel()
+
+
 async def main():
-    toks = load_tokens()
-    print(f"monitoring {len(toks)} tokens", flush=True)
     # Read-only public market data: egress proxy works, HK SOCKS
     # tunnel times out on the WS handshake (verified 2026-12-20).
     proxy = (os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
              or os.environ.get("ALL_PROXY") or os.environ.get("all_proxy"))
-    async with websockets.connect(WS_URL, proxy=proxy,
-                                  ping_interval=20) as ws:
-        await ws.send(json.dumps({"assets_ids": list(toks),
-                                  "type": "market"}))
-        async for raw in ws:
-            try:
-                events = json.loads(raw)
-            except Exception:
+    while True:
+        try:
+            toks = await asyncio.to_thread(load_universe)
+            if not toks:
+                print("empty token universe, retry in 60s", flush=True)
+                await asyncio.sleep(60)
                 continue
-            if isinstance(events, dict):
-                events = [events]
-            for ev in events:
-                etype = ev.get("event_type")
-                if etype == "price_change":
-                    for ch in ev.get("price_changes") or []:
-                        price = float(ch.get("price") or 0)
-                        size = float(ch.get("size") or 0)
-                        if ch.get("side") == "BUY" and price == 0.02 \
-                                and 80 <= size <= 200:
-                            slug, title, outcome = toks.get(
-                                ch.get("asset_id"), ("?", "?", "?"))
-                            rec = {"ts": time.time(), "slug": slug,
-                                   "title": title, "outcome": outcome,
-                                   "price": price, "size": size}
-                            with open(OUT, "a") as f:
-                                f.write(json.dumps(rec) + "\n")
-                            print("SIGNAL", rec, flush=True)
+            await run_session(toks, proxy)
+        except Exception as exc:
+            print("reconnect", exc, flush=True)
+            await asyncio.sleep(5)
 
 
 if __name__ == "__main__":
