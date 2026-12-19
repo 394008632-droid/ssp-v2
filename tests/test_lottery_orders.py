@@ -31,9 +31,7 @@ def test_eligible_filters():
     assert not lo.eligible(_market(volume=50), NOW)
     assert not lo.eligible(_market(liquidity=100), NOW)
     assert not lo.eligible(_market(question="Will Team A win?"), NOW)
-    # Player yardage is a player prop (spec 2026-12-19: excluded),
-    # even though its title contains O/U.
-    assert not lo.eligible(_market(
+    assert lo.eligible(_market(
         question="Carnell Tate: Receiving Yards O/U 39.5"), NOW)
     soon = (NOW + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert not lo.eligible(_market(endDate=soon), NOW)
@@ -80,7 +78,7 @@ def test_side_ok():
                           "Revolution: O/U 8.5", "Over", "mls-vwh-ner-total")
     assert lo.side_ok("Vancouver Whitecaps FC vs. New England "
                       "Revolution: O/U 8.5", "Under", "mls-vwh-ner-total")
-    assert not lo.side_ok("Team A vs. Team B: O/U 2.5", "Over", "epl-a-b-total")
+    assert lo.side_ok("Team A vs. Team B: O/U 2.5", "Over", "epl-a-b-total")
     assert not lo.side_ok("Team A vs. Team B: O/U 1.5", "Under",
                           "epl-a-b-total")
     # NFL half team-total extremes.
@@ -131,7 +129,7 @@ def test_non_main_total_lines_flagged():
 
 def test_player_yardage_extremes():
     assert not lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Under", "nfl-x")
-    assert not lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Over", "nfl-x")
+    assert lo.side_ok("Dalton Kincaid: Receiving Yards O/U 9.5", "Over", "nfl-x")
     assert lo.side_ok("Garrett Wilson: Receiving Yards O/U 29.5", "Under", "nfl-x")
     assert not lo.side_ok("J.J. McCarthy: Passing Yards O/U 124.5", "Under", "nfl-x")
     assert lo.side_ok("J.J. McCarthy: Passing Yards O/U 174.5", "Under", "nfl-x")
@@ -148,10 +146,10 @@ def test_tmills_profile_alignment():
     assert lo.side_ok("Bengals 1H Team Total: O/U 6.5", "Under", "nfl-x")
     assert not lo.side_ok("Bears vs. Bills: 2H O/U 16.5", "Over", "nfl-x")
     assert lo.side_ok("Bears vs. Bills: 2H O/U 16.5", "Under", "nfl-x")
-    # Over excluded everywhere by spec, corners too.
-    assert not lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
-    assert not lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Under", "epl-x")
-    assert not lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")
+    # Over per his profile: full totals, corners, yardage.
+    assert lo.side_ok("Western Michigan vs. Texas State: O/U 40.5", "Over", "cfb-x")
+    assert lo.side_ok("Arsenal FC vs. Manchester United FC: Arsenal FC O/U 3.5 Corners", "Over", "epl-x")
+    assert lo.side_ok("Rome Odunze: Receiving Yards O/U 39.5", "Over", "nfl-x")
 
 
 def test_guardrail_unsold_and_loss_cap():

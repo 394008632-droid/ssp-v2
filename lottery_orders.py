@@ -152,9 +152,6 @@ def eligible(market: dict, now: datetime) -> bool:
     # yardage Under so the one pre-existing yardage order among the
     # frozen 19 is not auto-cancelled before the user decides on it.)
     import re as _re
-    if _re.search(r"(Receiving|Rushing|Passing) Yards O/U",
-                  market.get("question") or ""):
-        return False
     if not (market.get("slug") or "").startswith(SCAN_LEAGUES):
         return False
     # Player-prop / exact-score No sides are safe at any volume; fresh
@@ -208,10 +205,6 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         return outcome == "No" and "Any Other" in (title or "")
     if kind == "player_prop":
         return outcome == "No"
-    if "Corners" in (title or ""):
-        return False
-    if kind == "ou" and outcome == "Over":
-        return False
     if kind == "spread":
         m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
         if m:
