@@ -2872,3 +2872,60 @@ skip val-tl1-gm-2026-12-19: already bought
 21:33:25 | INFO    | 流動性過濾後: 19/23 場
 21:34:07 | INFO    | [1/12] CS2 [nodata] | B8 vs WBT | 市價=1.000
 21:34:13 | INFO    | [2/12] DOTA2 [partial] | Team Lynx vs CyberHero | 市價=1.000
+21:34:20 | INFO    | [3/12] CS2 [nodata] | Johnny Speeds vs Alliance | 市價=0.001
+21:34:26 | INFO    | [4/12] VALORANT [real] | Fnatic vs LOUD | 市價=0.325
+21:34:36 | INFO    | [5/12] DOTA2 [partial] | Stariy bog Team vs Gorgc Team | 市價=1.000
+21:34:42 | INFO    | [6/12] CS2 [nodata] | TYLOO vs 100RA | 市價=0.915
+21:34:47 | INFO    | [7/12] CS2 [nodata] | 1wing Lab vs Fortress | 市價=0.535
+21:34:54 | INFO    | [8/12] CS2 [nodata] | HAVU vs INFURITY Gaming | 市價=0.470
+21:35:00 | INFO    | [9/12] CS2 [nodata] | Mongolia vs Romania | 市價=0.185
+21:35:07 | INFO    | [10/12] VALORANT [real] | Sentinels vs Fnatic | 市價=0.435
+21:35:13 | INFO    | [11/12] DOTA2 [partial] | Level UP vs Legends Gaming | 市價=0.280
+21:35:19 | INFO    | [12/12] VALORANT [real] | Gen.G Esports vs Rex Regum Qeon | 市價=0.485
+21:35:29 | INFO    | ========================================================================
+21:35:29 | INFO    | 預測摘要
+21:35:29 | INFO    | ========================================================================
+21:35:29 | INFO    |   [CS2 BO3 nodata] B8 vs WBT | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+21:35:29 | INFO    |      市場以 1.000 定價 B8 勝出系列賽，理論上隱含單圖勝率極高，故給出接近上限的數值。惟本場完全缺乏真實近期戰績與地圖數據，價格亦可能失真，因此不敢貼近 0.92 上限，並將 confidence 壓低至 0.45 ...
+21:35:29 | INFO    |   [DOTA2 BO3 partial] Team Lynx vs CyberHero | 市價 1.000 → 模型 0.931 (edge -0.069) | conf 0.55 | AVOID
+21:35:29 | INFO    |      市場對 Team Lynx 的系列賽定價極高，加上 CyberHero 近期戰績偏弱且近期曾輸給 Team Lynx，單圖應明顯偏向 A。但 Team Lynx 完全缺少真實近期數據，無法驗證其實際狀態，因此僅給出高但不...
+21:35:29 | INFO    |   [CS2 BO5 nodata] Johnny Speeds vs Alliance | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+21:35:29 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，只能以市場價格為主要依據。Polymarket 對 A 隊系列賽勝率僅定價 0.001，隱含單圖勝率極低；BO5 更進一步放大強弱差距。為符合下限限制，將單圖勝率設為 0.08，但資料...
+21:35:29 | INFO    | ★ [VALORANT BO3 real] Fnatic vs LOUD | 市價 0.325 → 模型 0.396 (edge +0.071) | conf 0.55 | BUY_A
+21:35:29 | INFO    |      Fnatic 近10場7勝3負且曾以2:0擊敗 LOUD，近期對手強度也較高，狀態略優於 LOUD。市場系列賽價格0.325隱含單圖勝率約0.38，考量直接交手與對手質量後微調至0.43。但缺乏地圖與版本數據， conf...
+21:35:29 | INFO    |   [DOTA2 BO3 partial] Stariy bog Team vs Gorgc Team | 市價 1.000 → 模型 0.931 (edge -0.069) | conf 0.55 | AVOID
+21:35:29 | INFO    |      Gorgc Team 近10場3勝7負，且最近三場直接敗給 Stariy bog Team，近期狀態與對戰結果都強烈偏向 A。市場系列賽價格已達 1.000，進一步支持 A 為壓倒性熱門。然而 Stariy bog Te...
+21:35:29 | INFO    |   [CS2 BO3 nodata] TYLOO vs 100RA | 市價 0.915 → 模型 0.896 (edge -0.019) | conf 0.50 | AVOID
+21:35:29 | INFO    |      本場無任何真實近期戰績或地圖數據，僅能依市場價格與隊伍名氣判斷。TYLOO 系列賽價格 0.915 對應單圖勝率約 0.82，考量 BO3 折算與資料不足，略微下調至 0.80。由於缺乏可驗證數據，信心度僅給 0.50，...
+21:35:29 | INFO    |   [CS2 BO3 nodata] 1wing Lab vs Fortress | 市價 0.535 → 模型 0.530 (edge -0.005) | conf 0.32 | AVOID
+21:35:29 | INFO    |      本場沒有可驗證的近期戰績與地圖數據，只能以 Polymarket 系列賽價格作為主要依據。將 0.535 的 BO3 系列勝率粗略轉換為單圖勝率，約落在 0.52 附近，因此給出接近五五開的校準值。由於資料品質為 nod...
+21:35:29 | INFO    |   [CS2 BO3 nodata] HAVU vs INFURITY Gaming | 市價 0.470 → 模型 0.470 (edge +0.000) | conf 0.35 | AVOID
+21:35:29 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以 Polymarket 系列賽價格為主要錨點。將 A 隊系列賽勝率 0.470 以 BO3 獨立地圖模型回推，單圖勝率約為 0.48。因資料品質為 nodata，信心偏低，不對隊伍...
+21:35:29 | INFO    |   [CS2 BO3 nodata] Mongolia vs Romania | 市價 0.185 → 模型 0.179 (edge -0.006) | conf 0.35 | AVOID
+21:35:29 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，因此以 Polymarket 系列賽價格 0.185 為主要錨點，依 BO3 公式反推單圖勝率約 0.27。Mongolia 雖在亞洲 CS 有一定基礎，但缺乏可引用的實證，不宜據名...
+21:35:29 | INFO    |   [VALORANT BO3 real] Sentinels vs Fnatic | 市價 0.435 → 模型 0.410 (edge -0.025) | conf 0.64 | HOLD
+21:35:29 | INFO    |      以市場系列賽0.435反推，若單圖獨立且同機率，Sentinels單圖約0.45。近期狀態Fnatic明顯較強且勝場含金量高，Sentinels則5勝5負且有不敵ZETA的失利，因此將單圖勝率微調至0.44。資料僅有近期...
+21:35:29 | INFO    |   [DOTA2 BO3 partial] Level UP vs Legends Gaming | 市價 0.280 → 模型 0.282 (edge +0.002) | conf 0.45 | AVOID
+21:35:29 | INFO    |      Level UP 有真實近期戰績但僅3勝7負，且對 ViKin.gg 連敗，基本面偏弱；Legends Gaming 完全缺少近期數據，不能編造其戰績。市場給 Level UP 系列賽勝率約0.28，換算 BO3 單圖勝...
+21:35:29 | INFO    |   [VALORANT BO3 real] Gen.G Esports vs Rex Regum Qeon | 市價 0.485 → 模型 0.545 (edge +0.060) | conf 0.55 | HOLD
+21:35:29 | INFO    |      Gen.G 近10場勝率與對手層級略優於 RRQ，但雙方差距不大，市場價格也反映接近五五波。RRQ 雖敗場較多，仍有擊敗 Nongshim RedForce 與 FULL SENSE 的紀錄，不能低估。由於缺少地圖池與選...
+21:35:29 | INFO    | ------------------------------------------------------------------------
+21:35:29 | INFO    | 總場次: 12 | 價值單: 1
+21:35:29 | INFO    | 價值單:
+21:35:29 | INFO    |   → 買 Fnatic               | edge=+0.071 | conf=0.55 | vol=96,305 | real
+21:35:29 | INFO    | 平均 |edge|: 0.0352 | 最大 |edge|: 0.0707
+21:35:29 | INFO    | JSON → outputs/predictions_20261219_213317.json
+21:35:29 | INFO    | CSV  → outputs/predictions_20261219_213317.csv
+21:35:29 | INFO    | 完成 | run_id=20261219_213317 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 1,
+  "newly_settled": 0,
+  "total_settled": 10,
+  "wins": 3,
+  "losses": 7,
+  "win_rate": 0.3,
+  "total_pnl_per_unit": 21.69,
+  "roi": 2.169
+}
+skip val-fnc1-loud-2026-12-19: started 2026-12-19T20:10:00Z
+=== round done ===
