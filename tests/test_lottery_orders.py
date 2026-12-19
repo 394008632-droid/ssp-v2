@@ -128,6 +128,23 @@ def test_game_too_soon():
     assert lo.game_too_soon("atp-x-y-2026-12-17-match-total", NOW)
     assert not lo.game_too_soon("nfl-bal-pit-2026-12-20-2h-spread", NOW)
     assert not lo.game_too_soon("no-date-slug", NOW)
+    # US slugs carry the US date: tonight-CST NBA game is slug-dated
+    # yesterday CST and must still hang (Grimes prop 2026-12-20).
+    assert not lo.game_too_soon("nba-orl-atl-2026-12-17-threes-x-1pt5", NOW)
+    assert lo.game_too_soon("nba-orl-atl-2026-12-16-threes-x-1pt5", NOW)
+
+
+def test_proactive_categories_side_ok():
+    assert lo.side_ok("Exact Margin: Bears by 7-12", "No",
+                      "nfl-chi-buf-2026-12-20-exact-margin-long-7-12")
+    assert lo.side_ok("Exact Margin: Tie", "No",
+                      "nfl-chi-buf-2026-12-20-exact-margin-tie")
+    assert not lo.side_ok("Exact Margin: Tie", "Yes",
+                          "nfl-chi-buf-2026-12-20-exact-margin-tie")
+    assert lo.side_ok("A vs. B: Draw at halftime?", "No",
+                      "aus-a-b-2026-12-27-halftime-result-draw")
+    assert lo.side_ok("A vs. B: Both Teams to Score", "No",
+                      "enl-a-b-2026-12-20-btts")
 
 
 def test_dynamic_sell_price():

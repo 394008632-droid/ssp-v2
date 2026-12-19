@@ -143,18 +143,28 @@ def slug_game_date(slug: str):
         return None
 
 
+US_SLUG_PREFIXES = ("nfl-", "nba-", "cbb-", "ncaab-", "ncaaf-", "nhl-",
+                    "mlb-", "wnba-", "cfb-")
+
+
 def game_too_soon(slug: str, now: datetime) -> bool:
-    """True if the game is today or past (Asia/Shanghai).
+    """True if the slug game date is past (Asia/Shanghai).
 
     endDate is unreliable for in-play adverse fills (verified 2026-12-18:
     Valorant/tennis markets filled after the outcome was decided while
-    endDate was still days away). The slug date is the game date; only
-    hang games at least tomorrow.
+    endDate was still days away), so the slug date stays a guard. But US
+    league slugs carry the US local date: a game tonight CST has
+    yesterday's slug date (tmills' Quentin Grimes NBA prop, bought
+    2026-12-20 00:34 CST ~9.5h before tip, slug dated 12-19). Blocking
+    gd < CST today silently excluded all 662 same-night NBA markets on
+    2026-12-20. US slugs may lag one day; the endDate (= gameStartTime)
+    6h-before-start cancel still bounds in-play risk.
     """
     gd = slug_game_date(slug)
     if gd is None:
         return False
-    return gd < now.astimezone(CST).date()
+    lag = 1 if (slug or "").startswith(US_SLUG_PREFIXES) else 0
+    return gd < now.astimezone(CST).date() - timedelta(days=lag)
 
 
 # Leagues tmills has actually traded (172 buys audited 2026-12-18):
@@ -193,7 +203,15 @@ def eligible(market: dict, now: datetime) -> bool:
     # yardage Under so the one pre-existing yardage order among the
     # frozen 19 is not auto-cancelled before the user decides on it.)
     import re as _re
-    if not (market.get("slug") or "").startswith(SCAN_LEAGUES):
+    # Proactive categories (user 2026-12-20: find his-profile thin books
+    # before he appears in them) live mostly outside SCAN_LEAGUES --
+    # halftime-draw/BTTS markets on 2026-12-20 were aus/sui/wsl/bel2/
+    # enl/hr1 etc., so the league gate hung zero of them. These two
+    # categories skip the league gate; liquidity/depth/date/No-price
+    # guards still apply.
+    q = (market.get("question") or "").lower()
+    proactive = "draw at halftime" in q or "both teams to score" in q
+    if not proactive and not (market.get("slug") or "").startswith(SCAN_LEAGUES):
         return False
     # Player-prop / exact-score No sides are safe at any volume; fresh
     # prop markets sit below the volume floor until the fat-finger flow
@@ -218,12 +236,10 @@ def eligible(market: dict, now: datetime) -> bool:
     end = parse_dt(market.get("endDate"))
     if end is None:
         return False
-    return (now + timedelta(hours=END_MIN_HOURS) < end
+    # endDate == gameStartTime; user rule 2026-12-20: hang same-day
+    # games, cancel 6h before start -- so never place inside 6h either.
+    return (now + timedelta(hours=CANCEL_BEFORE_END_HOURS) < end
             < now + timedelta(days=END_MAX_DAYS))
-
-
-US_SLUG_PREFIXES = ("nfl-", "nba-", "cbb-", "ncaab-", "ncaaf-", "nhl-",
-                    "mlb-", "wnba-", "cfb-")
 
 
 def side_ok(title: str, outcome: str, slug: str = "") -> bool:
@@ -246,7 +262,13 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     if kind == "champion_futures":
         return outcome == "No"
     if kind == "exact_score":
-        return outcome == "No" and ("Any Other" in (title or "") or "Exact Margin: Other" in (title or ""))
+        # Exact-score Any Other No, plus every Exact Margin bucket No
+        # (Tie / by 1-6 / by 7-12 ...): there is no "Exact Margin:
+        # Other" market -- verified 2026-12-20, that rule hung zero.
+        # Each bucket's No is the favourite, same thin-book profile;
+        # the No-favourite price guard at placement bounds the rest.
+        return outcome == "No" and ("Any Other" in (title or "")
+                                    or "Exact Margin:" in (title or ""))
     if kind == "player_prop":
         return outcome == "No"
     if kind == "ou" and "total touchdowns" in (title or "").lower():
@@ -547,9 +569,27 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict,
     tick = market.get("orderPriceMinTickSize")
     tick_size = str(tick) if tick in (0.1, 0.01, 0.005, 0.0025, 0.001, 0.0001) else None
     placed = 0
+    prices = parse_list(market.get("outcomePrices"))
     for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
         if not side_ok(market.get("question") or "", outcome, market.get("slug") or ""):
             continue
+        # No-side categories only hang when No is the favourite (his
+        # profile). Alternate low lines flip it: NBA "Rebounds O/U 1.5"
+        # No is the longshot and fills via rational Yes flow -- adverse.
+        # Gamma outcomePrices is the fair-price proxy; missing = skip
+        # the guard rather than the market.
+        if outcome == "No" and market_kind(market.get("question") or "") in (
+                "player_prop", "exact_score") and idx < len(prices):
+            try:
+                if float(prices[idx]) < 0.5:
+                    append_ledger({"ts": now_iso(),
+                                   "action": "skipped_no_not_favourite",
+                                   "slug": market.get("slug"),
+                                   "outcome": outcome,
+                                   "no_price": float(prices[idx])})
+                    continue
+            except (TypeError, ValueError):
+                pass
         price = assigned_price(market.get("slug") or "", outcome)
         shares = assigned_shares(market.get("slug") or "", outcome)
         if price * shares > MAX_RESERVED_USDC or reserved_usdc(state) + price * shares > MAX_TOTAL_PREMIUM:
