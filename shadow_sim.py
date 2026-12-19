@@ -47,9 +47,11 @@ class Sim:
                  "size": size, "ts": time.time()})
         if price == 0.02 and ch.get("side") == "BUY" and size == 0 \
                 and token in self.pending:
-            self.pending.pop(token)
+            sig = self.pending.pop(token)
+            eaten = sig.get("ahead", sig["size"]) <= 0
             log({"event": "signal_disappeared", "token": token,
-                 "reason": "0.02总量归零", "ts": time.time()})
+                 "reason": "被吃穿" if eaten else "撤单归零",
+                 "ts": time.time()})
         if price == 0.02 and ch.get("side") == "BUY" and \
                 size >= SIGNAL_MIN_SIZE and token not in self.pending:
             self.pending[token] = {
