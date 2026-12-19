@@ -738,10 +738,16 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
                    "order_id": order_id})
     log(f"BUY FILLED {order['title']} {order['outcome']} {filled:g} @ {order['price']}")
     order["status"] = "filled"
+    also_filled = []
     for other_id, other in list(state["orders"].items()):
         if other_id != order_id and other["status"] == "open" and other["side"] == "BUY":
             trader.cancel(other_id)
-            other["status"] = "cancelled"
+            resp = trader.get_order(other_id)
+            matched = float((resp or {}).get("size_matched") or 0)
+            if matched > other.get("filled", 0.0):
+                also_filled.append((other_id, other, matched))
+            else:
+                other["status"] = "cancelled"
     token = order["token_id"]
     pos = state["positions"].setdefault(token, {
         "slug": order["slug"], "title": order["title"],
@@ -756,6 +762,9 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
     pos["shares"] = total
     save_state(state)
     place_sell(trader, state, token, pos)
+    for other_id, other, matched in also_filled:
+        if other["status"] == "open":
+            handle_buy_fill(trader, state, other_id, other, matched)
 
 
 def handle_sell_fill(trader: LotteryTrader, state: dict, order_id: str,
