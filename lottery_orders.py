@@ -152,7 +152,7 @@ def eligible(market: dict, now: datetime) -> bool:
     # yardage Under so the one pre-existing yardage order among the
     # frozen 19 is not auto-cancelled before the user decides on it.)
     import re as _re
-    if _re.search(r"(Receiving|Rushing|Passing) Yards O/U",
+    if _re.search(r"(Receiving|Rushing|Passing) Yards O/U|Receptions O/U",
                   market.get("question") or ""):
         return False
     if not (market.get("slug") or "").startswith(SCAN_LEAGUES):
@@ -171,7 +171,7 @@ def eligible(market: dict, now: datetime) -> bool:
     title = market.get("question") or ""
     derivative = bool(re.search(
         r"[1-4][HQ] (Spread|O/U)|Team Total|Corners|1st Half Spread", title))
-    liq_cap = 2000.0 if derivative else MAX_LIQUIDITY
+    liq_cap = 2000.0 if derivative or kind in ("player_prop", "exact_score") else MAX_LIQUIDITY
     if float(market.get("liquidity") or 0) > liq_cap:
         return False
     if game_too_soon(market.get("slug") or "", now):
@@ -208,7 +208,7 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
         return outcome == "No" and "Any Other" in (title or "")
     if kind == "player_prop":
         return outcome == "No"
-    if "Corners" in (title or ""):
+    if "Corners" in (title or "") or "Receptions O/U" in (title or ""):
         return False
     if kind == "ou" and outcome == "Over":
         return False
