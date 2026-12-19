@@ -97,6 +97,10 @@ def market_kind(question: str) -> str:
         return "ou"
     if "goals" in q or "assists" in q or "touchdown" in q:
         return "player_prop"
+    if "draw at halftime" in q or "both teams to score" in q:
+        return "player_prop"  # No side, thin-book profile
+    if "exact margin" in q:
+        return "exact_score"
     # NBA player-stat props are Yes/No markets despite the O/U title
     # (tmills first NBA buy 2026-12-20 00:34 CST: Quentin Grimes
     # 3-Pointers Made O/U 2.5, No @0.02 x105). Classifying them "ou"
@@ -242,7 +246,7 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     if kind == "champion_futures":
         return outcome == "No"
     if kind == "exact_score":
-        return outcome == "No" and "Any Other" in (title or "")
+        return outcome == "No" and ("Any Other" in (title or "") or "Exact Margin: Other" in (title or ""))
     if kind == "player_prop":
         return outcome == "No"
     if kind == "ou" and "total touchdowns" in (title or "").lower():
