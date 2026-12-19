@@ -745,13 +745,25 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
             # Re-check matched size until stable: a fill landing around
             # the cancel confirmation must not be missed.
             matched = -1.0
+            readings = []
+            stable = False
             for _ in range(5):
                 resp = trader.get_order(other_id)
                 cur = float((resp or {}).get("size_matched") or 0)
+                readings.append(cur)
                 if cur == matched:
+                    stable = True
                     break
                 matched = cur
                 time.sleep(1)
+            if not stable:
+                state["paused"] = True
+                append_ledger({"ts": now_iso(), "action": "error",
+                               "slug": other["slug"], "title": other["title"],
+                               "outcome": other["outcome"], "order_id": other_id,
+                               "error": f"matched size never stable after cancel: {readings}; lottery paused"})
+                log(f"PAUSED matched unstable {other_id} readings={readings}")
+                save_state(state)
             if matched > other.get("filled", 0.0):
                 also_filled.append((other_id, other, matched))
             else:
