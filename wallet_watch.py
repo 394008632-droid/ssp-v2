@@ -19,7 +19,7 @@ TARGETS = {
     "0x3249f802f0804702b23276ff7deed9e08df344c7": "fowlerantonio-392",
 }
 OUT = os.path.join(os.path.dirname(__file__), "lottery", "wallet_fills.jsonl")
-PROXY = os.environ.get("ALL_PROXY") or os.environ.get("all_proxy")
+PROXY = os.environ.get("https_proxy") or os.environ.get("ALL_PROXY")
 
 
 def log(rec):
