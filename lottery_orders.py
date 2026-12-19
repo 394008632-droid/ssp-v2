@@ -87,7 +87,7 @@ def log(msg: str) -> None:
 
 def market_kind(question: str) -> str:
     q = (question or "").lower()
-    if "goals" in q or "assists" in q:
+    if "goals" in q or "assists" in q or "touchdown" in q:
         return "player_prop"
     if "spread" in q:
         return "spread"
