@@ -545,7 +545,11 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict,
         append_ledger({"ts": now_iso(), "action": "buy_placed",
                        "slug": market.get("slug"), "title": market.get("question"),
                        "outcome": outcome, "price": price, "shares": shares,
-                       "order_id": resp["order_id"]})
+                       "order_id": resp["order_id"],
+                       # Book snapshot at placement: calibrates the depth
+                       # threshold and sell-leg completion later.
+                       "real_depth": round(real_depth), "best_bid": bid,
+                       "best_ask": ask})
         placed += 1
         save_state(state)
     return placed
