@@ -1,0 +1,11 @@
+[Unit]
+Description=SSP lottery shadow simulation (0.02/0.98)
+After=network-online.target
+[Service]
+WorkingDirectory=/home/hatch/workspace/ssp
+EnvironmentFile=/home/hatch/workspace/openclaw/proxy.env
+ExecStart=/home/hatch/workspace/ssp/.venv/bin/python shadow_sim.py
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target
