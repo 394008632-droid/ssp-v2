@@ -31,6 +31,10 @@ def test_eligible_filters():
     assert not lo.eligible(_market(volume=50), NOW)
     assert not lo.eligible(_market(liquidity=100), NOW)
     assert not lo.eligible(_market(question="Will Team A win?"), NOW)
+    # Player yardage is a player prop (spec 2026-12-19: excluded),
+    # even though its title contains O/U.
+    assert not lo.eligible(_market(
+        question="Carnell Tate: Receiving Yards O/U 39.5"), NOW)
     soon = (NOW + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert not lo.eligible(_market(endDate=soon), NOW)
     far = (NOW + timedelta(days=20)).strftime("%Y-%m-%dT%H:%M:%SZ")

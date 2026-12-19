@@ -146,6 +146,15 @@ def eligible(market: dict, now: datetime) -> bool:
     kind = market_kind(market.get("question") or "")
     if kind not in KINDS:
         return False
+    # Spec 2026-12-19: spreads / totals / team totals only, no player
+    # props. Player yardage titles contain "O/U" so market_kind calls
+    # them "ou"; exclude them here at scan time. (side_ok still allows
+    # yardage Under so the one pre-existing yardage order among the
+    # frozen 19 is not auto-cancelled before the user decides on it.)
+    import re as _re
+    if _re.search(r"(Receiving|Rushing|Passing) Yards O/U",
+                  market.get("question") or ""):
+        return False
     if not (market.get("slug") or "").startswith(SCAN_LEAGUES):
         return False
     # Player-prop / exact-score No sides are safe at any volume; fresh
