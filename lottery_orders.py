@@ -39,7 +39,7 @@ GAMMA_API = "https://gamma-api.polymarket.com"
 MAX_MARKETS = 20
 MAX_ORDERS = 1000  # bounded by total premium cap below
 MAX_TOTAL_PREMIUM = 5000.0  # sum of unfilled buy premium (spec 2026-12-19)
-BUY_PRICE = 0.02
+BUY_PRICE = 0.03
 SELL_PRICE = 0.98
 SHARES = 300.0
 
