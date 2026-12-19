@@ -13,6 +13,7 @@ terminal left open overnight.
 
 from __future__ import annotations
 
+import json
 import socket
 import time
 from collections.abc import Callable
@@ -98,6 +99,48 @@ def _due(
     return last is None or (now - last) >= RERUN_AFTER_HOURS * 3600
 
 
+DEDUPE_STATE_NAME = "dedupe_state.json"
+# Entries older than this can never be due again (window is 24h), prune them.
+DEDUPE_PRUNE_SEC = 48 * 3600
+
+
+def _load_dedupe(out_dir: Path, stats: "LoopStats") -> None:
+    """Merge persisted handled/no_trade timestamps into ``stats``.
+
+    The VM is replaced every few hours and each restart used to re-analyse
+    every due match (four model calls each) because dedupe lived only in
+    memory. State is per out_dir, so soccer/shadow/NBA stay separate.
+    """
+    try:
+        data = json.loads((out_dir / DEDUPE_STATE_NAME).read_text(encoding="utf-8"))
+    except Exception:
+        return
+    for key, target in (("handled", stats.handled), ("no_trade", stats.no_trade)):
+        for slug, ts in (data.get(key) or {}).items():
+            try:
+                ts = float(ts)
+            except (TypeError, ValueError):
+                continue
+            if ts > target.get(slug, 0.0):
+                target[slug] = ts
+
+
+def _save_dedupe(out_dir: Path, stats: "LoopStats", now: float) -> None:
+    """Persist dedupe timestamps atomically; never raises."""
+    try:
+        cutoff = now - DEDUPE_PRUNE_SEC
+        data = {
+            key: {slug: ts for slug, ts in getattr(stats, key).items() if ts >= cutoff}
+            for key in ("handled", "no_trade")
+        }
+        out_dir.mkdir(parents=True, exist_ok=True)
+        tmp = out_dir / (DEDUPE_STATE_NAME + ".tmp")
+        tmp.write_text(json.dumps(data), encoding="utf-8")
+        tmp.replace(out_dir / DEDUPE_STATE_NAME)
+    except Exception:
+        pass
+
+
 def _in_analysis_window(match: UpcomingMatch, analyse_within_hours: float | None) -> bool:
     """True when the fixture is close enough to kick-off to be worth analysing.
 
@@ -169,6 +212,7 @@ def run_cycle(
     _convert_due_makers(settings, out_dir, log)
 
     now = clock()
+    _load_dedupe(out_dir, stats)
     due = _ordered_due(upcoming, stats, now, analyse_within_hours)
     log.info(
         "cycle {}: {} match(es) in window, {} due for analysis "
@@ -196,6 +240,7 @@ def run_cycle(
             stats.failures += 1
             log.error("{} abandoned: {}", match.label, exc)
         stats.handled[match.slug] = clock()
+        _save_dedupe(out_dir, stats, clock())
     _close_quietly(client)
 
 
