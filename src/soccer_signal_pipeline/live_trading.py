@@ -349,6 +349,15 @@ class LiveTrader:
         # >=$1 order value, whatever the normal sizing table says.
         if limit < 0.35:
             shares = max(MIN_SHARES, float(math.ceil(MIN_ORDER_VALUE_USDC / limit)))
+        # Per-order premium cap (user 2026-12-19, soccer $7): tiered
+        # sizing gave 40 shares/$14 on Bristol City, ~14% of account cash
+        # on one uncalibrated signal. Cap shares so even a maker->market
+        # conversion at entry+convert cap stays within the premium cap.
+        if self.cfg.max_order_usdc is not None:
+            worst_price = limit + (
+                float(self.cfg.convert_price_cap_usdc) if self.cfg.maker_mode else 0.0
+            )
+            shares = min(shares, float(math.floor(self.cfg.max_order_usdc / worst_price)))
         size = shares * limit
         ask_size = float(snapshot.ask_size) if snapshot is not None else None
         below_min_shares = shares < MIN_SHARES

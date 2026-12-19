@@ -64,7 +64,7 @@ def _log_only_cfg(settings) -> LiveCfg:
     to live on 2026-12-06, so tests that mean "log-only" take an explicit
     copy instead of relying on the fixture's mode.
     """
-    return settings.live.model_copy(update={"mode": "log_only", "tiered_sizing": False})
+    return settings.live.model_copy(update={"mode": "log_only", "tiered_sizing": False, "max_order_usdc": None})
 
 
 def test_config_defaults(settings) -> None:
@@ -92,6 +92,8 @@ def test_config_defaults(settings) -> None:
     # cancelled and re-bought at the best ask, capped at entry + $0.02.
     assert settings.live.convert_to_market_minutes_before_kickoff == 30.0
     assert settings.live.convert_price_cap_usdc == 0.02
+    # User 2026-12-19: soccer single-order premium cap $7.
+    assert settings.live.max_order_usdc == 7.0
 
 
 def test_log_only_records_intent(tmp_path: Path, settings) -> None:
@@ -121,7 +123,7 @@ def test_log_only_records_intent(tmp_path: Path, settings) -> None:
 def test_partial_fill_is_flagged(tmp_path: Path, settings) -> None:
     # Partial-fill flagging is a taker-mode concern (the order tries to fill
     # at the ask); maker orders rest by design, so test it with maker off.
-    cfg = settings.live.model_copy(update={"mode": "log_only", "maker_mode": False, "tiered_sizing": False})
+    cfg = settings.live.model_copy(update={"mode": "log_only", "maker_mode": False, "tiered_sizing": False, "max_order_usdc": None})
     trader = LiveTrader(cfg, tmp_path)
     snapshot = make_market(0.42, ask_size=1.0)  # less than the 10 shares wanted
     intent = trader.on_signal(_prediction(), snapshot, token_id="12345")
@@ -171,7 +173,7 @@ def test_maker_limit_without_snapshot_is_entry_minus_tick(
 
 def test_maker_mode_off_places_at_entry(tmp_path: Path, settings) -> None:
     """Maker mode off (taker): the limit is the entry and may fill at once."""
-    cfg = settings.live.model_copy(update={"mode": "log_only", "maker_mode": False, "tiered_sizing": False})
+    cfg = settings.live.model_copy(update={"mode": "log_only", "maker_mode": False, "tiered_sizing": False, "max_order_usdc": None})
     trader = LiveTrader(cfg, tmp_path)
     snapshot = make_market(0.42, ask_size=2500.0)  # ask 0.425, size covers 10
     intent = trader.on_signal(_prediction(), snapshot, token_id="12345")
@@ -1434,3 +1436,18 @@ def test_convert_never_in_log_only_or_maker_off(tmp_path: Path) -> None:
     assert maker_off.convert_due_makers(now=now)["converted"] == 0
     assert fake.cancelled == []
     assert fake.posted == []
+
+
+def test_max_order_usdc_caps_tiered_shares(tmp_path: Path, settings) -> None:
+    """$7 cap: tiered 40 shares @0.35 maker becomes 18 (7/(0.35+0.02))."""
+    cfg = settings.live.model_copy(update={"mode": "log_only", "tiered_sizing": True})
+    trader = LiveTrader(cfg, tmp_path)
+    snapshot = make_market(0.36, ask_size=5000.0)
+    intent = trader.on_signal(
+        _prediction(entry_price=0.36, edge=0.0675, confidence="medium"),
+        snapshot,
+        token_id="12345",
+    )
+    assert intent is not None
+    assert intent.shares == 18.0
+    assert intent.size_usdc <= 7.0

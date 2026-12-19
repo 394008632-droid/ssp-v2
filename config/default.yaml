@@ -200,6 +200,7 @@ live:
   mode: live
   shares_per_order: 20.0
   tiered_sizing: true  # Ryan 2026-12-13: edge x confidence table, 5-40 shares
+  max_order_usdc: 7.0  # user 2026-12-19: single soccer order premium cap $7 (Bristol City 40sh/$14 lesson)
   # maker_mode: Ryan decided 2026-12-10 ("maker") - place the limit 1 tick
   # below the best ask (maker, 0 fee) instead of crossing the ask (taker,
   # ~$0.12/order). Limit = min(entry, best_ask - 0.01); a resting order may

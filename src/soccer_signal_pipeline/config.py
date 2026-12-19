@@ -322,6 +322,10 @@ class LiveCfg(BaseModel):
     # confidence, 5-40 shares, live trial. When on, shares_per_order is
     # ignored for soccer signals. NBA/esports overrides turn it off.
     tiered_sizing: bool = False
+    # Per-order premium cap (user 2026-12-19, soccer): tiered sizing may
+    # not exceed this USDC amount per order, conversion headroom included.
+    # None = no per-order cap (NBA/esports overrides).
+    max_order_usdc: float | None = Field(default=None, gt=0)
     # Maker mode (Ryan decided 2026-12-10, "maker"): place the limit 1
     # tick below the best ask so the order rests on the book (maker, 0 fee)
     # instead of crossing the ask (taker, 0.05 fee, ~$0.12/order, ~3.2% of
