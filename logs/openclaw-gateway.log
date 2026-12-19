@@ -3256,3 +3256,16 @@ Run `openclaw plugins update --all` to retry.
 2026-12-19T09:57:37.887+08:00 [openclaw-weixin] [weixin] resuming from previous sync buf (104 bytes)
 2026-12-19T09:57:40.890+08:00 [state/agent-db] agent database integrity gate for main: reason=no-proof, mode=deferred, outcome=pending, elapsedMs=108
 [openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-19.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
+2026-12-19T09:57:42.773+08:00 [state/agent-db] agent database clean-close receipt: verification-missing; agent=main
+2026-12-19T09:57:42.977+08:00 [database] slow database statement engine=sqlite id=8f501ad33c477965 operation=PRAGMA durationMs=162.58 rows=1 outcome=ok threadId=9 isMainThread=false
+2026-12-19T09:57:42.991+08:00 [state/agent-admission] agent database recovered after background inspection and preparation
+2026-12-19T09:57:45.461+08:00 [gateway] startup phase: ready 3603.5ms total=83472.5ms rssMb=1185.3 heapUsedMb=284.3 workers=14 workerHeapSamples=14/14 workerHeapMb=571.7 workerHeapSource=cached
+2026-12-19T09:57:45.461+08:00 [gateway] ready
+2026-12-19T09:57:45.981+08:00 [state/agent-admission] agent database background integrity verification complete
+2026-12-19T09:57:47.151+08:00 [gateway] session: transcript facts backfill discovered 1 active session(s)
+2026-12-19T09:57:49.283+08:00 [gateway] session: transcript facts backfill pass complete: 0 rows filled, 0 rows skipped, 1/1 sessions completed (1 already covered), 0 payload bytes, 0 lock-contention pauses; since last report: 0 batches, 0.0 ms maximum batch, 0.0 ms maximum and 0 ms total admitted execution
+2026-12-19T09:57:49.673+08:00 [health] Managed worktree cleanup completed: removed 0; deleted 0 orphans; retired 0 orphan records; pruned 0 snapshots; scratch (24 h): removed 0 entries / 0 bytes, skipped-live 0, deferred 0; eligible 0; deferred 0; failed 0; protected 0; limits satisfied.
+2026-12-19T09:58:03.669+08:00 [update-run] Command failed during launch or output capture (ENOENT)
+Run `openclaw plugins update --all` to retry.
+2026-12-19T09:59:50.487+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
+ | 1
