@@ -69,7 +69,7 @@ def test_side_ok():
     # Player props / exact score: excluded by spec.
     assert lo.side_ok("Phillip Tietz: 3+ goals + assists", "No")
     assert not lo.side_ok("Phillip Tietz: 3+ goals + assists", "Yes")
-    assert not lo.side_ok("Exact Score: Any Other Score?", "No")
+    assert lo.side_ok("Exact Score: Any Other Score?", "No")
     # US O/U: Under default (tmills profile), team-total Over excluded.
     assert not lo.side_ok("Saints 2H Team Total: O/U 13.5", "Over",
                       "nfl-no-tb-2026-12-20-2h-team-total-no-13pt5")

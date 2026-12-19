@@ -38,7 +38,7 @@ GAMMA_API = "https://gamma-api.polymarket.com"
 
 MAX_MARKETS = 20
 MAX_ORDERS = 1000  # bounded by total premium cap below
-MAX_TOTAL_PREMIUM = 200.0  # sum of unfilled buy premium (spec 2026-12-19)
+MAX_TOTAL_PREMIUM = 5000.0  # sum of unfilled buy premium (spec 2026-12-19)
 BUY_PRICE = 0.02
 SELL_PRICE = 0.98
 SHARES = 300.0
@@ -71,7 +71,7 @@ SCAN_SECONDS = 1800
 MIRROR_SECONDS = 300  # tmills fills cluster in bursts; mirror new markets fast
 POLL_SECONDS = 60
 BOOK_CHECK_SECONDS = 600
-KINDS = ("spread", "ou", "player_prop")
+KINDS = ("spread", "ou", "player_prop", "exact_score")
 
 OUT_DIR = ROOT / "lottery"
 STATE_PATH = OUT_DIR / "state.json"
@@ -205,7 +205,7 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     import re
     kind = market_kind(title)
     if kind == "exact_score":
-        return False
+        return outcome == "No" and "Any Other" in (title or "")
     if kind == "player_prop":
         return outcome == "No"
     if "Corners" in (title or ""):
