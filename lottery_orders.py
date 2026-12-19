@@ -468,7 +468,8 @@ def scan_markets(http: Http) -> list[dict]:
     return found
 
 
-def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int:
+def place_market_orders(trader: LotteryTrader, state: dict, market: dict,
+                        exempt_depth: bool = False) -> int:
     tokens = parse_list(market.get("clobTokenIds"))
     outcomes = parse_list(market.get("outcomes"))
     if len(tokens) != 2 or len(outcomes) != 2:
@@ -511,7 +512,7 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict) -> int
                 and not (float(b["price"]) == 0.49 and float(b["size"]) <= 10))
         except Exception:
             real_depth = 0.0
-        if real_depth > 1000:
+        if real_depth > 1000 and not exempt_depth:
             append_ledger({"ts": now_iso(), "action": "skipped_deep_book",
                            "slug": market.get("slug"), "outcome": outcome,
                            "real_depth": round(real_depth)})
@@ -669,7 +670,9 @@ def replenish(trader: LotteryTrader, state: dict,
             # (and sell hanging) timely instead of blocking on replenish.
             last_poll = time.time()
             poll_orders(trader, state)
-        placed = place_market_orders(trader, state, market)
+        placed = place_market_orders(
+            trader, state, market,
+            exempt_depth=market.get("slug") in seen)
         log(f"{market.get('question')} -> {placed} buy orders "
             f"(reserved ${reserved_usdc(state):.2f})")
 
