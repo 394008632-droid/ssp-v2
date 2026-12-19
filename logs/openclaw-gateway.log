@@ -4840,3 +4840,17 @@ Run `openclaw plugins update --all` to retry.
 2026-12-19T22:22:20.206+08:00 [database] slow database statement engine=sqlite id=dd55154a83642217 operation=SELECT durationMs=104.67 rows=0 outcome=ok threadId=8 isMainThread=false
 2026-12-19T22:22:20.492+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
  | 1
+2026-12-19T22:27:18.789+08:00 [gateway] startup phase: post-ready.startup-maintenance starting total=503701.7ms
+2026-12-19T22:27:18.796+08:00 [gateway] startup phase: startup.maintenance.plugin-registry starting total=503709.2ms
+2026-12-19T22:27:18.797+08:00 [gateway] startup phase: startup.maintenance.channels starting total=503709.9ms
+2026-12-19T22:27:18.799+08:00 [gateway] startup phase: startup.maintenance.sessions starting total=503712.1ms
+2026-12-19T22:27:18.850+08:00 [gateway] startup phase: startup.maintenance.pairing starting total=503762.3ms
+2026-12-19T22:27:18.881+08:00 [gateway] startup phase: startup.maintenance.plugin-registry 83.8ms total=503793.0ms rssMb=821.8 heapUsedMb=231.1 workers=11 workerHeapSamples=11/11 workerHeapMb=361.6 workerHeapSource=cached
+2026-12-19T22:27:18.884+08:00 [gateway] startup phase: startup.maintenance.sessions 84.3ms total=503796.4ms rssMb=821.8 heapUsedMb=231.2 workers=11 workerHeapSamples=11/11 workerHeapMb=361.6 workerHeapSource=cached
+2026-12-19T22:27:18.887+08:00 [gateway] startup phase: startup.maintenance.channels 90.0ms total=503799.9ms rssMb=821.8 heapUsedMb=231.4 workers=11 workerHeapSamples=11/11 workerHeapMb=361.6 workerHeapSource=cached
+2026-12-19T22:27:18.888+08:00 [gateway] startup phase: startup.maintenance.pairing 38.8ms total=503801.1ms rssMb=821.8 heapUsedMb=231.5 workers=11 workerHeapSamples=11/11 workerHeapMb=361.6 workerHeapSource=cached
+2026-12-19T22:27:18.893+08:00 [gateway] startup phase: post-ready.startup-maintenance 103.9ms total=503805.7ms rssMb=821.8 heapUsedMb=231.6 workers=11 workerHeapSamples=11/11 workerHeapMb=361.6 workerHeapSource=cached
+2026-12-19T22:27:22.017+08:00 [cron/maintenance] Session registry maintenance completed
+2026-12-19T22:27:50.001+08:00 [event-loop] main-thread stall: elapsedMs=252 task="scheduler:cron-maintenance" taskMs=252 stallStartMs=1797690465259 stallEndMs=1797690465511 reportedAtMs=1797690470001
+2026-12-19T22:28:15.954+08:00 [security] blocked URL fetch (remote-model-catalog) targetOrigin=https://catalog.openclaw.ai reason=Blocked: resolves to private/internal/special-use IP address
+2026-12-19T22:28:15.955+08:00 [gateway] remote model catalog refresh failed; next check in 6 hours, or run openclaw models refresh
