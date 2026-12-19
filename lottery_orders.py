@@ -139,7 +139,11 @@ def game_too_soon(slug: str, now: datetime) -> bool:
 # NFL 119, Serie A 9, LaLiga 8, Colombia 5, Bundesliga 5, EPL 5,
 # Portugal 4, CFB 4, UEL 3. General scan sticks to these; mirror
 # coverage still follows him anywhere.
-SCAN_LEAGUES = ("nfl-", "cfb-", "epl-", "lal-", "bun-", "sea-")
+SCAN_LEAGUES = ("nfl-", "cfb-", "epl-", "lal-", "bun-", "sea-",
+                # Proactive thin-book expansion (2026-12-19): same depth/
+                # liquidity profile as his markets, small-size test.
+                "nba-", "nhl-", "ufc-", "atp-", "wta-", "mlb-", "cbb-",
+                "col-", "por-", "uel-", "ucl-", "lig-", "mls-")
 
 
 def eligible(market: dict, now: datetime) -> bool:
