@@ -42,6 +42,14 @@ class Sim:
     def on_price_change(self, token, ch):
         price = float(ch.get("price") or 0)
         size = float(ch.get("size") or 0)
+        if price == 0.98 and ch.get("side") == "SELL" and size >= 50:
+            log({"event": "sell_level_098", "token": token,
+                 "size": size, "ts": time.time()})
+        if price == 0.02 and ch.get("side") == "BUY" and size == 0 \
+                and token in self.pending:
+            self.pending.pop(token)
+            log({"event": "signal_disappeared", "token": token,
+                 "reason": "0.02总量归零", "ts": time.time()})
         if price == 0.02 and ch.get("side") == "BUY" and \
                 size >= SIGNAL_MIN_SIZE and token not in self.pending:
             self.pending[token] = {
