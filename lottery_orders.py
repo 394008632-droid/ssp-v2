@@ -71,7 +71,7 @@ SCAN_SECONDS = 1800
 MIRROR_SECONDS = 300  # tmills fills cluster in bursts; mirror new markets fast
 POLL_SECONDS = 60
 BOOK_CHECK_SECONDS = 600
-KINDS = ("spread", "ou", "player_prop", "exact_score")
+KINDS = ("spread", "ou", "player_prop", "exact_score", "champion_futures")
 
 OUT_DIR = ROOT / "lottery"
 STATE_PATH = OUT_DIR / "state.json"
@@ -87,6 +87,8 @@ def log(msg: str) -> None:
 
 def market_kind(question: str) -> str:
     q = (question or "").lower()
+    if "become ufc champion" in q:
+        return "champion_futures"
     if "goals" in q or "assists" in q or "touchdown" in q:
         return "player_prop"
     if "spread" in q:
@@ -150,6 +152,21 @@ def eligible(market: dict, now: datetime) -> bool:
     kind = market_kind(market.get("question") or "")
     if kind not in KINDS:
         return False
+    if kind == "champion_futures":
+        # UFC champion futures (0xf2f66c fills 2026-12-19: No @0.06,
+        # sell @0.94, ~6min round trip). No league slug prefix and a
+        # year-end expiry, so the league/date gates below cannot apply;
+        # prop-style liquidity cap, depth filter still applies at
+        # placement, adverse-book check + end-6h cancel still guard.
+        if "become-ufc-champion" not in (market.get("slug") or ""):
+            return False
+        if market.get("closed"):
+            return False
+        if float(market.get("liquidity") or 0) > 2000.0:
+            return False
+        end = parse_dt(market.get("endDate"))
+        return end is not None and now + timedelta(
+            hours=CANCEL_BEFORE_END_HOURS) < end < now + timedelta(days=400)
     # Spec 2026-12-19: spreads / totals / team totals only, no player
     # props. Player yardage titles contain "O/U" so market_kind calls
     # them "ou"; exclude them here at scan time. (side_ok still allows
@@ -205,6 +222,8 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     """
     import re
     kind = market_kind(title)
+    if kind == "champion_futures":
+        return outcome == "No"
     if kind == "exact_score":
         return outcome == "No" and "Any Other" in (title or "")
     if kind == "player_prop":
@@ -470,6 +489,21 @@ def scan_markets(http: Http) -> list[dict]:
                 found.append(m)
         if len(found) >= 1000:
             break
+    # UFC champion futures sit outside the 14-day scan window; pull the
+    # event's markets directly (2026-12-19, 0xf2f66c category).
+    try:
+        events = http.get_json(
+            f"{GAMMA_API}/events",
+            {"slug": "who-will-become-a-ufc-champion-in-2026"})
+        for event in events if isinstance(events, list) else []:
+            for m in event.get("markets") or []:
+                if m.get("id") in seen:
+                    continue
+                seen.add(m.get("id"))
+                if eligible(m, now):
+                    found.append(m)
+    except Exception as exc:
+        log(f"champion futures scan failed: {exc}")
     found.sort(key=lambda m: -float(m.get("volume") or 0))
     return found
 

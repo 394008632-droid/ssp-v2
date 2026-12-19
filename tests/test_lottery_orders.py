@@ -24,6 +24,9 @@ def test_market_kind():
     assert lo.market_kind("Bears vs. Bills: 2Q O/U 5.5") == "ou"
     assert lo.market_kind("Exact Score: Any Other Score?") == "exact_score"
     assert lo.market_kind("Will Team A win?") == "other"
+    assert lo.market_kind(
+        "Will Alexander Volkov become UFC champion in 2026?"
+    ) == "champion_futures"
 
 
 def test_eligible_filters():
@@ -37,6 +40,17 @@ def test_eligible_filters():
     assert not lo.eligible(_market(endDate=soon), NOW)
     far = (NOW + timedelta(days=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert not lo.eligible(_market(endDate=far), NOW)
+    # UFC champion futures: long expiry, no league prefix, No side only.
+    champ = _market(
+        question="Will Alexander Volkov become UFC champion in 2026?",
+        slug="will-alexander-volkov-become-ufc-champion-in-2026",
+        liquidity=27.6, volume=2058,
+        endDate=(NOW + timedelta(days=378)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert lo.eligible(champ, NOW)
+    assert not lo.eligible({**champ, "liquidity": 5000}, NOW)
+    assert not lo.eligible({**champ, "closed": True}, NOW)
+    assert lo.side_ok(champ["question"], "No", champ["slug"])
+    assert not lo.side_ok(champ["question"], "Yes", champ["slug"])
 
 
 def test_reserved_and_active_slugs():
