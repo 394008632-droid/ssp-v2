@@ -124,7 +124,7 @@ def test_side_ok():
 
 def test_game_too_soon():
     # NOW = 2026-12-18 12:00 UTC = 20:00 CST.
-    assert lo.game_too_soon("val-spe-meatzn-2026-12-18-total-games-2pt5", NOW)
+    assert not lo.game_too_soon("val-spe-meatzn-2026-12-18-total-games-2pt5", NOW)
     assert lo.game_too_soon("atp-x-y-2026-12-17-match-total", NOW)
     assert not lo.game_too_soon("nfl-bal-pit-2026-12-20-2h-spread", NOW)
     assert not lo.game_too_soon("no-date-slug", NOW)

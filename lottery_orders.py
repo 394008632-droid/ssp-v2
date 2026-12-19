@@ -150,7 +150,7 @@ def game_too_soon(slug: str, now: datetime) -> bool:
     gd = slug_game_date(slug)
     if gd is None:
         return False
-    return gd <= now.astimezone(CST).date()
+    return gd < now.astimezone(CST).date()
 
 
 # Leagues tmills has actually traded (172 buys audited 2026-12-18):
