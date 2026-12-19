@@ -37,7 +37,8 @@ SOCKS_PROXY = "socks5://127.0.0.1:1080"
 GAMMA_API = "https://gamma-api.polymarket.com"
 
 MAX_MARKETS = 20
-MAX_ORDERS = 1  # spec 2026-12-19: one order at a time
+MAX_ORDERS = 1000  # bounded by total premium cap below
+MAX_TOTAL_PREMIUM = 200.0  # sum of unfilled buy premium (spec 2026-12-19)
 BUY_PRICE = 0.02
 SELL_PRICE = 0.98
 SHARES = 300.0
@@ -64,7 +65,7 @@ MIN_VOLUME = 100.0  # low-volume markets only attract rational bargain flow
 MAX_LIQUIDITY = 50.0  # target wallet big orders push liquidity past 15
 END_MIN_HOURS = 3
 END_MAX_DAYS = 14  # derivative markets list ~12d pre-game (verified 2026-12-18)
-CANCEL_BEFORE_END_HOURS = 1
+CANCEL_BEFORE_END_HOURS = 6
 ADVERSE_ASK = 0.09          # cancel buy if best ask falls to this (fair collapse)
 SCAN_SECONDS = 1800
 MIRROR_SECONDS = 300  # tmills fills cluster in bursts; mirror new markets fast
@@ -481,7 +482,7 @@ def place_market_orders(trader: LotteryTrader, state: dict, market: dict,
             continue
         price = assigned_price(market.get("slug") or "", outcome)
         shares = assigned_shares(market.get("slug") or "", outcome)
-        if price * shares > MAX_RESERVED_USDC:
+        if price * shares > MAX_RESERVED_USDC or reserved_usdc(state) + price * shares > MAX_TOTAL_PREMIUM:
             log("reserved cap reached, not placing more")
             break
         # Skip a side whose book already trades near the bid (adverse) or
@@ -637,7 +638,7 @@ def replenish(trader: LotteryTrader, state: dict,
     if state.get("paused"):
         return
     need = MAX_ORDERS - open_buy_count(state)
-    if need <= 0 or state.get("positions"):
+    if need <= 0 or any(not pos.get("legacy") for pos in state.get("positions", {}).values()):
         return
     if time.time() < float(state.get("balance_exhausted_until") or 0):
         return
@@ -683,7 +684,7 @@ def sellable_shares(shares: float) -> float:
 
 def place_sell(trader: LotteryTrader, state: dict, token: str, pos: dict) -> bool:
     shares = sellable_shares(pos["shares"])
-    if shares < 5 or pos.get("sell_order_id"):
+    if shares < 5 or pos.get("sell_order_id") or pos.get("legacy"):
         return False
     try:
         book = fetch_book(trader.http, token)
@@ -737,6 +738,10 @@ def handle_buy_fill(trader: LotteryTrader, state: dict, order_id: str,
                    "order_id": order_id})
     log(f"BUY FILLED {order['title']} {order['outcome']} {filled:g} @ {order['price']}")
     order["status"] = "filled"
+    for other_id, other in list(state["orders"].items()):
+        if other_id != order_id and other["status"] == "open" and other["side"] == "BUY":
+            trader.cancel(other_id)
+            other["status"] = "cancelled"
     token = order["token_id"]
     pos = state["positions"].setdefault(token, {
         "slug": order["slug"], "title": order["title"],
@@ -805,7 +810,6 @@ def poll_orders(trader: LotteryTrader, state: dict) -> None:
                 and (not side_ok(order["title"], order["outcome"], order.get("slug") or "")
                      or game_too_soon(order.get("slug") or "", now)
                      or order["slug"] in bad_totals
-                     or buy_expired(order, now)
                      or order["price"] != assigned_price(order["slug"], order["outcome"])
                      or order["shares"] != assigned_shares(order["slug"], order["outcome"]))):
             resp = trader.get_order(order_id)
