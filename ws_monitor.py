@@ -29,7 +29,10 @@ def load_tokens(limit=500):
 async def main():
     toks = load_tokens()
     print(f"monitoring {len(toks)} tokens", flush=True)
-    proxy = os.environ.get("ALL_PROXY") or os.environ.get("all_proxy")
+    # Read-only public market data: egress proxy works, HK SOCKS
+    # tunnel times out on the WS handshake (verified 2026-12-20).
+    proxy = (os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+             or os.environ.get("ALL_PROXY") or os.environ.get("all_proxy"))
     async with websockets.connect(WS_URL, proxy=proxy,
                                   ping_interval=20) as ws:
         await ws.send(json.dumps({"assets_ids": list(toks),

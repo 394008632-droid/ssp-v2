@@ -21,6 +21,8 @@ dependencies = [
     "tenacity>=8.2",
     "loguru>=0.7",
     "py-clob-client-v2>=1.2.2",  # live orders (CLOB V2; v1 archived, 2026-12-07)
+    "websockets>=12",  # ws_monitor thin-book shadow monitor
+    "python-socks>=2",  # websockets SOCKS proxy support (ws_monitor)
 ]
 
 [project.optional-dependencies]
