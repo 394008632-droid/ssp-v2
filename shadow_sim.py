@@ -7,6 +7,17 @@ Layer 2: simulated queue fills - buy fills only when a taker SELL trade
 Unfilled within window = timeout position, never assumed sold.
 Layer 3: sim_trades.jsonl records + stats.
 Read-only, no orders.
+
+Audit boundary (user 2026-12-20): a simulated buy fill is only
+PENDING_AUDIT until the Data API confirms a target wallet actually
+bought that token in the window (wallet_fills.jsonl, source=
+data_api). Sell-side monitoring never pauses during audit: a 0.98
+exit that fills first is recorded as provisional_exit and merged
+into the books only on confirmation. Cash/realized move only for
+CONFIRMED_SHADOW_POSITION; unconfirmed within AUDIT_TIMEOUT_S is a
+FALSE_POSITIVE, counted separately, never booked as profit. The sim
+is systematically optimistic until this reconciliation says
+otherwise.
 """
 import asyncio
 import json
@@ -17,19 +28,30 @@ import websockets
 
 BASE = os.path.dirname(__file__)
 OUT = os.path.join(BASE, "lottery", "sim_trades.jsonl")
+WALLET_FILLS = os.path.join(BASE, "lottery", "wallet_fills.jsonl")
 PROXY = os.environ.get("https_proxy") or os.environ.get("ALL_PROXY")
 SIGNAL_MIN_SIZE = 80          # layer-1 threshold
 FINGERPRINT = {100, 105, 107, 250, 300, 350, 1302}
 SELL_WINDOW = 3600            # 1h max hold in sim
+AUDIT_TIMEOUT_S = 900         # Data API confirmation window (15m)
+AUDIT_MATCH_EARLY_S = 300     # his fill may predate our signal sighting
 START_CASH = 98.0             # real account constraint
 KILL_DRAWDOWN = 0.20          # stop new signals at -20% equity
+SUBSCRIBE_BATCH = 100
+SUBSCRIBE_GAP_S = 0.2
+
+PENDING_AUDIT = "PENDING_AUDIT"
+CONFIRMED = "CONFIRMED_SHADOW_POSITION"
+FALSE_POSITIVE = "FALSE_POSITIVE"
 
 
 def bucket_of(meta):
     """Sub-bucket for exit/timeout stats (user 2026-12-20): never pool
-    ou_touchdown_under with NFL 2H Spread / Exact Score rhythms."""
-    title=(meta or {}).get("title") or ""
-    if "Passing Touchdowns O/U" in title:
+    ou_touchdown_under with NFL 2H Spread / Exact Score rhythms.
+    Both touchdown templates count: "Passing Touchdowns O/U 0.5" and
+    team "Titans Total Touchdowns: O/U 2.5" (colon -- match words)."""
+    title = ((meta or {}).get("title") or "").lower()
+    if "passing touchdowns" in title or "total touchdowns" in title:
         return "ou_touchdown_under"
     return (meta or {}).get("kind") or "unknown"
 
@@ -41,7 +63,7 @@ def log(rec):
 
 
 class Sim:
-    def __init__(self, meta=None):
+    def __init__(self, meta=None, log_fn=None):
         self.pending = {}
         self.positions = {}
         self.cash = START_CASH
@@ -51,17 +73,59 @@ class Sim:
         self.seeded = set()   # tokens whose book snapshot we have seen
         self.epochs = {}
         self.sell_levels = {}  # token -> aggregate 0.98 SELL size (baseline-seeded)
+        self.buy_levels = {}   # token -> aggregate 0.02 BUY size (baseline-seeded)
+        self.false_positives = 0
+        self.suppressed_unseeded = 0
+        self.audit_consumed = set()  # wallet-fill keys already matched
+        self.audit_buffer = []   # recent data_api buys, re-matched each
+        # reconcile: his confirmation may arrive before our sim fill
+        self._log = log_fn or log
 
-    def on_book(self, token, asks=None):
+    def on_book(self, token, asks=None, bids=None):
         self.seeded.add(token)
-        # Baseline-seed the 0.98 SELL level: pre-existing size is
-        # queue ahead of our future sell, never a "new" exit signal.
+        # Baseline-seed the 0.98 SELL / 0.02 BUY levels: pre-existing
+        # size is queue ahead (sell) or a resting order that predates
+        # us (buy) -- never a fresh signal (user 2026-12-20).
+        # Absent level in the snapshot is a 0 baseline, so the first
+        # increment afterwards counts as exit/entry first-seen.
+        self.sell_levels[token] = 0.0
+        self.buy_levels[token] = 0.0
         for row in asks or []:
             try:
                 if float(row["price"]) == 0.98:
                     self.sell_levels[token] = float(row["size"])
             except (KeyError, TypeError, ValueError):
                 continue
+        for row in bids or []:
+            try:
+                if float(row["price"]) == 0.02:
+                    self.buy_levels[token] = float(row["size"])
+            except (KeyError, TypeError, ValueError):
+                continue
+
+    def reset_token_baseline(self, token, reason):
+        """Reconnect/epoch/seq-gap: first book snapshot afterwards is
+        a forced baseline. Clear seeded + level baselines and void
+        the pending signal (its queue state came from the old book);
+        positions keep being monitored, but stock 0.02/0.98 levels
+        re-seed silently instead of firing (user 2026-12-20)."""
+        self.seeded.discard(token)
+        self.sell_levels.pop(token, None)
+        self.buy_levels.pop(token, None)
+        voided = self.pending.pop(token, None)
+        self._log({"event": "baseline_reset", "token": token,
+                   "reason": reason, "voided_pending": bool(voided),
+                   "ts": time.time()})
+        return bool(voided)
+
+    def reset_all_baselines(self, reason):
+        voided = len(self.pending)
+        self.pending.clear()
+        self.seeded.clear()
+        self.sell_levels.clear()
+        self.buy_levels.clear()
+        self._log({"event": "baseline_reset_all", "reason": reason,
+                   "voided_pending": voided, "ts": time.time()})
 
     def on_epoch(self, token, epoch):
         """Epoch change: reset seq cursor AND void the pending sim
@@ -74,12 +138,14 @@ class Sim:
         self.epochs[token] = epoch
         if prev is None or prev == epoch:
             return False
-        self.seeded.discard(token)
-        voided = self.pending.pop(token, None)
-        log({"event": "resync_epoch", "token": token,
-             "old_epoch": prev, "new_epoch": epoch,
-             "voided_pending": bool(voided), "ts": time.time()})
+        voided = self.reset_token_baseline(token, "epoch_change")
+        self._log({"event": "resync_epoch", "token": token,
+                   "old_epoch": prev, "new_epoch": epoch,
+                   "voided_pending": voided, "ts": time.time()})
         return True
+
+    def on_seq_gap(self, token):
+        self.reset_token_baseline(token, "seq_gap")
 
     def on_price_change(self, token, ch):
         price = float(ch.get("price") or 0)
@@ -89,12 +155,14 @@ class Sim:
             self.sell_levels[token] = size
             meta = self.meta.get(token, {})
             if size >= 50:
-                log({"event": "sell_level_098", "token": token,
-                     "size": size, "prev_size": prev,
-                     "delta_size": (None if prev is None
-                                    else round(size - prev, 2)),
-                     "slug": meta.get("slug"), "bucket": bucket_of(meta),
-                     "ts": time.time()})
+                self._log({"event": "sell_level_098", "token": token,
+                           "size": size, "prev_size": prev,
+                           "delta_size": (None if prev is None
+                                          else round(size - prev, 2)),
+                           "slug": meta.get("slug"),
+                           "pool": meta.get("pool"),
+                           "bucket": bucket_of(meta),
+                           "ts": time.time()})
             pos = self.positions.get(token)
             if pos is not None and prev is not None and size > prev \
                     and pos.get("exit_first_seen_ts") is None:
@@ -103,39 +171,66 @@ class Sim:
                 # BUY that fills us (user 2026-12-20). Baseline size
                 # seeded from the book snapshot never counts.
                 pos["exit_first_seen_ts"] = time.time()
-                log({"event": "exit_first_seen", "token": token,
-                     "slug": meta.get("slug"), "bucket": bucket_of(meta),
-                     "size": size, "delta_size": round(size - prev, 2),
-                     "ts": pos["exit_first_seen_ts"]})
-        if price == 0.02 and ch.get("side") == "BUY" and size == 0 \
-                and token in self.pending:
-            sig = self.pending.pop(token)
-            eaten = sig.get("ahead", sig["size"]) <= 0
-            log({"event": "signal_disappeared", "token": token,
-                 "slug": sig.get("slug"), "bucket": sig.get("bucket"),
-                 "reason": "被吃穿" if eaten else "撤单归零",
-                 "ts": time.time()})
-        if price == 0.02 and ch.get("side") == "BUY" and \
-                size >= SIGNAL_MIN_SIZE and token not in self.pending:
-            meta = self.meta.get(token, {})
-            self.pending[token] = {
-                "signal_ts": time.time(), "size": size,
-                "slug": meta.get("slug"), "bucket": bucket_of(meta),
-                "coverage_complete": token in self.seeded,
-                "fingerprint": round(size) in FINGERPRINT}
-            liq = meta.get("liquidity")
-            log({"event": "signal", "token": token, "size": size,
-                 "fingerprint": round(size) in FINGERPRINT,
-                 "coverage_complete": token in self.seeded,
-                 "liquidity": liq,
-                 "liquidity_tier": ("unknown" if liq is None else
-                                    "low" if liq <= 50 else "high"),
-                 "slug": meta.get("slug"), "outcome": meta.get("outcome"),
-                 "bucket": bucket_of(meta), "kind": meta.get("kind"),
-                 "ts": time.time()})
+                self._log({"event": "exit_first_seen", "token": token,
+                           "slug": meta.get("slug"),
+                           "pool": meta.get("pool"),
+                           "bucket": bucket_of(meta),
+                           "position_state": pos.get("state"),
+                           "size": size,
+                           "delta_size": round(size - prev, 2),
+                           "ts": pos["exit_first_seen_ts"]})
+        if price == 0.02 and ch.get("side") == "BUY":
+            prev_buy = self.buy_levels.get(token)
+            self.buy_levels[token] = size
+            if size == 0 and token in self.pending:
+                sig = self.pending.pop(token)
+                eaten = sig.get("ahead", sig["size"]) <= 0
+                self._log({"event": "signal_disappeared", "token": token,
+                           "slug": sig.get("slug"),
+                           "bucket": sig.get("bucket"),
+                           "reason": "被吃穿" if eaten else "撤单归零",
+                           "ts": time.time()})
+            elif size >= SIGNAL_MIN_SIZE and token not in self.pending \
+                    and token not in self.positions:
+                if token not in self.seeded or prev_buy == size:
+                    # No baseline snapshot yet, or the resting level
+                    # is merely being re-reported unchanged: stock
+                    # 0.02 size never fires a signal (2026-12-20).
+                    self.suppressed_unseeded += 1
+                    return
+                meta = self.meta.get(token, {})
+                now = time.time()
+                self.pending[token] = {
+                    "signal_ts": now, "first_seen_ts": now, "size": size,
+                    "slug": meta.get("slug"), "bucket": bucket_of(meta),
+                    "pool": meta.get("pool"),
+                    "coverage_complete": token in self.seeded,
+                    "baseline_seeded": token in self.seeded,
+                    "fingerprint": round(size) in FINGERPRINT}
+                liq = meta.get("liquidity")
+                self._log({"event": "signal", "token": token, "size": size,
+                           "fingerprint": round(size) in FINGERPRINT,
+                           "coverage_complete": token in self.seeded,
+                           "baseline_seeded": token in self.seeded,
+                           "first_seen_ts": now,
+                           "liquidity": liq,
+                           "liquidity_tier": ("unknown" if liq is None else
+                                              "low" if liq <= 50 else "high"),
+                           "slug": meta.get("slug"),
+                           "outcome": meta.get("outcome"),
+                           "pool": meta.get("pool"),
+                           "bucket": bucket_of(meta),
+                           "kind": meta.get("kind"),
+                           "ts": now})
 
-    def on_trade(self, token, price, side, size):
-        now = time.time()
+    def _reserved_cash(self):
+        """Cost of PENDING_AUDIT buys: not booked, but reserved so
+        the cash constraint still bounds total exposure."""
+        return sum(pos["shares"] * 0.02 for pos in self.positions.values()
+                   if pos.get("state") == PENDING_AUDIT)
+
+    def on_trade(self, token, price, side, size, now=None):
+        now = time.time() if now is None else now
         if side == "SELL" and price <= 0.02 and token in self.pending:
             sig = self.pending[token]
             sig["ahead"] = sig.get("ahead", sig["size"]) - size
@@ -144,32 +239,42 @@ class Sim:
             self.pending.pop(token)
             fill = min(-sig["ahead"], sig["size"])
             if fill <= 0:
-                log({"event": "signal_unfilled", "token": token,
-                     "reason": "排队未轮到", "ts": now})
+                self._log({"event": "signal_unfilled", "token": token,
+                           "reason": "排队未轮到", "ts": now})
                 return
             cost = fill * 0.02
-            if self.killed or cost > self.cash:
-                log({"event": "signal_rejected", "token": token,
-                     "reason": "kill开关" if self.killed else "现金不足",
-                     "ts": now})
+            if self.killed or cost > self.cash - self._reserved_cash():
+                self._log({"event": "signal_rejected", "token": token,
+                           "reason": "kill开关" if self.killed else "现金不足",
+                           "ts": now})
                 return
-            self.cash -= cost
+            # PENDING_AUDIT: no cash/realized booking until the Data
+            # API confirms a target wallet bought this token. Sell
+            # monitoring starts immediately regardless.
             # Our 0.98 sell joins BEHIND the existing 0.98 SELL
             # aggregate; a taker BUY must eat that queue first.
             # Assuming instant fill at his rhythm overstates exits
             # (user 2026-12-20 queue-risk point).
             sell_ahead = self.sell_levels.get(token, 0.0)
             self.positions[token] = {
-                "signal_ts": sig["signal_ts"], "buy_ts": now,
+                "state": PENDING_AUDIT,
+                "signal_ts": sig["signal_ts"],
+                "first_seen_ts": sig.get("first_seen_ts", sig["signal_ts"]),
+                "buy_ts": now,
                 "shares": fill, "fingerprint": sig["fingerprint"],
                 "slug": sig.get("slug"), "bucket": sig.get("bucket"),
+                "pool": sig.get("pool"),
                 "coverage_complete": sig.get("coverage_complete"),
-                "sell_ahead": sell_ahead, "exit_first_seen_ts": None}
-            log({"event": "sim_buy_fill", "token": token,
-                 "slug": sig.get("slug"), "bucket": sig.get("bucket"),
-                 "shares": fill, "sell_ahead_098": sell_ahead,
-                 "wait_s": round(now - sig["signal_ts"], 1),
-                 "ts": now})
+                "baseline_seeded": sig.get("baseline_seeded"),
+                "sell_ahead": sell_ahead, "exit_first_seen_ts": None,
+                "provisional_exit": None}
+            self._log({"event": "sim_buy_fill", "token": token,
+                       "state": PENDING_AUDIT,
+                       "slug": sig.get("slug"), "bucket": sig.get("bucket"),
+                       "pool": sig.get("pool"),
+                       "shares": fill, "sell_ahead_098": sell_ahead,
+                       "wait_s": round(now - sig["signal_ts"], 1),
+                       "ts": now})
         elif side == "BUY" and price >= 0.98 and token in self.positions:
             pos = self.positions[token]
             ahead = pos.get("sell_ahead", 0.0)
@@ -179,42 +284,183 @@ class Sim:
                 size -= eaten
                 if size <= 0:
                     return  # taker flow only ate the queue ahead of us
-            self.positions.pop(token)
             sold = min(size, pos["shares"])
-            hold = now - pos["buy_ts"]
-            self.cash += sold * 0.98
-            self.realized += sold * 0.96
-            first_seen = pos.get("exit_first_seen_ts")
-            log({"event": "sim_sell_fill", "token": token,
-                 "slug": pos.get("slug"), "bucket": pos.get("bucket"),
-                 "shares": sold, "hold_s": round(hold, 1),
-                 "within_10m": hold <= 600, "within_30m": hold <= 1800,
-                 "exit_first_seen_ts": first_seen,
-                 "exit_lead_time_s": (None if first_seen is None
-                                      else round(now - first_seen, 1)),
-                 "exit_signal_missed": first_seen is None,
-                 "pnl": round(sold * 0.96, 2), "ts": now})
+            if pos.get("state") == PENDING_AUDIT:
+                # Exit filled before audit confirmation: record it,
+                # book nothing. Merged on confirm, discarded if the
+                # buy turns out a false positive.
+                prev = pos.get("provisional_exit") or {"shares": 0.0}
+                first_seen = pos.get("exit_first_seen_ts")
+                pos["provisional_exit"] = {
+                    "shares": prev["shares"] + sold, "ts": now,
+                    "hold_s": round(now - pos["buy_ts"], 1),
+                    "exit_first_seen_ts": first_seen,
+                    "exit_lead_time_s": (None if first_seen is None
+                                         else round(now - first_seen, 1)),
+                    "instant_fill_unobservable": first_seen is None}
+                self._log({"event": "provisional_exit", "token": token,
+                           "state": PENDING_AUDIT,
+                           "slug": pos.get("slug"),
+                           "bucket": pos.get("bucket"),
+                           "pool": pos.get("pool"),
+                           "shares": sold,
+                           "provisional_shares_total":
+                               pos["provisional_exit"]["shares"],
+                           "instant_fill_unobservable":
+                               first_seen is None,
+                           "ts": now})
+                return
+            self._book_sell(token, pos, sold, now)
 
-    def sweep_timeouts(self):
-        now = time.time()
+    def _book_sell(self, token, pos, sold, now, provisional_merged=False):
+        """Book a confirmed exit: cash/realized move only here."""
+        hold = now - pos["buy_ts"]
+        self.cash += sold * 0.98
+        self.realized += sold * 0.96
+        first_seen = pos.get("exit_first_seen_ts")
+        remaining = pos["shares"] - sold
+        if remaining > 0:
+            pos["shares"] = remaining
+        else:
+            self.positions.pop(token, None)
+        self._log({"event": "sim_sell_fill", "token": token,
+                   "state": CONFIRMED,
+                   "slug": pos.get("slug"), "bucket": pos.get("bucket"),
+                   "pool": pos.get("pool"),
+                   "shares": sold, "remaining_shares": max(remaining, 0),
+                   "hold_s": round(hold, 1),
+                   "within_10m": hold <= 600, "within_30m": hold <= 1800,
+                   "exit_first_seen_ts": first_seen,
+                   "exit_lead_time_s": (None if first_seen is None
+                                        else round(now - first_seen, 1)),
+                   "exit_signal_missed": first_seen is None,
+                   # No exit_first_seen: the 0.98 level filled before
+                   # we ever saw it rest -- unobservable, distinct
+                   # from a missed subscription (user 2026-12-20).
+                   "instant_fill_unobservable": first_seen is None,
+                   "provisional_merged": provisional_merged,
+                   "pnl": round(sold * 0.96, 2), "ts": now})
+
+    def reconcile_wallet_fills(self, fills, now=None):
+        """Confirm PENDING_AUDIT positions against Data API fills.
+
+        Match: source=data_api BUY on the same token, price ~0.02,
+        trade_ts within [first_seen - AUDIT_MATCH_EARLY_S,
+        buy_ts + AUDIT_TIMEOUT_S]. Each fill confirms at most one
+        position. Returns the number confirmed."""
+        now = time.time() if now is None else now
+        for fill in fills:
+            if fill.get("source") == "data_api" \
+                    and fill.get("side") == "BUY":
+                self.audit_buffer.append(fill)
+        self.audit_buffer = [
+            f for f in self.audit_buffer
+            if (f.get("trade_ts") or 0) > now - AUDIT_TIMEOUT_S - 600]
+        confirmed = 0
+        for fill in list(self.audit_buffer):
+            token = fill.get("token")
+            pos = self.positions.get(token)
+            if pos is None or pos.get("state") != PENDING_AUDIT:
+                continue
+            key = (fill.get("tx_hash") or
+                   f"{token}|{fill.get('trade_ts')}|{fill.get('size')}")
+            if key in self.audit_consumed:
+                continue
+            try:
+                price = float(fill.get("price"))
+                trade_ts = float(fill.get("trade_ts"))
+            except (TypeError, ValueError):
+                continue
+            if price > 0.021:
+                continue
+            if not (pos["first_seen_ts"] - AUDIT_MATCH_EARLY_S
+                    <= trade_ts <= pos["buy_ts"] + AUDIT_TIMEOUT_S):
+                continue
+            self.audit_consumed.add(key)
+            pos["state"] = CONFIRMED
+            self.cash -= pos["shares"] * 0.02
+            confirmed += 1
+            self._log({"event": "sim_audit_confirmed", "token": token,
+                       "state": CONFIRMED,
+                       "slug": pos.get("slug"),
+                       "bucket": pos.get("bucket"),
+                       "pool": pos.get("pool"),
+                       "wallet": fill.get("wallet"),
+                       "shares": pos["shares"],
+                       "coverage_complete": pos.get("coverage_complete"),
+                       "first_seen_ts": pos["first_seen_ts"],
+                       "trade_ts": trade_ts,
+                       # How long his resting order was visible to us
+                       # before his fill (user 2026-12-20).
+                       "entry_lead_time_s": round(
+                           trade_ts - pos["first_seen_ts"], 1),
+                       "audit_lag_s": fill.get("audit_lag_s"),
+                       "ts": now})
+            prov = pos.get("provisional_exit")
+            if prov:
+                pos["provisional_exit"] = None
+                self._book_sell(token, pos,
+                                min(prov["shares"], pos["shares"]),
+                                prov["ts"], provisional_merged=True)
+        return confirmed
+
+    def sweep_audit_timeouts(self, now=None):
+        """PENDING_AUDIT past the window with no Data API match is a
+        FALSE_POSITIVE: counted separately, never booked."""
+        now = time.time() if now is None else now
+        expired = 0
         for token, pos in list(self.positions.items()):
+            if pos.get("state") != PENDING_AUDIT:
+                continue
+            if now - pos["buy_ts"] > AUDIT_TIMEOUT_S:
+                self.positions.pop(token)
+                self.false_positives += 1
+                expired += 1
+                self._log({"event": "sim_false_positive", "token": token,
+                           "state": FALSE_POSITIVE,
+                           "slug": pos.get("slug"),
+                           "bucket": pos.get("bucket"),
+                           "pool": pos.get("pool"),
+                           "shares": pos["shares"],
+                           "coverage_complete":
+                               pos.get("coverage_complete"),
+                           "had_provisional_exit":
+                               bool(pos.get("provisional_exit")),
+                           "false_positives_total": self.false_positives,
+                           "reason": "data_api未确认目标钱包买入",
+                           "ts": now})
+        return expired
+
+    def sweep_timeouts(self, now=None):
+        now = time.time() if now is None else now
+        self.sweep_audit_timeouts(now)
+        for token, pos in list(self.positions.items()):
+            if pos.get("state") != CONFIRMED:
+                continue  # pending-audit handled above; no booking
             if now - pos["buy_ts"] > SELL_WINDOW:
                 self.positions.pop(token)
                 self.realized -= pos["shares"] * 0.02
-                log({"event": "sim_timeout_unsold", "token": token,
-                     "slug": pos.get("slug"), "bucket": pos.get("bucket"),
-                     "shares": pos["shares"],
-                     "sell_ahead_remaining": pos.get("sell_ahead"),
-                     "exit_first_seen_ts": pos.get("exit_first_seen_ts"),
-                     "timeout_action": "record_only_no_reprice_sim",
-                     "reason": "0.98无对手方",
-                     "loss": round(pos["shares"] * 0.02, 2), "ts": now})
-        equity = self.cash + sum(p["shares"] * 0.02
-                                 for p in self.positions.values())
+                self._log({"event": "sim_timeout_unsold", "token": token,
+                           "state": CONFIRMED,
+                           "slug": pos.get("slug"),
+                           "bucket": pos.get("bucket"),
+                           "pool": pos.get("pool"),
+                           "shares": pos["shares"],
+                           "sell_ahead_remaining": pos.get("sell_ahead"),
+                           "exit_first_seen_ts":
+                               pos.get("exit_first_seen_ts"),
+                           "timeout_action":
+                               "record_only_no_reprice_sim",
+                           "reason": "0.98无对手方",
+                           "loss": round(pos["shares"] * 0.02, 2),
+                           "ts": now})
+        equity = self.cash + sum(
+            p["shares"] * 0.02 for p in self.positions.values()
+            if p.get("state") == CONFIRMED)
         if not self.killed and equity < START_CASH * (1 - KILL_DRAWDOWN):
             self.killed = True
-            log({"event": "kill_switch", "equity": round(equity, 2),
-                 "ts": now})
+            self._log({"event": "kill_switch", "equity": round(equity, 2),
+                       "ts": now})
 
 
 def load_tokens():
@@ -237,50 +483,103 @@ def load_tokens():
         return {}
 
 
+
+class WalletFillReader:
+    """Incremental wallet_fills.jsonl reader for audit reconcile."""
+
+    def __init__(self, path=WALLET_FILLS):
+        self.path = path
+        self.offset = 0
+
+    def read_new(self):
+        try:
+            size = os.path.getsize(self.path)
+        except OSError:
+            return []
+        if size < self.offset:  # truncated/rotated: start over
+            self.offset = 0
+        if size == self.offset:
+            return []
+        fills = []
+        with open(self.path) as f:
+            f.seek(self.offset)
+            for line in f:
+                try:
+                    fills.append(json.loads(line))
+                except Exception:
+                    continue
+            self.offset = f.tell()
+        return fills
+
+
 async def main():
     meta = load_tokens()
     sim = Sim(meta)
     tokens = list(meta)[:500]
+    reader = WalletFillReader()
+    reader.read_new()  # skip history; audit only new confirmations
     print("shadow sim tokens", len(tokens), flush=True)
     while True:
         try:
             async with websockets.connect(
                     "wss://ws-subscriptions-clob.polymarket.com/ws/market",
                     proxy=PROXY, ping_interval=20) as ws:
-                await ws.send(json.dumps(
-                    {"assets_ids": tokens, "type": "market"}))
+                # Reconnect = forced baseline: pending voided, levels
+                # re-seed from snapshots, stock levels stay silent.
+                sim.reset_all_baselines("reconnect")
+                for i in range(0, len(tokens), SUBSCRIBE_BATCH):
+                    batch = tokens[i:i + SUBSCRIBE_BATCH]
+                    if i == 0:
+                        await ws.send(json.dumps(
+                            {"assets_ids": batch, "type": "market"}))
+                    else:
+                        await ws.send(json.dumps(
+                            {"operation": "subscribe",
+                             "assets_ids": batch}))
+                    await asyncio.sleep(SUBSCRIBE_GAP_S)
+                last_reconcile = 0.0
                 while True:
-                    raw = await asyncio.wait_for(ws.recv(), 120)
-                    events = json.loads(raw)
-                    if isinstance(events, dict):
-                        events = [events]
-                    for ev in events:
-                        seq = ev.get("seq") or ev.get("epoch_seq")
-                        token0 = ev.get("asset_id")
-                        if sim.on_epoch(token0, ev.get("epoch")):
-                            getattr(main, "_seqs", {}).pop(token0, None)
-                        if seq is not None and token0:
-                            seqs = getattr(main, "_seqs", {})
-                            last = seqs.get(token0)
-                            if last is not None and seq > last + 1:
-                                log({"event": "seq_gap", "token": token0,
-                                     "last": last, "got": seq,
-                                     "ts": time.time()})
-                            seqs[token0] = max(seq, last or seq)
-                            main._seqs = seqs
-                        token = ev.get("asset_id")
-                        if ev.get("event_type") == "book":
-                            sim.on_book(token, ev.get("asks"))
-                        elif ev.get("event_type") == "price_change":
-                            for ch in ev.get("price_changes") or []:
-                                sim.on_price_change(
-                                    ch.get("asset_id") or token, ch)
-                        elif ev.get("event_type") == "last_trade_price":
-                            sim.on_trade(token,
-                                         float(ev.get("price") or 0),
-                                         ev.get("side"),
-                                         float(ev.get("size") or 0))
+                    try:
+                        raw = await asyncio.wait_for(ws.recv(), 30)
+                    except asyncio.TimeoutError:
+                        raw = None
+                    if raw is not None:
+                        events = json.loads(raw)
+                        if isinstance(events, dict):
+                            events = [events]
+                        for ev in events:
+                            seq = ev.get("seq") or ev.get("epoch_seq")
+                            token0 = ev.get("asset_id")
+                            if sim.on_epoch(token0, ev.get("epoch")):
+                                getattr(main, "_seqs", {}).pop(token0, None)
+                            if seq is not None and token0:
+                                seqs = getattr(main, "_seqs", {})
+                                last = seqs.get(token0)
+                                if last is not None and seq > last + 1:
+                                    log({"event": "seq_gap",
+                                         "token": token0,
+                                         "last": last, "got": seq,
+                                         "ts": time.time()})
+                                    sim.on_seq_gap(token0)
+                                seqs[token0] = max(seq, last or seq)
+                                main._seqs = seqs
+                            token = ev.get("asset_id")
+                            if ev.get("event_type") == "book":
+                                sim.on_book(token, ev.get("asks"),
+                                            ev.get("bids"))
+                            elif ev.get("event_type") == "price_change":
+                                for ch in ev.get("price_changes") or []:
+                                    sim.on_price_change(
+                                        ch.get("asset_id") or token, ch)
+                            elif ev.get("event_type") == "last_trade_price":
+                                sim.on_trade(token,
+                                             float(ev.get("price") or 0),
+                                             ev.get("side"),
+                                             float(ev.get("size") or 0))
                     sim.sweep_timeouts()
+                    if time.time() - last_reconcile >= 30:
+                        last_reconcile = time.time()
+                        sim.reconcile_wallet_fills(reader.read_new())
         except Exception as exc:
             print("reconnect", exc, flush=True)
             await asyncio.sleep(5)

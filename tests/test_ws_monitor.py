@@ -59,13 +59,16 @@ def test_liquidity_tier_and_game_start_preference():
         "gameStartTime": "2026-12-23T20:00:00Z",
         "endDate": "2026-12-24T20:00:00Z",
     }
-    toks = tokens_from_markets([market])
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp()
+    toks = tokens_from_markets([market], now=now, rejected_path=None)
     assert toks["tok_no"]["time_source"] == "gameStartTime"
+    assert toks["tok_no"]["pool"] == "probe"  # Exact Score Any Other
 
 
 def test_shadow_sim_epoch_change_voids_pending():
     from shadow_sim import Sim
-    sim = Sim()
+    sim = Sim(log_fn=lambda rec: None)
     sim.on_book("tok")
     sim.pending["tok"] = {"signal_ts": 0, "size": 250.0,
                           "fingerprint": True}
@@ -86,6 +89,9 @@ def test_exact_score_maker_band_and_bucket():
     assert not maker_band("BUY", 0.97, "ou")  # band is exact-score only
     assert bucket_of({"title": "Kyle McCord Passing Touchdowns O/U 0.5",
                       "kind": "ou"}) == "ou_touchdown_under"
+    # Team total touchdowns has a colon; it used to fall into "ou".
+    assert bucket_of({"title": "Titans Total Touchdowns: O/U 2.5",
+                      "kind": "ou"}) == "ou_touchdown_under"
     assert bucket_of({"title": "x", "kind": "spread"}) == "spread"
 
 
@@ -96,7 +102,8 @@ def test_shadow_exit_queue_and_first_seen():
     meta = {"tok": {"slug": "s", "outcome": "Under", "kind": "ou",
                     "title": "A Passing Touchdowns O/U 0.5",
                     "liquidity": 1.2}}
-    sim = Sim(meta)
+    events = []
+    sim = Sim(meta, log_fn=events.append)
     sim.on_book("tok", [{"price": "0.98", "size": "500"}])  # baseline ahead
     sim.on_price_change("tok", {"price": 0.02, "side": "BUY", "size": 124})
     sim.on_trade("tok", 0.02, "SELL", 200)   # eats ahead, fills us
@@ -109,5 +116,100 @@ def test_shadow_exit_queue_and_first_seen():
     # Taker BUY that only eats the queue ahead must not fill us.
     sim.on_trade("tok", 0.98, "BUY", 500)
     assert "tok" in sim.positions
+    # Exit fills while PENDING_AUDIT: provisional only, nothing booked.
+    cash_before = sim.cash
     sim.on_trade("tok", 0.98, "BUY", 124)
+    assert "tok" in sim.positions
+    assert sim.cash == cash_before and sim.realized == 0.0
+    assert sim.positions["tok"]["provisional_exit"]["shares"] == 76
+    # Data API confirms his buy -> merged booking, position closed.
+    pos = sim.positions["tok"]
+    confirmed = sim.reconcile_wallet_fills([{
+        "source": "data_api", "side": "BUY", "token": "tok",
+        "price": 0.02, "size": 124, "wallet": "tmills-149",
+        "tx_hash": "0xabc", "trade_ts": pos["first_seen_ts"] + 60,
+        "audit_lag_s": 42.0}])
+    assert confirmed == 1
     assert "tok" not in sim.positions
+    assert abs(sim.realized - 76 * 0.96) < 1e-9
+    conf = [e for e in events if e["event"] == "sim_audit_confirmed"][0]
+    assert conf["entry_lead_time_s"] == 60.0
+
+
+def _market(slug, title, outcomes, liq, start, volume=0):
+    return {"question": title, "slug": slug,
+            "clobTokenIds": f'["{slug}-a", "{slug}-b"]',
+            "outcomes": outcomes, "liquidity": liq, "volume": volume,
+            "gameStartTime": start, "endDate": start}
+
+
+def test_template_ordering_zero_volume_not_squeezed_out():
+    from datetime import datetime, timezone
+    from ws_monitor import tokens_from_markets
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp()
+    markets = []
+    # 10 high-liquidity generic OU markets starting soonest.
+    for i in range(10):
+        markets.append(_market(
+            f"nfl-a-b-2026-12-21-total-{i}", "A vs. B: O/U 44.5",
+            '["Over", "Under"]', 1.0, "2026-12-21T18:00:00Z"))
+    # Zero-volume touchdown + 2H spread starting later, deep liquidity:
+    # liquidity sort would bury them; template rank must win.
+    markets.append(_market(
+        "nfl-ind-ten-2026-12-25-team-tds-ten-2pt5",
+        "Titans Total Touchdowns: O/U 2.5", '["Over", "Under"]',
+        900.0, "2026-12-25T18:00:00Z", volume=0))
+    markets.append(_market(
+        "nfl-ind-ten-2026-12-25-2h-spread-home-1pt5",
+        "2H Spread: Titans (-1.5)", '["Titans", "Colts"]',
+        900.0, "2026-12-25T18:00:00Z", volume=0))
+    toks = tokens_from_markets(markets, limit=5, now=now,
+                               rejected_path=None)
+    slugs = [m["slug"] for m in toks.values()]
+    assert "nfl-ind-ten-2026-12-25-2h-spread-home-1pt5" in slugs
+    assert "nfl-ind-ten-2026-12-25-team-tds-ten-2pt5" in slugs
+    td = [m for m in toks.values()
+          if m["template"] == "ou_touchdown_under"][0]
+    assert td["pool"] == "target" and td["volume"] == 0
+
+
+def test_eviction_started_and_beyond_14d_and_probe_reserve():
+    from datetime import datetime, timezone
+    from ws_monitor import tokens_from_markets
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp()
+    markets = [
+        _market("nfl-a-b-2026-12-19-total", "A vs. B: O/U 44.5",
+                '["Over", "Under"]', 1.0, "2026-12-19T18:00:00Z"),
+        _market("nfl-a-b-2027-01-10-total", "A vs. B: O/U 44.5",
+                '["Over", "Under"]', 1.0, "2027-01-10T18:00:00Z"),
+        _market("epl-x-exact-score-any-other",
+                "Exact Score: Any Other Score?", '["Yes", "No"]',
+                5.0, "2026-12-23T20:00:00Z"),
+        _market("who-will-become-ufc-champion-in-2026-x",
+                "Will X become UFC champion in 2026?", '["Yes", "No"]',
+                5.0, "2027-01-01T00:00:00Z"),
+    ]
+    # Many target markets must not squeeze the probe reserve out.
+    for i in range(20):
+        markets.append(_market(
+            f"nfl-a-b-2026-12-21-total-{i}", "A vs. B: O/U 44.5",
+            '["Over", "Under"]', 1.0, "2026-12-21T18:00:00Z"))
+    toks = tokens_from_markets(markets, limit=10, now=now,
+                               rejected_path=None)
+    pools = [m["pool"] for m in toks.values()]
+    assert pools.count("probe") == 2       # reserve kept both probes
+    slugs = [m["slug"] for m in toks.values()]
+    assert "nfl-a-b-2026-12-19-total" not in slugs   # already started
+    assert "nfl-a-b-2027-01-10-total" not in slugs   # beyond 14 days
+
+
+def test_subscription_batches_and_baseline_reset():
+    from ws_monitor import LevelTracker, subscription_batches
+    batches = subscription_batches(list(range(250)))
+    assert [len(b) for b in batches] == [100, 100, 50]
+    t = LevelTracker()
+    t.seed_book("tok", [{"price": "0.02", "size": "250"}], [])
+    t.reset_baseline("tok")
+    assert "tok" not in t.seeded
+    # Stock level re-reported after reset is baseline, not a delta.
+    assert t.apply_change("tok", "BUY", 0.02, 250.0) is None
