@@ -24,6 +24,7 @@ otherwise.
 """
 import asyncio
 import json
+import random
 import os
 import time
 
@@ -93,9 +94,15 @@ def exit_band(price, meta=None) -> bool:
     return lo - 1e-9 <= price <= hi + 1e-9
 
 
+_LOG_FH = None
+
+
 def log(rec):
-    with open(OUT, "a") as f:
-        f.write(json.dumps(rec) + "\n")
+    global _LOG_FH
+    if _LOG_FH is None:
+        _LOG_FH = open(OUT, "a")
+    _LOG_FH.write(json.dumps(rec) + "\n")
+    _LOG_FH.flush()
     print(rec, flush=True)
 
 
@@ -110,7 +117,24 @@ class Sim:
         self.seeded = set()   # tokens whose book snapshot we have seen
         self.epochs = {}
         self.sell_levels = {}  # token -> aggregate 0.98 SELL size (baseline-seeded)
-        self.exit_levels = {}  # (token, price) -> SELL size in exit band
+        # token -> {price: SELL size in exit band}. Per-token dict is
+        # load-bearing: the old flat (token, price) dict was scanned
+        # in full on EVERY book snapshot (~175k keys x 35k books =
+        # ~18ms/book, ~54s CPU per 3000-token shard reseed), which
+        # saturated the event loop, delayed pong handling past the
+        # 20s keepalive timeout and caused a reconnect/reseed flood
+        # (169 reconnects/30min, ~95% of one core, 2026-12-20).
+        self.exit_levels = {}
+        # Precomputed exact-margin tokens: exit_band() lowercasing
+        # the title on every SELL price_change is wasted work.
+        self._exact_tokens = {
+            tok for tok, m in self.meta.items()
+            if m.get("sports_market_type") == "exact_margin"
+            or "exact margin" in (m.get("title") or "").lower()}
+        # Signal-completeness counters (printed every 5 min).
+        self.stats = {"msgs": 0, "books": 0, "price_changes": 0,
+                      "trades": 0, "reconnects": 0,
+                      "voided_pending_reconnect": 0}
         # Fixed-0.98 vs actual-exit distribution (user 2026-12-20):
         # never assume 0.98 fills because he exited at 0.97.
         self.exit_stats = {"fixed_098_fills": 0, "fixed_098_timeouts": 0,
@@ -147,6 +171,10 @@ class Sim:
             return None
         return token, side, price
 
+    def _exit_band_price(self, token, price):
+        lo = 0.94 if token in self._exact_tokens else 0.90
+        return lo - 1e-9 <= price <= 0.99 + 1e-9
+
     def on_book(self, token, asks=None, bids=None):
         if token in self.comp_map:
             target = self.comp_map[token]
@@ -175,19 +203,18 @@ class Sim:
         # increment afterwards counts as exit/entry first-seen.
         self.sell_levels[token] = 0.0
         self.buy_levels[token] = 0.0
-        for key in [k for k in self.exit_levels if k[0] == token]:
-            del self.exit_levels[key]
-        meta = self.meta.get(token, {})
+        levels = {}
+        self.exit_levels[token] = levels
         for row in asks or []:
             try:
                 price, size = float(row["price"]), float(row["size"])
                 if price == 0.98:
                     self.sell_levels[token] = size
-                if exit_band(price, meta):
+                if self._exit_band_price(token, price):
                     # Baseline stock: seeded silently, an increment
                     # afterwards is exit first-seen; stock itself is
                     # baseline_existing_exit, not a fresh sell order.
-                    self.exit_levels[(token, round(price, 4))] = size
+                    levels[round(price, 4)] = size
             except (KeyError, TypeError, ValueError):
                 continue
         for row in bids or []:
@@ -206,8 +233,7 @@ class Sim:
         self.seeded.discard(token)
         self.sell_levels.pop(token, None)
         self.buy_levels.pop(token, None)
-        for key in [k for k in self.exit_levels if k[0] == token]:
-            del self.exit_levels[key]
+        self.exit_levels.pop(token, None)
         voided = self.pending.pop(token, None)
         self._log({"event": "baseline_reset", "token": token,
                    "reason": reason, "voided_pending": bool(voided),
@@ -223,6 +249,28 @@ class Sim:
         self.exit_levels.clear()
         self._log({"event": "baseline_reset_all", "reason": reason,
                    "voided_pending": voided, "ts": time.time()})
+
+    def reset_shard_baselines(self, tokens, reason):
+        """Shard disconnect: queue state for its tokens is stale and
+        events during the gap are unobservable, so seeded/pending
+        must not carry over as coverage_complete. Bulk version of
+        reset_token_baseline with ONE log record (3000 per-token
+        records would flood the log on every reconnect). Positions
+        keep being monitored; only pending slots are voided."""
+        voided = 0
+        for token in tokens:
+            self.seeded.discard(token)
+            self.sell_levels.pop(token, None)
+            self.buy_levels.pop(token, None)
+            self.exit_levels.pop(token, None)
+            if self.pending.pop(token, None) is not None:
+                voided += 1
+        self.stats["voided_pending_reconnect"] += voided
+        self._log({"event": "baseline_reset_shard", "reason": reason,
+                   "tokens": len(tokens), "voided_pending": voided,
+                   "seeded_remaining": len(self.seeded),
+                   "ts": time.time()})
+        return voided
 
     def on_epoch(self, token, epoch):
         """Epoch change: reset seq cursor AND void the pending sim
@@ -254,13 +302,13 @@ class Sim:
         # Price-band skip: only 0.02 BUY / exit-band SELL (0.90-0.99,
         # exact_margin 0.94-0.99, pooled terms) keep state.
         meta = self.meta.get(token, {})
-        if side == "SELL" and exit_band(price, meta):
-            key = (token, round(price, 4))
+        if side == "SELL" and self._exit_band_price(token, price):
+            key = round(price, 4)
+            levels = self.exit_levels.setdefault(token, {})
             # Seeded snapshot absent level = 0 baseline (first
             # increment counts); unseeded first sighting = stock.
-            prev = self.exit_levels.get(
-                key, 0.0 if token in self.seeded else None)
-            self.exit_levels[key] = size
+            prev = levels.get(key, 0.0 if token in self.seeded else None)
+            levels[key] = size
             if price == 0.98:
                 self.sell_levels[token] = size
             # Background exit baseline: log only big increments on
@@ -692,6 +740,16 @@ class WalletFillReader:
         return fills
 
 
+async def heartbeat(ws):
+    # CLOB market channel keepalive is a text PING every 10s (same
+    # as ws_monitor). The old protocol ping_interval=20 with no
+    # text PING got 1008 "no ping received" closes and 1011
+    # keepalive ping timeouts (169 reconnects/30min, 2026-12-20).
+    while True:
+        await asyncio.sleep(10)
+        await ws.send("PING")
+
+
 async def main():
     meta = load_tokens()
     sim = Sim(meta)
@@ -705,18 +763,29 @@ async def main():
     sim.reset_all_baselines("reconnect")
 
     async def sweep_loop():
+        ticks = 0
         while True:
             await asyncio.sleep(30)
+            ticks += 1
             sim.sweep_timeouts()
             sim.reconcile_wallet_fills(reader.read_new())
+            if ticks % 10 == 0:  # every 5 min: completeness stats
+                print("shadow stats", sim.stats,
+                      "seeded", len(sim.seeded), "/", len(tokens),
+                      "pending", len(sim.pending),
+                      "positions", len(sim.positions),
+                      "suppressed_unseeded", sim.suppressed_unseeded,
+                      flush=True)
 
     async def run_shard(shard, delay):
         await asyncio.sleep(delay)
+        attempt = 0
         while True:
+            hb = None
             try:
                 async with websockets.connect(
                         "wss://ws-subscriptions-clob.polymarket.com/ws/market",
-                        proxy=PROXY, ping_interval=20) as ws:
+                        proxy=PROXY, ping_interval=None) as ws:
                     for i in range(0, len(shard), SUBSCRIBE_BATCH):
                         batch = shard[i:i + SUBSCRIBE_BATCH]
                         if i == 0:
@@ -727,10 +796,18 @@ async def main():
                                 {"operation": "subscribe",
                                  "assets_ids": batch}))
                         await asyncio.sleep(SUBSCRIBE_GAP_S)
+                    hb = asyncio.create_task(heartbeat(ws))
                     seqs = {}
                     while True:
                         raw = await ws.recv()
-                        events = json.loads(raw)
+                        attempt = 0  # healthy: reset backoff
+                        if raw in ("PONG", "PING"):
+                            continue
+                        sim.stats["msgs"] += 1
+                        try:
+                            events = json.loads(raw)
+                        except Exception:
+                            continue
                         if isinstance(events, dict):
                             events = [events]
                         for ev in events:
@@ -749,20 +826,33 @@ async def main():
                                 seqs[token0] = max(seq, last or seq)
                             token = token0
                             if ev.get("event_type") == "book":
+                                sim.stats["books"] += 1
                                 sim.on_book(token, ev.get("asks"),
                                             ev.get("bids"))
                             elif ev.get("event_type") == "price_change":
                                 for ch in ev.get("price_changes") or []:
+                                    sim.stats["price_changes"] += 1
                                     sim.on_price_change(
                                         ch.get("asset_id") or token, ch)
                             elif ev.get("event_type") == "last_trade_price":
+                                sim.stats["trades"] += 1
                                 sim.on_trade(token,
                                              float(ev.get("price") or 0),
                                              ev.get("side"),
                                              float(ev.get("size") or 0))
             except Exception as exc:
+                sim.stats["reconnects"] += 1
                 print("shard reconnect", exc, flush=True)
-                await asyncio.sleep(5)
+                # Gap events are unobservable: void stale pending
+                # slots and force baseline re-seed on reconnect
+                # instead of carrying coverage_complete across.
+                sim.reset_shard_baselines(shard, "shard_reconnect")
+                attempt += 1
+                backoff = min(60.0, 5.0 * 2 ** min(attempt, 4))
+                await asyncio.sleep(backoff + random.uniform(0, 2))
+            finally:
+                if hb is not None:
+                    hb.cancel()
 
     await asyncio.gather(sweep_loop(), *(
         run_shard(shard, idx * 2.0) for idx, shard in enumerate(shards)))

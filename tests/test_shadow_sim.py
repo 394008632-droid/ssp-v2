@@ -224,3 +224,52 @@ def test_exit_below_098_observed_not_booked_fixed():
     sim.on_trade("tok", 0.98, "BUY", 76)
     assert "tok" not in sim.positions
     assert sim.exit_stats["fixed_098_fills"] == 1
+
+
+def test_exit_levels_per_token_isolation_and_reset():
+    # Regression 2026-12-20: flat (token, price) exit_levels was
+    # scanned in full per book snapshot -> CPU saturation ->
+    # ping timeouts -> reconnect flood. Per-token dict now.
+    events = []
+    meta = dict(META)
+    meta["tok2"] = dict(META["tok"], slug="other")
+    sim = Sim(meta, log_fn=events.append)
+    sim.on_book("tok", asks=[{"price": "0.97", "size": "500"},
+                             {"price": "0.98", "size": "25"}],
+                bids=[{"price": "0.02", "size": "0"}])
+    sim.on_book("tok2", asks=[{"price": "0.95", "size": "10"}],
+                bids=[])
+    assert sim.exit_levels["tok"] == {0.97: 500.0, 0.98: 25.0}
+    assert sim.exit_levels["tok2"] == {0.95: 10.0}
+    # Re-seeding tok must not touch tok2's levels.
+    sim.on_book("tok", asks=[{"price": "0.99", "size": "7"}], bids=[])
+    assert sim.exit_levels["tok"] == {0.99: 7.0}
+    assert sim.exit_levels["tok2"] == {0.95: 10.0}
+    # Price change updates only its own token bucket.
+    sim.on_price_change("tok2", {"price": 0.96, "side": "SELL",
+                                 "size": 42})
+    assert sim.exit_levels["tok2"][0.96] == 42.0
+    assert 0.96 not in sim.exit_levels["tok"]
+
+
+def test_reset_shard_baselines_voids_pending_keeps_positions():
+    events = []
+    sim = _sim_with_pending_audit(events)  # tok has a position
+    sim.on_book("tok", asks=[], bids=[{"price": "0.02", "size": "0"}])
+    sim.pending["tok2"] = {"signal_ts": 0, "size": 100}
+    sim.seeded.add("tok2")
+    voided = sim.reset_shard_baselines(["tok", "tok2"],
+                                       "shard_reconnect")
+    assert voided == 1
+    assert "tok2" not in sim.pending and "tok2" not in sim.seeded
+    assert "tok" in sim.positions  # positions keep monitoring
+    assert sim.stats["voided_pending_reconnect"] == 1
+    rec = [e for e in events
+           if e["event"] == "baseline_reset_shard"][0]
+    assert rec["voided_pending"] == 1 and rec["tokens"] == 2
+    # Stock 0.02 after reseed stays silent (baseline, no signal).
+    sim.on_book("tok2", asks=[],
+                bids=[{"price": "0.02", "size": "300"}])
+    sim.on_price_change("tok2", {"price": 0.02, "side": "BUY",
+                                 "size": 300})
+    assert "tok2" not in sim.pending
