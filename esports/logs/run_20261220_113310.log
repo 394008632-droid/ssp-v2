@@ -6,3 +6,49 @@
 2026-12-20 11:33:16,522 | INFO    | [DOTA2] API 返回 6 個事件
 2026-12-20 11:33:18,360 | INFO    | [VALORANT] API 返回 6 個事件
 2026-12-20 11:33:18,361 | INFO    | 流動性過濾後: 19/23 場
+2026-12-20 11:34:04,510 | INFO    | [1/12] CS2 [nodata] | TYLOO vs BC.Game Esports | 市價=0.001
+2026-12-20 11:34:11,756 | INFO    | [2/12] DOTA2 [real] | Inner Circle vs Yellow Submarine | 市價=1.000
+2026-12-20 11:34:17,839 | INFO    | [3/12] VALORANT [real] | Nongshim RedForce vs QT DIG∞ | 市價=1.000
+2026-12-20 11:34:26,626 | INFO    | [4/12] CS2 [nodata] | Phantom vs GLITCH | 市價=0.001
+2026-12-20 11:34:33,265 | INFO    | [5/12] CS2 [nodata] | ENCELADE vs POOHANK | 市價=1.000
+2026-12-20 11:34:38,747 | INFO    | [6/12] DOTA2 [nodata] | Monaspa vs Legends Gaming | 市價=0.000
+2026-12-20 11:34:44,432 | INFO    | [7/12] CS2 [nodata] | NAVI Junior vs QUAZAR | 市價=0.365
+2026-12-20 11:34:49,720 | INFO    | [8/12] CS2 [nodata] | Inner Circle Esports vs B8 | 市價=0.385
+2026-12-20 11:34:55,504 | INFO    | [9/12] DOTA2 [nodata] | Troll Division vs potn9ki | 市價=0.000
+2026-12-20 11:35:01,919 | INFO    | [10/12] DOTA2 [nodata] | Cloud Rising vs Yakult Brothers.QuestionMark | 市價=1.000
+2026-12-20 11:35:08,105 | INFO    | [11/12] VALORANT [real] | MeatZn vs Sharper Esport | 市價=0.001
+2026-12-20 11:35:18,038 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting value: line 1 column 1 (char 0)
+2026-12-20 11:35:26,459 | INFO    | [12/12] VALORANT [real] | Gentle Mates vs Eintracht Frankfurt | 市價=0.685
+2026-12-20 11:35:33,643 | INFO    | ========================================================================
+2026-12-20 11:35:33,643 | INFO    | 預測摘要
+2026-12-20 11:35:33,643 | INFO    | ========================================================================
+2026-12-20 11:35:33,643 | INFO    |   [CS2 BO3 nodata] TYLOO vs BC.Game Esports | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+2026-12-20 11:35:33,643 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一有效訊號是 Polymarket 系列賽價格 0.001，顯示市場幾乎完全看衰 TYLOO。依 BO3 換算，單圖勝率理應遠低於 0.1，但受 0.08 下限約束而取最低值。由於缺乏...
+2026-12-20 11:35:33,643 | INFO    |   [DOTA2 BO3 real] Inner Circle vs Yellow Submarine | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.66 | AVOID
+2026-12-20 11:35:33,643 | INFO    |      市場對 Inner Circle 晉級/勝系列賽給出近乎確定的價格，且近期交手 Inner Circle 曾擊敗 Yellow Submarine，因此單圖勝率應明顯偏高。但缺少地圖池與 Game 1 選邊資訊，且 BO...
+2026-12-20 11:35:33,643 | INFO    |   [VALORANT BO3 real] Nongshim RedForce vs QT DIG∞ | 市價 1.000 → 模型 0.896 (edge -0.104) | conf 0.62 | AVOID
+2026-12-20 11:35:33,643 | INFO    |      A 在最近直接交手以 2:0 擊敗 B，且市場系列賽價格極端偏向 A，因此單圖勝率應明顯高於五成。但雙方近10場同為6勝4負，且缺少地圖池與單圖數據，不能把系列賽極端價格直接外推為單圖勝率。校準後給予 A 約八成單圖勝率...
+2026-12-20 11:35:33,643 | INFO    |   [CS2 BO3 nodata] Phantom vs GLITCH | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.45 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      本場無任何真實戰績、地圖或陣容資料，唯一可用訊號是 Polymarket 系列賽價格 0.001 與高成交量，指向 Phantom 被高度看衰。依 BO3 獨立圖模型反推單圖勝率約 0.02，但受 0.08 下限約束，故...
+2026-12-20 11:35:33,644 | INFO    |   [CS2 BO3 nodata] ENCELADE vs POOHANK | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.35 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      本場缺乏任何真實戰績與地圖數據，唯一可靠訊號是市場價格：系列賽 A 勝已被定價至 1.000，隱含 ENCELADE 實力或資訊面壓倒性領先。依 BO3 結構回推，單圖勝率應明顯偏高，但不宜直接等同系列賽價格，故校準至 ...
+2026-12-20 11:35:33,644 | INFO    |   [DOTA2 BO3 nodata] Monaspa vs Legends Gaming | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.32 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      本場無任何真實近期戰績或地圖數據可佐證，唯一有效訊號是市場價格：Monaspa 系列賽勝率被定在接近零，故單圖勝率理應偏低。但 BO3 首圖存在波動與 BP 不確定性，加上價格可能失真，因此將機率校準至下限 0.08 而...
+2026-12-20 11:35:33,644 | INFO    |   [CS2 BO3 nodata] NAVI Junior vs QUAZAR | 市價 0.365 → 模型 0.381 (edge +0.016) | conf 0.33 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      本場完全缺乏真實近期戰績與地圖數據，只能以市場價格為主要錨點。將系列賽 0.365 依 BO3 公式回推，單圖勝率約 0.41，考量 NAVI Junior 青訓體系資源略優，微幅上調至 0.42。由於無任何可驗證數據，...
+2026-12-20 11:35:33,644 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs B8 | 市價 0.385 → 模型 0.381 (edge -0.004) | conf 0.35 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，只能以市場系列賽價格為主要依據。將 A 勝系列賽 0.385 以 BO3 獨立地圖模型反推，單圖勝率約為 0.42。因資料不足且無法驗證地圖池與近期狀態，僅能做低信心校準，不宜過度偏離...
+2026-12-20 11:35:33,644 | INFO    |   [DOTA2 BO3 nodata] Troll Division vs potn9ki | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      兩隊均無可驗證的真實戰績，唯一可用訊號是市場價格：A 的系列賽勝率被壓到接近零，隱含其為明顯劣勢方。依優先權重，在缺乏狀態與地圖數據下只能以市場定價為主錨，將單圖勝率壓低至 0.12 附近，但仍保留首圖隨機性與價格失真風...
+2026-12-20 11:35:33,644 | INFO    |   [DOTA2 BO3 nodata] Cloud Rising vs Yakult Brothers.QuestionMark | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.40 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      本場無任何真實近期戰績或地圖數據可參考，唯一有效訊號是 Polymarket 系列賽價格接近 1.000，顯示市場認定 Cloud Rising 具壓倒性優勢。依優先權重無法用狀態或版本校正，只能以市場價格為主並向均值收...
+2026-12-20 11:35:33,644 | INFO    |   [VALORANT BO5 real] MeatZn vs Sharper Esport | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.60 | AVOID
+2026-12-20 11:35:33,644 | INFO    |      Sharper 最近以 3:0 擊敗 MeatZn，且市場系列賽價格僅 0.001，顯示 MeatZn 在 BO5 中處於極大劣勢。雖然 MeatZn 整體近況不差且曾贏過 Sharper，但近期對位與賽制權重更偏向 S...
+2026-12-20 11:35:33,644 | INFO    |   [VALORANT BO5 real] Gentle Mates vs Eintracht Frankfurt | 市價 0.685 → 模型 0.647 (edge -0.037) | conf 0.55 | HOLD
+2026-12-20 11:35:33,644 | INFO    |      市場價格顯示 Gentle Mates 在系列賽仍被看好，換算 BO5 單圖勝率約六成；但 Eintracht Frankfurt 近期戰績更好且剛以 2:0 擊敗 Gentle Mates，因此將單圖勝率下修至 0.5...
+2026-12-20 11:35:33,644 | INFO    | ------------------------------------------------------------------------
+2026-12-20 11:35:33,645 | INFO    | 總場次: 12 | 價值單: 0
+2026-12-20 11:35:33,645 | INFO    | 平均 |edge|: 0.0466 | 最大 |edge|: 0.1040
+2026-12-20 11:35:33,647 | INFO    | JSON → outputs/predictions_20261220_113310.json
+2026-12-20 11:35:33,656 | INFO    | CSV  → outputs/predictions_20261220_113310.csv
+2026-12-20 11:35:33,657 | INFO    | 完成 | run_id=20261220_113310 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
