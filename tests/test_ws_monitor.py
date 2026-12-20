@@ -213,3 +213,47 @@ def test_subscription_batches_and_baseline_reset():
     assert "tok" not in t.seeded
     # Stock level re-reported after reset is baseline, not a delta.
     assert t.apply_change("tok", "BUY", 0.02, 250.0) is None
+
+
+def test_shadow_pool_type_enumeration_no_liquidity_gate():
+    from datetime import datetime, timezone
+    from ws_monitor import liquidity_prior, shadow_type_ok, tokens_from_markets
+    assert shadow_type_ok("team_touchdowns")
+    assert shadow_type_ok("soccer_exact_score")
+    assert shadow_type_ok("round_handicap_game_1")
+    assert not shadow_type_ok("moneyline")
+    assert liquidity_prior(0) == "zero"
+    assert liquidity_prior(5000) == "gt_2000"
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp()
+    base = {"clobTokenIds": '["a", "b"]', "outcomes": '["Over", "Under"]',
+            "gameStartTime": "2026-12-25T18:00:00Z",
+            "endDate": "2026-12-25T18:00:00Z"}
+    markets = [
+        # Unknown league slug + zero liquidity: old gates rejected.
+        {**base, "slug": "xyz-unknown-league-team-tds",
+         "question": "Saints Total Touchdowns: O/U 1.5",
+         "sportsMarketType": "team_touchdowns", "liquidity": 0,
+         "volume": 0, "_event_game_id": 123, "_event_slug": "xyz-ev"},
+        # Liquidity far above old 2000 cap: prior only, still in.
+        {**base, "slug": "nfl-a-b-spread", "clobTokenIds": '["c", "d"]',
+         "question": "Spread: A (-2.5)", "outcomes": '["A", "B"]',
+         "sportsMarketType": "spreads", "liquidity": 99999},
+        # Moneyline type excluded even though title/slug look fine.
+        {**base, "slug": "nfl-a-b", "clobTokenIds": '["e", "f"]',
+         "question": "A vs. B", "outcomes": '["A", "B"]',
+         "sportsMarketType": "moneyline", "liquidity": 1},
+        # No gameStartTime: parent event start_time drives window.
+        {**base, "slug": "abc-exact-margin", "clobTokenIds": '["g", "h"]',
+         "question": "Exact Margin: Tie", "outcomes": '["Yes", "No"]',
+         "sportsMarketType": "exact_margin", "liquidity": 3,
+         "gameStartTime": None, "_event_start_time": "2026-12-26T18:00:00Z",
+         "_event_game_id": 456},
+    ]
+    toks = tokens_from_markets(markets, now=now, rejected_path=None)
+    assert toks["b"]["liquidity_prior"] == "zero"
+    assert toks["b"]["game_id"] == 123
+    assert toks["b"]["sports_market_type"] == "team_touchdowns"
+    assert any(m["liquidity_prior"] == "gt_2000" for m in toks.values())
+    assert "e" not in toks and "f" not in toks  # moneyline out
+    assert toks["h"]["time_source"] == "event_start_time"
+    assert toks["h"]["game_id"] == 456

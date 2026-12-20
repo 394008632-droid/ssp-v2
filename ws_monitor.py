@@ -51,6 +51,59 @@ SUBSCRIBE_BATCH = 100       # assets_ids per subscribe message (snapshot flood)
 SUBSCRIBE_GAP_S = 0.2
 PROBE_RESERVE = 50          # slots kept for probe pool (exact-score/UFC)
 TARGET_WINDOW_DAYS = 14     # target pool: started or >14d out never enters
+WINDOW_MIN_HOURS = 6        # event_start_time window (user 2026-12-20)
+GAMMA_API = "https://gamma-api.polymarket.com"
+
+# sportsMarketType enumeration (verified live 2026-12-20 on Gamma
+# /markets + /events fanout): derivative types only. Moneyline
+# variants excluded (rational favourite flow, adverse at 0.02).
+# Unknown/new types are NOT hard-rejected by title: they enter via
+# the kind fallback in tokens_from_markets and surface in rejected
+# sampling / miss_reason reconciliation instead of vanishing.
+SHADOW_MARKET_TYPES = frozenset({
+    "spreads", "first_half_spreads", "second_half_spreads",
+    "q1_spreads", "q2_spreads", "q3_spreads", "q4_spreads",
+    "totals", "first_half_totals", "second_half_totals",
+    "q1_totals", "q2_totals", "q3_totals", "q4_totals",
+    "team_totals", "first_half_team_totals", "second_half_team_totals",
+    "soccer_team_totals", "soccer_first_half_team_totals",
+    "exact_margin", "soccer_exact_score", "soccer_halftime_result",
+    "both_teams_to_score", "both_teams_to_score_first_half",
+    "total_corners", "soccer_team_total_corners",
+    "soccer_first_half_total_corners", "soccer_first_to_score",
+    "soccer_player_goals", "soccer_player_goals_plus_assists",
+    "soccer_anytime_goalscorer",
+    "anytime_touchdowns", "two_plus_touchdowns",
+    "passing_touchdowns", "team_touchdowns",
+    "passing_yards", "rushing_yards", "receiving_yards", "receptions",
+    "map_handicap",
+})
+# Pattern fallback for enumerated families with suffixes
+# (round_handicap_game_1, round_over_under_game_2, ...).
+SHADOW_TYPE_PREFIXES = ("round_handicap", "round_over_under",
+                        "soccer_player_", "player_")
+
+
+def shadow_type_ok(sports_market_type) -> bool:
+    t = (sports_market_type or "").strip()
+    return t in SHADOW_MARKET_TYPES or t.startswith(SHADOW_TYPE_PREFIXES)
+
+
+def liquidity_prior(liq) -> str:
+    """50/2000 historical profile as prior label only (user
+    2026-12-20): never a hard reject; zero liquidity is allowed."""
+    try:
+        v = float(liq or 0)
+    except (TypeError, ValueError):
+        return "unknown"
+    if v <= 0:
+        return "zero"
+    if v <= 50.0:
+        return "le_50"
+    if v <= 2000.0:
+        return "le_2000"
+    return "gt_2000"
+
 
 
 def fingerprint_match(delta: float) -> str | None:
@@ -192,61 +245,82 @@ REJECTED_PATH = os.path.join(ROOT, "lottery", "rejected_sample.jsonl")
 def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
                         now: float | None = None,
                         rejected_path: str | None = REJECTED_PATH) -> dict:
-    """Eligible thin-book side_ok tokens, template-first ordering.
+    """Shadow pool by sportsMarketType enumeration + event fanout.
 
-    Sort is (template rank, gameStartTime nearest first, liquidity):
-    liquidity alone squeezed zero-volume Total Touchdowns / 2H Spread
-    books -- his exact habitat -- out of the 500 cap (user
-    2026-12-20). Eviction: already-started markets never enter;
-    target-pool markets beyond the 14-day window never enter
-    (eligible() already gates endDate to (now+6h, now+14d) except
-    UFC futures, re-checked here on gameStartTime so a stale scan
-    snapshot cannot resurrect them). Probe pool gets PROBE_RESERVE
-    slots; leftovers fill from whichever pool still has tokens.
+    Selection (user 2026-12-20): slug/title/hard-liquidity/endDate
+    gates replaced by (1) sportsMarketType in SHADOW_MARKET_TYPES
+    (kind fallback only when the field is absent, e.g. UFC futures),
+    (2) event_start_time window 6h-14d from gameStartTime, else the
+    parent event's startTime (fanout), else endDate, (3) liquidity
+    50/2000 kept as prior/sort label, never a reject -- zero and
+    >2000 liquidity both enter for observation. side_ok still picks
+    the non-adverse side. Probe pool (exact-score Any Other / UFC
+    futures) statistically isolated; no token cap by default.
     """
     from lottery_orders import market_kind, parse_dt, parse_list, side_ok
     now = time.time() if now is None else now
     toks: dict[str, dict] = {}
     rejected = []
     for m in markets:
+        if m.get("closed"):
+            continue
         tokens = parse_list(m.get("clobTokenIds"))
         outcomes = parse_list(m.get("outcomes"))
         if len(tokens) != 2 or len(outcomes) != 2:
             continue
         title = m.get("question") or ""
         slug = m.get("slug") or ""
-        # gameStartTime is the event start; endDate can be the
-        # settlement deadline on non-sports markets. Prefer start,
-        # fall back to endDate, and record which one was used.
-        start = parse_dt(m.get("gameStartTime"))
-        end = start or parse_dt(m.get("endDate"))
-        for token, outcome in zip(tokens, outcomes):
-            if not side_ok(title, outcome, slug):
-                # Sample rejections so classifier regressions (e.g.
-                # touchdown titles) are visible instead of silent
-                # coverage holes (user 2026-12-20).
+        kind = market_kind(title)
+        smt = m.get("sportsMarketType")
+        if smt:
+            if not shadow_type_ok(smt):
                 if len(rejected) < 200:
                     rejected.append({
                         "ts": time.time(), "slug": slug, "title": title,
-                        "outcome": outcome, "kind": market_kind(title),
+                        "sports_market_type": smt,
+                        "rejected_reason": "type_not_enumerated"})
+                continue
+        elif kind not in ("spread", "ou", "player_prop", "exact_score",
+                          "champion_futures"):
+            continue  # no type field and no known kind: not shadow
+        start = parse_dt(m.get("gameStartTime"))
+        time_source = "gameStartTime"
+        if start is None:
+            start = parse_dt(m.get("_event_start_time"))
+            time_source = "event_start_time"
+        if start is None:
+            start = parse_dt(m.get("endDate"))
+            time_source = "endDate"
+        end_ts = start.timestamp() if start else None
+        is_probe_futures = kind == "champion_futures"
+        if end_ts is not None and not is_probe_futures:
+            if end_ts < now + WINDOW_MIN_HOURS * 3600:
+                continue  # inside 6h / already started
+            if end_ts > now + TARGET_WINDOW_DAYS * 86400:
+                continue  # beyond 14d window
+        liq = float(m.get("liquidity") or 0)
+        for token, outcome in zip(tokens, outcomes):
+            if not side_ok(title, outcome, slug):
+                if len(rejected) < 200:
+                    rejected.append({
+                        "ts": time.time(), "slug": slug, "title": title,
+                        "outcome": outcome, "kind": kind,
+                        "sports_market_type": smt,
                         "rejected_reason": "side_not_ok"})
                 continue
-            kind = market_kind(title)
             rank, template, pool = template_of(title, slug, kind, outcome)
-            end_ts = end.timestamp() if end else None
-            if end_ts is not None and end_ts <= now:
-                continue  # already started: never enters the pool
-            if pool == "target" and end_ts is not None \
-                    and end_ts > now + TARGET_WINDOW_DAYS * 86400:
-                continue  # beyond the 14-day scan window
             toks[token] = {
                 "slug": slug, "title": title, "outcome": outcome,
                 "kind": kind, "pool": pool, "template": template,
                 "template_rank": rank,
-                "liquidity": float(m.get("liquidity") or 0),
+                "sports_market_type": smt,
+                "game_id": m.get("gameId") or m.get("_event_game_id"),
+                "event_slug": m.get("_event_slug"),
+                "liquidity": liq,
+                "liquidity_prior": liquidity_prior(liq),
                 "volume": float(m.get("volume") or 0),
                 "end_ts": end_ts,
-                "time_source": "gameStartTime" if start else "endDate",
+                "time_source": time_source,
             }
 
     def sort_key(kv):
@@ -259,12 +333,15 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
                      if kv[1]["pool"] == "target"), key=sort_key)
     probe = sorted((kv for kv in toks.items()
                     if kv[1]["pool"] == "probe"), key=sort_key)
-    probe_n = min(len(probe), PROBE_RESERVE, limit)
-    target_n = min(len(target), max(0, limit - probe_n))
-    picked = target[:target_n] + probe[:probe_n]
-    if len(picked) < limit:  # fill leftovers from either pool
-        rest = target[target_n:] + probe[probe_n:]
-        picked += rest[:limit - len(picked)]
+    if limit >= len(target) + len(probe):
+        picked = target + probe
+    else:
+        probe_n = min(len(probe), PROBE_RESERVE, limit)
+        target_n = min(len(target), max(0, limit - probe_n))
+        picked = target[:target_n] + probe[:probe_n]
+        if len(picked) < limit:
+            rest = target[target_n:] + probe[probe_n:]
+            picked += rest[:limit - len(picked)]
     if rejected_path:
         try:
             with open(rejected_path, "w") as f:  # latest scan, no bloat
@@ -273,6 +350,81 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
         except OSError:
             pass
     return dict(picked[:limit])
+
+
+def scan_shadow_markets(http) -> list[dict]:
+    """Gamma /events fanout: every market of every sports event in
+    the 6h-14d window, tagged with parent game_id/event start.
+
+    Replaces the slug/title/liquidity-capped /markets scan for the
+    shadow pool (user 2026-12-20): no liquidity_num_max, no volume
+    ordering (zero-volume thin books are the habitat), pagination by
+    endDate ascending. UFC champion futures (outside window) pulled
+    by event slug as probe. Read-only.
+    """
+    from datetime import timedelta
+    now = datetime.now(timezone.utc)
+    params = {
+        "active": "true", "closed": "false", "tag_id": "1",
+        "limit": "100", "order": "endDate", "ascending": "true",
+        "end_date_min": (now + timedelta(hours=WINDOW_MIN_HOURS)
+                         ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "end_date_max": (now + timedelta(days=TARGET_WINDOW_DAYS)
+                         ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    found: list[dict] = []
+    seen: set = set()
+    # Gamma rejects offset >~2000 (422); slice the window by day so
+    # far-out games (his 284h Bengals exact-margin) are not truncated
+    # by the nearest-first pagination cap.
+    for day in range(TARGET_WINDOW_DAYS + 1):
+        lo = now + timedelta(hours=WINDOW_MIN_HOURS) + timedelta(days=day)
+        hi = min(lo + timedelta(days=1),
+                 now + timedelta(days=TARGET_WINDOW_DAYS))
+        if lo >= hi:
+            break
+        day_params = {**params,
+                      "end_date_min": lo.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                      "end_date_max": hi.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        for offset in range(0, 2000, 100):
+            try:
+                events = http.get_json(f"{GAMMA_API}/events",
+                                       {**day_params, "offset": str(offset)})
+            except Exception as exc:
+                print(f"shadow scan day={day} offset={offset} failed: "
+                      f"{exc}", flush=True)
+                break
+            if not isinstance(events, list) or not events:
+                break
+            for event in events:
+                for m in event.get("markets") or []:
+                    if m.get("id") in seen:
+                        continue
+                    seen.add(m.get("id"))
+                    m["_event_game_id"] = event.get("gameId")
+                    m["_event_slug"] = event.get("slug")
+                    m["_event_start_time"] = (event.get("startTime")
+                                              or event.get("endDate"))
+                    found.append(m)
+    try:
+        events = http.get_json(
+            f"{GAMMA_API}/events",
+            {"slug": "who-will-become-a-ufc-champion-in-2026"})
+        for event in events if isinstance(events, list) else []:
+            for m in event.get("markets") or []:
+                if m.get("id") in seen:
+                    continue
+                seen.add(m.get("id"))
+                m["_event_game_id"] = event.get("gameId")
+                m["_event_slug"] = event.get("slug")
+                m["_event_start_time"] = (event.get("startTime")
+                                          or event.get("endDate"))
+                found.append(m)
+    except Exception as exc:
+        print(f"champion futures scan failed: {exc}", flush=True)
+    print(f"shadow scan: {len(found)} markets from event fanout",
+          flush=True)
+    return found
 
 
 def tokens_from_state(limit: int = MAX_TOKENS) -> dict:
@@ -294,8 +446,7 @@ def load_universe() -> dict:
     """Fresh scan; persisted snapshot, then state, as fallbacks."""
     try:
         from copy_trader import Http
-        from lottery_orders import scan_markets
-        toks = tokens_from_markets(scan_markets(Http()))
+        toks = tokens_from_markets(scan_shadow_markets(Http()))
         if toks:
             with open(TOKENS_PATH, "w") as f:
                 json.dump({"ts": time.time(), "tokens": toks}, f)
@@ -325,7 +476,22 @@ async def heartbeat(ws):
         await ws.send("PING")
 
 
+SHARD_SIZE = 3000  # one WS conn died ~16k snapshots (2026-12-20)
+
+
 async def run_session(toks: dict, proxy) -> None:
+    items = list(toks.items())
+    shards = [dict(items[i:i + SHARD_SIZE])
+              for i in range(0, len(items), SHARD_SIZE)]
+    print(f"monitoring {len(toks)} tokens in {len(shards)} shards",
+          flush=True)
+    await asyncio.gather(*(
+        _run_shard(shard, proxy, delay=idx * 2.0)
+        for idx, shard in enumerate(shards)))
+
+
+async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
+    await asyncio.sleep(delay)
     # Fresh tracker per session: reconnect forces baseline re-seed
     # from book snapshots; resting levels never re-fire as signals.
     tracker = LevelTracker()

@@ -38,6 +38,7 @@ AUDIT_MATCH_EARLY_S = 300     # his fill may predate our signal sighting
 START_CASH = 98.0             # real account constraint
 KILL_DRAWDOWN = 0.20          # stop new signals at -20% equity
 SUBSCRIBE_BATCH = 100
+SHARD_SIZE = 3000  # one WS conn died ~16k snapshots (2026-12-20)
 SUBSCRIBE_GAP_S = 0.2
 
 PENDING_AUDIT = "PENDING_AUDIT"
@@ -515,35 +516,41 @@ class WalletFillReader:
 async def main():
     meta = load_tokens()
     sim = Sim(meta)
-    tokens = list(meta)[:500]
+    tokens = list(meta)  # no cap (user 2026-12-20)
     reader = WalletFillReader()
     reader.read_new()  # skip history; audit only new confirmations
     print("shadow sim tokens", len(tokens), flush=True)
-    while True:
-        try:
-            async with websockets.connect(
-                    "wss://ws-subscriptions-clob.polymarket.com/ws/market",
-                    proxy=PROXY, ping_interval=20) as ws:
-                # Reconnect = forced baseline: pending voided, levels
-                # re-seed from snapshots, stock levels stay silent.
-                sim.reset_all_baselines("reconnect")
-                for i in range(0, len(tokens), SUBSCRIBE_BATCH):
-                    batch = tokens[i:i + SUBSCRIBE_BATCH]
-                    if i == 0:
-                        await ws.send(json.dumps(
-                            {"assets_ids": batch, "type": "market"}))
-                    else:
-                        await ws.send(json.dumps(
-                            {"operation": "subscribe",
-                             "assets_ids": batch}))
-                    await asyncio.sleep(SUBSCRIBE_GAP_S)
-                last_reconcile = 0.0
-                while True:
-                    try:
-                        raw = await asyncio.wait_for(ws.recv(), 30)
-                    except asyncio.TimeoutError:
-                        raw = None
-                    if raw is not None:
+    shards = [tokens[i:i + SHARD_SIZE]
+              for i in range(0, len(tokens), SHARD_SIZE)]
+    print(f"shadow sim shards {len(shards)}", flush=True)
+    sim.reset_all_baselines("reconnect")
+
+    async def sweep_loop():
+        while True:
+            await asyncio.sleep(30)
+            sim.sweep_timeouts()
+            sim.reconcile_wallet_fills(reader.read_new())
+
+    async def run_shard(shard, delay):
+        await asyncio.sleep(delay)
+        while True:
+            try:
+                async with websockets.connect(
+                        "wss://ws-subscriptions-clob.polymarket.com/ws/market",
+                        proxy=PROXY, ping_interval=20) as ws:
+                    for i in range(0, len(shard), SUBSCRIBE_BATCH):
+                        batch = shard[i:i + SUBSCRIBE_BATCH]
+                        if i == 0:
+                            await ws.send(json.dumps(
+                                {"assets_ids": batch, "type": "market"}))
+                        else:
+                            await ws.send(json.dumps(
+                                {"operation": "subscribe",
+                                 "assets_ids": batch}))
+                        await asyncio.sleep(SUBSCRIBE_GAP_S)
+                    seqs = {}
+                    while True:
+                        raw = await ws.recv()
                         events = json.loads(raw)
                         if isinstance(events, dict):
                             events = [events]
@@ -551,9 +558,8 @@ async def main():
                             seq = ev.get("seq") or ev.get("epoch_seq")
                             token0 = ev.get("asset_id")
                             if sim.on_epoch(token0, ev.get("epoch")):
-                                getattr(main, "_seqs", {}).pop(token0, None)
+                                seqs.pop(token0, None)
                             if seq is not None and token0:
-                                seqs = getattr(main, "_seqs", {})
                                 last = seqs.get(token0)
                                 if last is not None and seq > last + 1:
                                     log({"event": "seq_gap",
@@ -562,8 +568,7 @@ async def main():
                                          "ts": time.time()})
                                     sim.on_seq_gap(token0)
                                 seqs[token0] = max(seq, last or seq)
-                                main._seqs = seqs
-                            token = ev.get("asset_id")
+                            token = token0
                             if ev.get("event_type") == "book":
                                 sim.on_book(token, ev.get("asks"),
                                             ev.get("bids"))
@@ -576,13 +581,12 @@ async def main():
                                              float(ev.get("price") or 0),
                                              ev.get("side"),
                                              float(ev.get("size") or 0))
-                    sim.sweep_timeouts()
-                    if time.time() - last_reconcile >= 30:
-                        last_reconcile = time.time()
-                        sim.reconcile_wallet_fills(reader.read_new())
-        except Exception as exc:
-            print("reconnect", exc, flush=True)
-            await asyncio.sleep(5)
+            except Exception as exc:
+                print("shard reconnect", exc, flush=True)
+                await asyncio.sleep(5)
+
+    await asyncio.gather(sweep_loop(), *(
+        run_shard(shard, idx * 2.0) for idx, shard in enumerate(shards)))
 
 
 if __name__ == "__main__":
