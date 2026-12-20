@@ -671,3 +671,15 @@ def test_merge_prev_pool_and_shrink_alert(tmp_path):
     assert alerts.read_text().count("pool_shrink_alert") == 1
     assert pool_shrink_check(100, 95, 95, True,
                              alerts_path=str(alerts), now=now) is None
+
+
+def test_specific_probe_002_log_suppressed_maker_exit_kept():
+    from ws_monitor import should_log_band
+    # Hunter-mirror 0.02 noise on 7k scorelines: suppressed.
+    assert not should_log_band("probe_exact_score_specific", "BUY", 0.02)
+    # His actual bands stay: maker BUY 0.94-0.97, exit SELL.
+    assert should_log_band("probe_exact_score_specific", "BUY", 0.95)
+    assert should_log_band("probe_exact_score_specific", "SELL", 0.99)
+    # Any Other / target 0.02 logging unchanged.
+    assert should_log_band("probe_exact_score_any_other", "BUY", 0.02)
+    assert should_log_band("target_ou", "BUY", 0.02)

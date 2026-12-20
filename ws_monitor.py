@@ -275,6 +275,21 @@ def should_log_delta(token, delta, prev_size, size, is_watch) -> bool:
     return prev_size >= 80 and size == 0
 
 
+def should_log_band(template, side, price) -> bool:
+    """Log gate by template/band. Specific Exact Score probe tokens
+    (7,108 added 2026-12-20) carry hunter-mirror BUY 0.02 levels on
+    every scoreline (~600 signals/min, 61% of specific-template
+    rows) -- that is not 0xf2f66c's profile (he buys No @0.95) and
+    it floods ws_signals / the per-shard log limiter. Suppress only
+    the lottery_002 log row for this template: pool subscription,
+    bid_002 census, maker BUY 0.94-0.97 and exit SELL logging all
+    stay. Any Other 0.02 logging is unchanged (his lottery line)."""
+    if template == "probe_exact_score_specific" \
+            and side == "BUY" and price == WATCH_PRICE:
+        return False
+    return True
+
+
 def mirror_event(side, price):
     """Complement-token event -> pooled-token terms: opposite side,
     price 1-p. Complement skip is by mirrored price band, never by
@@ -1291,6 +1306,13 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                                                 meta.get("kind"), meta)
                             if delta is None or abs(delta) < MIN_DELTA \
                                     or not (is_watch or is_maker):
+                                continue
+                            if not should_log_band(
+                                    meta.get("template"), side, price):
+                                stats["probe_specific_002_suppressed"] = \
+                                    stats.get(
+                                        "probe_specific_002_suppressed",
+                                        0) + 1
                                 continue
                             # Baseline never signals: token must have
                             # a seeded book snapshot first.
