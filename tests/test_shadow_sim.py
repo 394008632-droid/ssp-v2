@@ -145,3 +145,18 @@ def test_epoch_change_clears_sell_baseline():
     assert sim.on_epoch("tok", 2) is True
     assert "tok" not in sim.sell_levels
     assert "tok" not in sim.seeded
+
+
+def test_fixed_shadow_shares_and_complement_guard():
+    events = []
+    sim = Sim(META, log_fn=events.append)
+    sim.on_book("tok", bids=[{"price": "0.02", "size": "0"}])
+    sim.on_price_change("tok", {"price": 0.02, "side": "BUY",
+                                "size": 1302})
+    assert "tok" in sim.pending
+    sim.on_trade("tok", 0.02, "SELL", 5000, now=1000.0)
+    assert sim.positions["tok"]["shares"] == 100.0  # fixed caliber
+    # Complement token (not in meta) never creates state/signals.
+    sim.on_price_change("other", {"price": 0.02, "side": "BUY",
+                                  "size": 350})
+    assert "other" not in sim.pending

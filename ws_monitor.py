@@ -49,6 +49,8 @@ MAX_TOKENS = 100000  # no cap (user 2026-12-20)
 RESCAN_SECONDS = 1800
 SUBSCRIBE_BATCH = 100       # assets_ids per subscribe message (snapshot flood)
 SUBSCRIBE_GAP_S = 0.2
+LOG_MAX_PER_MIN = 300      # hard cap on ws_signals rows/minute
+LOG_SAMPLE_MOD = 10        # non-fingerprint deltas sampled 1/10
 PROBE_RESERVE = 50          # slots kept for probe pool (exact-score/UFC)
 TARGET_WINDOW_DAYS = 14     # target pool: started or >14d out never enters
 WINDOW_MIN_HOURS = 6        # event_start_time window (user 2026-12-20)
@@ -175,6 +177,45 @@ def maker_band(side, price, kind) -> bool:
     return False
 
 
+def target_band(side, price, kind) -> bool:
+    """Only price bands we ever signal on; all other book levels are
+    discarded at seed/change time so 28k books do not bloat state."""
+    return (side == "BUY" and price == WATCH_PRICE) or \
+        maker_band(side, price, kind)
+
+
+def should_log_delta(token, delta, prev_size, size, is_watch) -> bool:
+    """Log-rate policy: fingerprint/tmills positive increments always;
+    other positive increments sampled 1/10 (deterministic by token);
+    negative only a full disappearance of a >=80 level. Baseline
+    (unseeded) never reaches here -- caller gates on seeded."""
+    if delta > 0:
+        if is_watch and fingerprint_match(delta):
+            return True
+        return (hash(str(token)) % LOG_SAMPLE_MOD) == 0
+    return prev_size >= 80 and size == 0
+
+
+class LogLimiter:
+    """Per-minute hard cap; suppressed counted, never silently lost."""
+    def __init__(self, max_per_min=LOG_MAX_PER_MIN):
+        self.max_per_min = max_per_min
+        self.window = None
+        self.count = 0
+        self.suppressed = 0
+
+    def allow(self, now=None) -> bool:
+        now = time.time() if now is None else now
+        window = int(now // 60)
+        if window != self.window:
+            self.window, self.count = window, 0
+        if self.count >= self.max_per_min:
+            self.suppressed += 1
+            return False
+        self.count += 1
+        return True
+
+
 def liquidity_tier(liq) -> str:
     """Stratification label (user 2026-12-20): distinguish strategy
     failure from market selection. <=50 = thin books he actually
@@ -204,12 +245,17 @@ class LevelTracker:
         self.levels: dict[tuple, float] = {}
         self.seeded: set[str] = set()
 
-    def seed_book(self, token: str, bids: list, asks: list) -> None:
+    def seed_book(self, token: str, bids: list, asks: list,
+                  kind=None) -> None:
+        # Target bands only (28k pool): stock levels seed silently,
+        # empty books still count as seeded (empty_book, not dead).
         for side, rows in (("BUY", bids), ("SELL", asks)):
             for row in rows or []:
                 try:
-                    self.levels[(token, side, float(row["price"]))] = \
-                        float(row["size"])
+                    price = float(row["price"])
+                    if not target_band(side, price, kind):
+                        continue
+                    self.levels[(token, side, price)] = float(row["size"])
                 except (KeyError, TypeError, ValueError):
                     continue
         self.seeded.add(token)
@@ -495,6 +541,7 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
     # Fresh tracker per session: reconnect forces baseline re-seed
     # from book snapshots; resting levels never re-fire as signals.
     tracker = LevelTracker()
+    limiter = LogLimiter()
     async with websockets.connect(WS_URL, proxy=proxy,
                                   ping_interval=None) as ws:
         # Batched subscribe (<=100/message, small gaps) so 500 book
@@ -529,8 +576,12 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                 for ev in events:
                     etype = ev.get("event_type")
                     if etype == "book":
-                        tracker.seed_book(ev.get("asset_id"),
-                                          ev.get("bids"), ev.get("asks"))
+                        _tok = ev.get("asset_id")
+                        if _tok not in toks:
+                            continue  # complement token, no meta
+                        tracker.seed_book(_tok, ev.get("bids"),
+                                          ev.get("asks"),
+                                          (toks.get(_tok) or {}).get("kind"))
                         if len(tracker.seeded) % 100 == 0:
                             print(f"baseline seeded "
                                   f"{len(tracker.seeded)}/{len(toks)}",
@@ -538,20 +589,36 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                     elif etype == "price_change":
                         for ch in ev.get("price_changes") or []:
                             token = ch.get("asset_id")
+                            if token not in toks:
+                                continue  # complement token flood
                             try:
                                 price = float(ch.get("price") or 0)
                                 size = float(ch.get("size") or 0)
                             except (TypeError, ValueError):
                                 continue
+                            meta = toks.get(token, {})
+                            if not target_band(ch.get("side"), price,
+                                               meta.get("kind")):
+                                continue  # keep only target-band state
                             delta = tracker.apply_change(
                                 token, ch.get("side"), price, size)
-                            meta = toks.get(token, {})
                             is_watch = (ch.get("side") == "BUY"
                                         and price == WATCH_PRICE)
                             is_maker = maker_band(ch.get("side"), price,
                                                   meta.get("kind"))
                             if delta is None or abs(delta) < MIN_DELTA \
                                     or not (is_watch or is_maker):
+                                continue
+                            # Baseline never signals: token must have
+                            # a seeded book snapshot first.
+                            if token not in tracker.seeded:
+                                continue
+                            if not should_log_delta(token, delta,
+                                                    size - delta, size,
+                                                    is_watch):
+                                limiter.suppressed += 1
+                                continue
+                            if not limiter.allow():
                                 continue
                             rec = {
                                 "ts": time.time(), "event": "level_delta",

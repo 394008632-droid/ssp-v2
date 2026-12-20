@@ -287,6 +287,8 @@ async def poll_loop(rtds: RtdsDedupe):
     """60s Data API v2 poll per wallet, independent cursors/backoff."""
     from copy_trader import Http  # SOCKS-tunnel HTTP, as copy_trader
     poller = WalletPoller(load_poll_state())
+    from miss_reason import MissReasonChecker
+    miss_checker = MissReasonChecker()
     http = None
     print("data_api poll every", POLL_SECONDS, "s for",
           list(TARGETS.values()), flush=True)
@@ -322,6 +324,9 @@ async def poll_loop(rtds: RtdsDedupe):
                      "history_marked_seen": len(st["seen"])})
             for rec in fresh:
                 log(rec)
+                if rec.get("side") == "BUY":
+                    # Coverage-gap closure: set-difference vs pool.
+                    print(miss_checker.check(rec), flush=True)
                 if rec.get("side") == "BUY" and rec.get("token"):
                     asyncio.create_task(watch_sell(
                         rec["token"], name, polled_at))

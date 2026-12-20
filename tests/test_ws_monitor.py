@@ -257,3 +257,35 @@ def test_shadow_pool_type_enumeration_no_liquidity_gate():
     assert "e" not in toks and "f" not in toks  # moneyline out
     assert toks["h"]["time_source"] == "event_start_time"
     assert toks["h"]["game_id"] == 456
+
+
+def test_target_band_state_and_log_policy():
+    from ws_monitor import LevelTracker, LogLimiter, should_log_delta
+    tr = LevelTracker()
+    tr.seed_book("t", bids=[{"price": "0.02", "size": "100"},
+                            {"price": "0.50", "size": "999"}],
+                 asks=[{"price": "0.98", "size": "50"}])
+    assert ("t", "BUY", 0.02) in tr.levels
+    assert ("t", "BUY", 0.50) not in tr.levels  # non-target discarded
+    assert ("t", "SELL", 0.98) not in tr.levels  # only exact_score
+    assert should_log_delta("t", 250, 0, 250, True) is True
+    assert should_log_delta("t", -100, 100, 0, True) is True
+    assert should_log_delta("t", -50, 100, 50, True) is False
+    lim = LogLimiter(max_per_min=2)
+    assert [lim.allow(60.0), lim.allow(61.0), lim.allow(62.0)] == \
+        [True, True, False]
+    assert lim.suppressed == 1 and lim.allow(120.0) is True
+
+
+def test_miss_reason_classify():
+    from miss_reason import classify
+    fill = {"token": "a", "slug": "s1", "price": 0.02}
+    assert classify(fill, {"a"}, {}, {"s1"}) == "in_pool_signal_seen"
+    assert classify(fill, {"a"}, {}, set()) == "in_pool_no_signal"
+    assert classify(fill, set(), {"s1": "side_not_ok"}) == \
+        "not_in_pool_side_not_ok"
+    assert classify(fill, set(), {}) == "not_in_pool_unknown"
+    assert classify({**fill, "price": 0.5}, {"a"}) == \
+        "price_band_outside"
+    assert classify({**fill, "price": 0.97}, {"a"}, {}, set()) == \
+        "in_pool_no_signal"  # probe band still classified

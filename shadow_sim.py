@@ -40,6 +40,11 @@ KILL_DRAWDOWN = 0.20          # stop new signals at -20% equity
 SUBSCRIBE_BATCH = 100
 SHARD_SIZE = 3000  # one WS conn died ~16k snapshots (2026-12-20)
 SUBSCRIBE_GAP_S = 0.2
+SHADOW_SHARES = 100.0     # fixed shadow size (user 2026-12-20)
+# Cash caliber: START_CASH $98, each shadow buy 100x0.02=$2 reserved,
+# so at most 49 concurrent pending+positions; excess signals counted
+# as cash_cap_rejected, not silently queued into fake exposure.
+MAX_CONCURRENT = int(START_CASH // (SHADOW_SHARES * 0.02))
 
 PENDING_AUDIT = "PENDING_AUDIT"
 CONFIRMED = "CONFIRMED_SHADOW_POSITION"
@@ -149,13 +154,19 @@ class Sim:
         self.reset_token_baseline(token, "seq_gap")
 
     def on_price_change(self, token, ch):
+        if self.meta and token not in self.meta:
+            return  # complement token: no meta, pure log flood
         price = float(ch.get("price") or 0)
         size = float(ch.get("size") or 0)
         if price == 0.98 and ch.get("side") == "SELL":
             prev = self.sell_levels.get(token)
             self.sell_levels[token] = size
             meta = self.meta.get(token, {})
-            if size >= 50:
+            # Background 0.98 baseline: log only big increments on
+            # tokens we hold/pend, else count (28k pool flood).
+            if size >= 50 and prev is not None and size - prev >= 50 \
+                    and (token in self.positions
+                         or token in self.pending):
                 self._log({"event": "sell_level_098", "token": token,
                            "size": size, "prev_size": prev,
                            "delta_size": (None if prev is None
@@ -192,12 +203,18 @@ class Sim:
                            "reason": "被吃穿" if eaten else "撤单归零",
                            "ts": time.time()})
             elif size >= SIGNAL_MIN_SIZE and token not in self.pending \
-                    and token not in self.positions:
+                    and token not in self.positions \
+                    and (prev_buy is None or size > prev_buy):
                 if token not in self.seeded or prev_buy == size:
                     # No baseline snapshot yet, or the resting level
                     # is merely being re-reported unchanged: stock
                     # 0.02 size never fires a signal (2026-12-20).
                     self.suppressed_unseeded += 1
+                    return
+                if len(self.pending) + len(self.positions) \
+                        >= MAX_CONCURRENT:
+                    self.cash_cap_rejected = getattr(
+                        self, "cash_cap_rejected", 0) + 1
                     return
                 meta = self.meta.get(token, {})
                 now = time.time()
@@ -238,7 +255,7 @@ class Sim:
             if sig["ahead"] > 0:
                 return  # queue ahead not eaten yet
             self.pending.pop(token)
-            fill = min(-sig["ahead"], sig["size"])
+            fill = min(-sig["ahead"], sig["size"], SHADOW_SHARES)
             if fill <= 0:
                 self._log({"event": "signal_unfilled", "token": token,
                            "reason": "排队未轮到", "ts": now})
@@ -273,7 +290,9 @@ class Sim:
                        "state": PENDING_AUDIT,
                        "slug": sig.get("slug"), "bucket": sig.get("bucket"),
                        "pool": sig.get("pool"),
-                       "shares": fill, "sell_ahead_098": sell_ahead,
+                       "shares": fill, "shadow_shares_fixed":
+                       SHADOW_SHARES, "cash_caliber": START_CASH,
+                       "sell_ahead_098": sell_ahead,
                        "wait_s": round(now - sig["signal_ts"], 1),
                        "ts": now})
         elif side == "BUY" and price >= 0.98 and token in self.positions:
