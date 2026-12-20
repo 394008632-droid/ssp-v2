@@ -3,7 +3,7 @@
 import json, time
 from pathlib import Path
 import httpx
-WALLETS={"DolphinBaller":"0xf60aac5de7b026ab4a06670f7f182b9f05d780f4","capitalalley569":"0xac73d16c424724405f483f406d9075a4cbbc7f25","goofytoad7185":"0x508787dd6b0070a26fccc06fd58fbad492c11c10"}
+WALLETS={"DolphinBaller":"0xf60aac5de7b026ab4a06670f7f182b9f05d780f4","capitalalley569":"0xac73d16c424724405f483f406d9075a4cbbc7f25","goofytoad7185":"0x508787dd6b0070a26fccc06fd58fbad492c11c10","fekefee":"0x6acc53b652be5105fe12e90abe825b24bcfe6a11","goofyseal8299":"0xbe5334f738b8df35ae2885fbbd552fe2bafbc1db"}
 OUT=Path(__file__).parent/"track"; OUT.mkdir(exist_ok=True)
 LOG=OUT/"trades.jsonl"; STATE=OUT/"state.json"; BASE=OUT/"baselined.json"
 c=httpx.Client(proxy="socks5://127.0.0.1:1080",timeout=20,trust_env=False)
