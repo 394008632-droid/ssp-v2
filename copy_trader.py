@@ -34,14 +34,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-TARGETS = {}  # live copy stopped by user 2026-12-20
+TARGETS = {"0x45f15151": "0x45f15151ab1e522481361a59e2dba91671fe904d"}
 TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
 CLOB_API = "https://clob.polymarket.com"
 GAMMA_API = "https://gamma-api.polymarket.com"
 
-BASE_SHARES = 5.0
+BASE_SHARES = 10.0
 MAX_SHARES = 100.0
 MIN_ORDER_VALUE = 1.0
 POLL_SECONDS = 4.0
@@ -49,7 +49,7 @@ BUY_SLIPPAGE = 0.02          # max ask above his buy price
 BUY_SLIPPAGE_HIGH = 0.01     # when his buy price >= 0.90
 SELL_SLIPPAGE = 0.05         # max bid below his sell price
 MAX_SIGNAL_AGE_S = 600       # ignore buy signals older than this (downtime)
-MAX_OPEN_EXPOSURE_USDC = 30.0
+MAX_OPEN_EXPOSURE_USDC = 50.0
 MAX_DAILY_LOSS_USDC = 10.0
 MAX_HIS_PRICE = 0.65  # poor risk/reward above this, do not copy
 SETTLE_CHECK_SECONDS = 600
