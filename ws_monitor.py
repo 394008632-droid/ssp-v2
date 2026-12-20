@@ -607,6 +607,7 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
         print(f"monitoring {len(toks)} tokens", flush=True)
         hb = asyncio.create_task(heartbeat(ws))
         deadline = time.time() + RESCAN_SECONDS
+        last_stats = time.time()
         try:
             while time.time() < deadline:
                 try:
@@ -626,6 +627,13 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                     continue
                 if isinstance(events, dict):
                     events = [events]
+                if time.time() - last_stats > 300:
+                    last_stats = time.time()
+                    print(f"shard stats seeded={len(tracker.seeded)}/"
+                          f"{len(toks)} {stats} limiter_suppressed="
+                          f"{limiter.suppressed} bypassed="
+                          f"{getattr(limiter, 'bypassed', 0)}",
+                          flush=True)
                 for ev in events:
                     etype = ev.get("event_type")
                     if etype == "book":
