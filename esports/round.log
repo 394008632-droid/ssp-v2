@@ -3213,3 +3213,61 @@ skip val-sen-100t1-2026-12-19: already bought
 07:33:28 | INFO    | [VALORANT] API 返回 6 個事件
 07:33:28 | INFO    | 流動性過濾後: 19/23 場
 07:34:10 | INFO    | [1/12] CS2 [nodata] | FlyQuest vs BC.Game Esports | 市價=0.625
+07:34:19 | INFO    | [2/12] CS2 [nodata] | ENCELADE vs POOHANK | 市價=1.000
+07:34:24 | INFO    | [3/12] VALORANT [real] | Sentinels vs 100 Thieves | 市價=0.001
+07:34:33 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting value: line 1 column 1 (char 0)
+07:34:43 | INFO    | [4/12] VALORANT [real] | Gen.G Esports vs Rex Regum Qeon | 市價=0.675
+07:34:48 | INFO    | [5/12] CS2 [nodata] | Kazakhstan vs Lithuania | 市價=0.004
+07:34:55 | INFO    | [6/12] DOTA2 [partial] | Xtreme Gaming vs Yakult Brothers | 市價=1.000
+07:35:06 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting value: line 1 column 1 (char 0)
+07:35:12 | INFO    | [7/12] DOTA2 [partial] | Cloud Rising vs Team Tidebound | 市價=0.000
+07:35:22 | INFO    | [8/12] CS2 [nodata] | Phantom vs GLITCH | 市價=0.775
+07:35:31 | INFO    | [9/12] VALORANT [real] | Nongshim RedForce vs QT DIG∞ | 市價=0.695
+07:35:39 | INFO    | [10/12] CS2 [nodata] | Inner Circle Esports vs B8 | 市價=0.385
+07:35:45 | INFO    | [11/12] CS2 [nodata] | NAVI Junior vs QUAZAR | 市價=0.345
+07:35:50 | INFO    | [12/12] LOL [real] | Lille Esport vs Galions Sharks | 市價=0.000
+07:36:01 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting value: line 1 column 1 (char 0)
+07:36:10 | INFO    | ========================================================================
+07:36:10 | INFO    | 預測摘要
+07:36:10 | INFO    | ========================================================================
+07:36:10 | INFO    |   [CS2 BO3 nodata] FlyQuest vs BC.Game Esports | 市價 0.625 → 模型 0.619 (edge -0.006) | conf 0.38 | AVOID
+07:36:10 | INFO    |      本場無可用真實戰績與地圖數據，因此以 Polymarket 系列賽價格 0.625 為核心訊號。依 BO3 獨立地圖模型回推，單圖勝率約落在 0.58 附近。由於資料品質為 nodata，僅能給出低信心度的校準估計，並保...
+07:36:10 | INFO    |   [CS2 BO3 nodata] ENCELADE vs POOHANK | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.50 | AVOID
+07:36:10 | INFO    |      本場無任何真實戰績或地圖數據，唯一有效訊號是 Polymarket 系列賽價格 1.000 且成交量可觀，顯示市場認定 ENCELADE 具壓倒性優勢。由 BO3 系列賽勝率反推，單圖勝率應在 0.95 附近，但受 0....
+07:36:10 | INFO    |   [VALORANT BO3 real] Sentinels vs 100 Thieves | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.32 | AVOID
+07:36:10 | INFO    |      市場對 Sentinels 系列賽勝率給到 0.001，屬極端訊號，因此單圖勝率需大幅下修並貼近下限。可是雙方近10場同為6勝4負、近期 H2H 互有 2:0，現有真實戰績不足以獨立證明 A 單圖必敗。缺少地圖池與先發資...
+07:36:10 | INFO    |   [VALORANT BO3 real] Gen.G Esports vs Rex Regum Qeon | 市價 0.675 → 模型 0.691 (edge +0.015) | conf 0.62 | HOLD
+07:36:10 | INFO    |      Gen.G 近10場勝率與對手質量略優於 RRQ，且市場系列賽價格隱含的單圖勝率約在 0.62 附近。RRQ 雖有零星擊敗 Nongshim RedForce 的表現，但整體 3勝7負、穩定性不足。由於缺少地圖池與單圖數...
+07:36:10 | INFO    |   [CS2 BO3 nodata] Kazakhstan vs Lithuania | 市價 0.004 → 模型 0.050 (edge +0.045) | conf 0.32 | AVOID
+07:36:10 | INFO    |      本場完全缺乏真實戰績與地圖數據，唯一可依據的是市場價格，而 0.004 的系列賽報價隱含單圖勝率極低。依 BO3 換算後單圖勝率約在 0.04 附近，但考慮到報價可能失真與哈薩克 CS 選手基礎，略微上調至 0.10。資...
+07:36:10 | INFO    |   [DOTA2 BO3 partial] Xtreme Gaming vs Yakult Brothers | 市價 1.000 → 模型 0.931 (edge -0.068) | conf 0.55 | AVOID
+07:36:10 | INFO    |      Xtreme Gaming 雖近期 4勝6負且連敗，但市場對其系列賽給出極高定價，反映對手 Yakult Brothers 資訊不足下仍被視為明顯劣勢方。將系列賽強勢轉換為單圖勝率需打折，因此給 A 約 0.84。因 B...
+07:36:10 | INFO    |   [DOTA2 BO3 partial] Cloud Rising vs Team Tidebound | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.30 | AVOID
+07:36:10 | INFO    |      Polymarket系列赛A胜概率接近0，表明市场极度看衰Cloud Rising，但单图存在变数；Tidebound近10场4胜6负并不强势，因此A队单图胜率不会极低，校准为0.10。由于A队无数据、B队数据有限，co...
+07:36:10 | INFO    |   [CS2 BO3 nodata] Phantom vs GLITCH | 市價 0.775 → 模型 0.771 (edge -0.004) | conf 0.38 | AVOID
+07:36:10 | INFO    |      本場無任何真實近期戰績或地圖數據，因此不編造隊伍狀態，僅以 Polymarket 系列賽價格作為主要錨點。將 0.775 的 BO3 系列賽勝率粗略換算後，Phantom 的單圖勝率約落在 0.69。由於資料品質為 no...
+07:36:10 | INFO    |   [VALORANT BO3 real] Nongshim RedForce vs QT DIG∞ | 市價 0.695 → 模型 0.691 (edge -0.004) | conf 0.60 | HOLD
+07:36:10 | INFO    |      根據市場系列賽勝率 0.695 反推，BO3 單圖勝率約 0.63。Nongshim 近期對手較強但勝率僅五成，QT DIG 狀態較好但對手偏弱，綜合評估後給予 A 隊約 0.63 的單圖勝率。資料有限，信心中等。
+07:36:10 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs B8 | 市價 0.385 → 模型 0.381 (edge -0.004) | conf 0.35 | AVOID
+07:36:10 | INFO    |      本場完全沒有真實近期戰績或地圖數據，只能以 Polymarket 的系列賽價格 0.385 反推單圖勝率，約落在 0.42 附近。名氣面上 B8 略優於 Inner Circle，但這不足以支撐大幅偏離市場的判斷。由於資...
+07:36:10 | INFO    |   [CS2 BO3 nodata] NAVI Junior vs QUAZAR | 市價 0.345 → 模型 0.352 (edge +0.007) | conf 0.30 | AVOID
+07:36:10 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格 0.345 反推單圖勝率，約落在 0.40 附近。為避免對青訓隊名氣過度定價，我不偏離市場隱含值太多，僅做小幅校準。由於資料嚴重不足，信心度壓...
+07:36:10 | INFO    |   [LOL BO1 real] Lille Esport vs Galions Sharks | 市價 0.000 → 模型 0.400 (edge +0.400) | conf 0.55 | AVOID
+07:36:10 | INFO    |      Galions Sharks 近期整體戰績與直接交手皆優於 Lille Esport，因此 Lille 應為略低於五成的弱勢方。不過 Lille 近5場取得3勝，BO1 波動大，雙方差距不宜拉得過開。綜合近期狀態優先於名...
+07:36:10 | INFO    | ------------------------------------------------------------------------
+07:36:10 | INFO    | 總場次: 12 | 價值單: 0
+07:36:10 | INFO    | 平均 |edge|: 0.0586 | 最大 |edge|: 0.4000
+07:36:10 | INFO    | JSON → outputs/predictions_20261220_073320.json
+07:36:10 | INFO    | CSV  → outputs/predictions_20261220_073320.csv
+07:36:10 | INFO    | 完成 | run_id=20261220_073320 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 2,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 4,
+  "losses": 7,
+  "win_rate": 0.364,
+  "total_pnl_per_unit": 23.77,
+  "roi": 2.161
+}
+=== round done ===
