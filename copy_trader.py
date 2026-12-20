@@ -38,6 +38,7 @@ TARGETS = {
     "DolphinBaller": "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4",
     "fekefee": "0x6acc53b652be5105fe12e90abe825b24bcfe6a11",
     "goofyseal8299": "0xbe5334f738b8df35ae2885fbbd552fe2bafbc1db",
+    "goofytoad7185": "0x508787dd6b0070a26fccc06fd58fbad492c11c10",
 }
 TARGET_WALLET = TARGETS["DolphinBaller"]
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
