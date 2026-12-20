@@ -34,7 +34,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"  # DolphinBaller
+TARGETS = {
+    "DolphinBaller": "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4",
+    "fekefee": "0x6acc53b652be5105fe12e90abe825b24bcfe6a11",
+    "goofyseal8299": "0xbe5334f738b8df35ae2885fbbd552fe2bafbc1db",
+}
+TARGET_WALLET = TARGETS["DolphinBaller"]
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
 CLOB_API = "https://clob.polymarket.com"
@@ -143,9 +148,9 @@ class Http:
         return r.json()
 
 
-def fetch_activity(http: Http, limit: int = 50) -> list[dict]:
+def fetch_activity(http: Http, limit: int = 50, wallet: str = TARGET_WALLET) -> list[dict]:
     payload = http.get_json(f"{DATA_API}/v2/activity",
-                            {"user": TARGET_WALLET, "limit": limit, "type": "TRADE"})
+                            {"user": wallet, "limit": limit, "type": "TRADE"})
     rows = payload.get("data", []) if isinstance(payload, dict) else payload
     return sorted(rows, key=lambda r: r.get("timestamp") or 0)
 
@@ -227,7 +232,7 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     token = str(row["token_id"])
     his = float(row["price"])
     age = time.time() - float(row["timestamp"])
-    entry = {"ts": now_iso(), "action": "buy_signal", "title": row.get("title"),
+    entry = {"ts": now_iso(), "wallet": row.get("_wallet"), "action": "buy_signal", "title": row.get("title"),
              "outcome": row.get("outcome"), "slug": row.get("slug"),
              "token_id": token, "his_price": his, "his_size": row.get("size"),
              "signal_age_s": round(age, 1)}
@@ -281,7 +286,7 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
 def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
     token = str(row["token_id"])
     his = float(row["price"])
-    entry = {"ts": now_iso(), "action": "sell_signal", "title": row.get("title"),
+    entry = {"ts": now_iso(), "wallet": row.get("_wallet"), "action": "sell_signal", "title": row.get("title"),
              "outcome": row.get("outcome"), "slug": row.get("slug"),
              "token_id": token, "his_price": his, "his_size": row.get("size"),
              "signal_age_s": round(time.time() - float(row["timestamp"]), 1)}
@@ -366,13 +371,27 @@ def main() -> int:
         log(f"baseline: {len(rows)} historical trades marked seen, "
             "copying only new trades from now")
     else:
+        done = set(state.get("baselined_targets", ["DolphinBaller"]))
+        for name, wallet in TARGETS.items():
+            if name not in done:
+                rows = fetch_activity(http, limit=100, wallet=wallet)
+                state["seen"].extend(signal_key(r) for r in rows)
+                done.add(name)
+                log(f"baseline {name}: {len(rows)} historical trades marked seen")
+        state["baselined_targets"] = sorted(done)
+        save_state(state)
         log(f"resumed: {len(state['positions'])} open copy position(s), "
             f"exposure ${open_exposure(state):.2f}, "
             f"realized today ${realized_today(state):.2f}")
     last_settle = 0.0
     while True:
         try:
-            rows = fetch_activity(http)
+            rows = []
+            for name, wallet in TARGETS.items():
+                for r in fetch_activity(http, wallet=wallet):
+                    r["_wallet"] = name
+                    rows.append(r)
+            rows.sort(key=lambda r: r.get("timestamp") or 0)
             seen = set(state["seen"])
             fresh = [r for r in rows if signal_key(r) not in seen]
             for row in fresh:
