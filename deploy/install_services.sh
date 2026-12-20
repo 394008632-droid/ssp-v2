@@ -18,4 +18,4 @@ if [ -n "$https_proxy" ]; then
   chmod 600 /home/hatch/workspace/openclaw/proxy.env
 fi
 systemctl daemon-reload
-systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-wechat-notify openclaw-gateway
+systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-wechat-notify openclaw-gateway

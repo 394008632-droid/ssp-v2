@@ -34,12 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-TARGETS = {
-    "DolphinBaller": "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4",
-    "fekefee": "0x6acc53b652be5105fe12e90abe825b24bcfe6a11",
-    "goofyseal8299": "0xbe5334f738b8df35ae2885fbbd552fe2bafbc1db",
-}
-TARGET_WALLET = TARGETS["DolphinBaller"]
+TARGETS = {}  # live copy stopped by user 2026-12-20
+TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
 CLOB_API = "https://clob.polymarket.com"
