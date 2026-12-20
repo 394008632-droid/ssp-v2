@@ -42,6 +42,11 @@ class Feed:
     def momentum(self, secs):
         now = time.time(); old = [p for t, p in self.prices if t <= now-secs]
         return math.log(self.prices[-1][1]/old[-1]) if old else 0.0
+    def window_open(self, start):
+        r = self.c.get("https://api.binance.com/api/v3/klines",
+                       params={"symbol": "BTCUSDT", "interval": "1m",
+                               "startTime": start*1000, "limit": 1})
+        k = r.json(); return float(k[0][1]) if k else None
     def market(self, tf, start):
         slug = f"btc-updown-{tf//60}m-{start}"
         d = self.g.get("https://gamma-api.polymarket.com/events",
@@ -69,9 +74,9 @@ def main():
                 if key not in windows:
                     mk = f.market(tf, start)
                     if not mk: continue
-                    windows[key] = {"open": price, "slug": mk[0], "tokens": mk[1],
+                    windows[key] = {"open": f.window_open(start) or price, "slug": mk[0], "tokens": mk[1],
                                     "signalled": False, "trace": []}
-                    log({"type": "window_open", "tf": tf, "slug": mk[0], "open": price})
+                    log({"type": "window_open", "tf": tf, "slug": mk[0], "open": windows[key]["open"]})
                 w = windows[key]; t_rem = start + tf - now
                 if t_rem <= 0: continue
                 sigma = f.sigma_1m * math.sqrt(t_rem/60)
