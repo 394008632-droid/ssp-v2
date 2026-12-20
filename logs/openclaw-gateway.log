@@ -7962,3 +7962,5 @@ Run `openclaw plugins update --all` to retry.
 Run `openclaw plugins update --all` to retry.
 2026-12-20T22:32:20.550+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
  | 1
+2026-12-20T22:59:50.007+08:00 [event-loop] main-thread stall: elapsedMs=715 task="scheduler:wake" taskMs=658 stallStartMs=1797778781800 stallEndMs=1797778782515 reportedAtMs=1797778790003
+2026-12-20T23:02:20.244+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
