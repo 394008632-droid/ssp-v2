@@ -15,7 +15,7 @@ def klines(c, start, end):
     t = start
     while t < end:
         r = c.get("https://api.binance.com/api/v3/klines", params={
-            "symbol": "BTCUSDT", "interval": "1m", "startTime": t*1000,
+            "symbol": "BTCUSDC", "interval": "1m", "startTime": t*1000,
             "endTime": end*1000, "limit": 1000}); r.raise_for_status()
         ks = r.json()
         if not ks: break
@@ -35,7 +35,7 @@ def window(c, tf, start, kl):
                 "tokenId": tok, "start": start, "end": start+tf, "bucketSeconds": 60})
             hist[side] = {x["timestamp"]: x["price"] for x in r.json().get("data", [])}
         if start not in kl: return None
-        open_p = kl[start][0]
+        open_p = ((d[0].get("eventMetadata") or {}).get("priceToBeat") or kl[start][0])
         # sigma from prior 120 1m closes
         closes = [kl[t][1] for t in range(start-120*60, start, 60) if t in kl]
         rets = [math.log(b/a) for a, b in zip(closes, closes[1:])]
@@ -57,7 +57,7 @@ def window(c, tf, start, kl):
                     return {"tf": tf, "start": start, "side": side, "ask": round(ask,3),
                             "fair": round(fair,3), "edge": round(edge,3),
                             "t_rem": t_rem, "win": side == outcome,
-                            "pnl": round((1-ask) if side == outcome else -ask, 3),
+                            "pnl": round(((1-ask) if side == outcome else -ask) - 0.05*ask*(1-ask), 3),
                             "bucket": round(ask*10)/10}
         return {"tf": tf, "start": start, "side": None}
     except Exception:
