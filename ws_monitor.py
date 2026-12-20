@@ -173,7 +173,7 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
             }
     ordered = sorted(toks.items(), key=lambda kv: kv[1]["liquidity"])
     try:
-        with open(REJECTED_PATH, "a") as f:
+        with open(REJECTED_PATH, "w") as f:  # latest scan only, no bloat
             for rec in rejected:
                 f.write(json.dumps(rec) + "\n")
     except OSError:

@@ -176,3 +176,6 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+# RTDS activity appears taker-side only; maker fills of target wallets
+# may never appear. data-api polling fallback lives in audit cron.
