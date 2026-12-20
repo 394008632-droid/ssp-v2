@@ -95,6 +95,13 @@ def market_kind(question: str) -> str:
         # player-prop touchdown rule, which only hangs No and so rejected
         # both Over/Under sides of this category entirely.
         return "ou"
+    if "passing touchdowns o/u" in q:
+        # NFL player passing-TD O/U is Over/Under, not Yes/No (tmills
+        # fill 2026-12-20 10:48 CST: Kyle McCord Passing Touchdowns
+        # O/U 0.5 Under @0.02 x124). The touchdown player-prop rule
+        # below only hangs No and rejected both sides, so WS never
+        # subscribed this token (coverage miss, audit 2026-12-20).
+        return "ou"
     if "goals" in q or "assists" in q or "touchdown" in q:
         return "player_prop"
     if "draw at halftime" in q or "both teams to score" in q:
@@ -274,6 +281,10 @@ def side_ok(title: str, outcome: str, slug: str = "") -> bool:
     if kind == "ou" and "total touchdowns" in (title or "").lower():
         # Team total-touchdowns: Under only, like team totals (his
         # 2026-12-19 fill was Under 2.5; no Over evidence).
+        return outcome == "Under"
+    if kind == "ou" and "Passing Touchdowns O/U" in (title or ""):
+        # Player passing-TD: Under only (his 2026-12-20 fill was
+        # Under 0.5; Over is the adverse longshot side).
         return outcome == "Under"
     if kind == "spread":
         m = re.search(r"Spread:\s*(.+?)\s*\(([+-]?[\d.]+)\)", title or "")
