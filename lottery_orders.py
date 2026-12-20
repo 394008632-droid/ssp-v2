@@ -223,9 +223,8 @@ def eligible(market: dict, now: datetime) -> bool:
     # Player-prop / exact-score No sides are safe at any volume; fresh
     # prop markets sit below the volume floor until the fat-finger flow
     # arrives (Gordon 2+ fill missed 2026-12-18 for exactly this).
-    if kind not in ("player_prop", "exact_score") and \
-            float(market.get("volume") or 0) < MIN_VOLUME:
-        return False
+    # Zero-volume thin books are his habitat (Titans team-TD missed
+    # 2026-12-20 via MIN_VOLUME floor); no volume floor for any kind.
     # Derivative market types tmills trades (quarter/half spreads, team
     # totals, quarter totals, corners) carry higher book liquidity once
     # hunters pile in; cap them at 2000 instead of 50 so coverage does
