@@ -118,6 +118,31 @@ def fingerprint_match(delta: float) -> str | None:
     return None
 
 
+def is_exact_score_any_other(title: str, slug: str = "") -> bool:
+    low = (title or "").lower()
+    return "exact score" in low and "any other" in low
+
+
+def is_specific_exact_score(title: str, slug: str = "") -> bool:
+    """Concrete scoreline market (``Exact Score: Everton 1 - 5
+    Sunderland?``), as opposed to Any Other / Exact Margin.
+
+    0xf2f66c's 0.95->0.99 main line (2026-12-20 14:23 CST fills:
+    Ipswich 5-0, Hull 4-3, Everton 1-5, Coventry 4-3, all No @0.95)
+    lives here. Live ``lottery_orders.side_ok`` deliberately admits
+    only Any Other / Exact Margin No, so these tokens never entered
+    the shadow pool and every fill classified not_in_pool_unknown.
+    Shadow selection admits the No side as its own probe template;
+    live side_ok semantics are unchanged (no live orders)."""
+    low = (title or "").lower()
+    if "exact margin" in low or "any other" in low:
+        return False
+    if "exact score" in low:
+        return True
+    s = slug or ""
+    return "-exact-score-" in s and "any-other" not in s
+
+
 def bucket_of(meta: dict) -> str:
     """Sub-bucket for lead-time/timeout stats; never pool rhythms.
 
@@ -134,6 +159,14 @@ def bucket_of(meta: dict) -> str:
         return "exact_margin_tie" if "tie" in title else "exact_margin_002"
     if "passing touchdowns" in title or "total touchdowns" in title:
         return "ou_touchdown_under"
+    # Specific scoreline / Any Other are separate probe rhythms
+    # (0.95 maker vs 0.02 lottery); never pool them as "exact_score".
+    if is_specific_exact_score(meta.get("title") or "",
+                               meta.get("slug") or ""):
+        return "exact_score_specific"
+    if is_exact_score_any_other(meta.get("title") or "",
+                                meta.get("slug") or ""):
+        return "exact_score_any_other"
     return meta.get("kind") or "unknown"
 
 
@@ -154,12 +187,29 @@ def template_of(title: str, slug: str, kind: str | None,
         return 3, "probe_ufc_futures", "probe"
     if kind == "exact_score" and "any other" in low:
         return 3, "probe_exact_score_any_other", "probe"
+    if kind == "exact_score" and is_specific_exact_score(title, slug):
+        # Own probe template: 0.94-0.97 maker band, statistically
+        # isolated from Any Other and from the 0.02 target pool.
+        return 3, "probe_exact_score_specific", "probe"
     if (slug or "").startswith("nfl-") and "2h spread" in low:
         return 0, "nfl_2h_spread", "target"
     if ("passing touchdowns" in low or "total touchdowns" in low) \
             and outcome == "Under":
         return 1, "ou_touchdown_under", "target"
     return 2, f"target_{kind or 'unknown'}", "target"
+
+
+def shadow_side_ok(title: str, outcome: str, slug: str = "",
+                   kind: str | None = None) -> bool:
+    """Shadow-pool side selection. Identical to live ``side_ok``
+    except specific Exact Score markets, whose No side enters the
+    probe pool for observation (0xf2f66c 0.95->0.99 line). The Yes
+    side never enters. This does NOT change live side_ok: the
+    paused lottery line still cannot hang these markets."""
+    if kind == "exact_score" and is_specific_exact_score(title, slug):
+        return outcome == "No"
+    from lottery_orders import side_ok
+    return side_ok(title, outcome, slug)
 
 
 def subscription_batches(tokens: list, size: int = SUBSCRIBE_BATCH) -> list:
@@ -648,11 +698,16 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
     (2) event_start_time window 6h-14d from gameStartTime, else the
     parent event's startTime (fanout), else endDate, (3) liquidity
     50/2000 kept as prior/sort label, never a reject -- zero and
-    >2000 liquidity both enter for observation. side_ok still picks
-    the non-adverse side. Probe pool (exact-score Any Other / UFC
-    futures) statistically isolated; no token cap by default.
+    >2000 liquidity both enter for observation. shadow_side_ok
+    picks the non-adverse side (= live side_ok, plus specific
+    Exact Score No as probe; Yes never enters). Probe pool
+    (exact-score Any Other + specific scorelines / UFC futures)
+    statistically isolated; no token cap by default. Specific
+    scorelines carry kind="exact_score" (market_kind title rule)
+    and sportsMarketType="soccer_exact_score" (enumerated), so
+    maker_band BUY 0.94-0.97 / exit SELL band apply to them.
     """
-    from lottery_orders import market_kind, parse_dt, parse_list, side_ok
+    from lottery_orders import market_kind, parse_dt, parse_list
     now = time.time() if now is None else now
     toks: dict[str, dict] = {}
     rejected = []
@@ -695,7 +750,7 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
                 continue  # beyond 14d window
         liq = float(m.get("liquidity") or 0)
         for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
-            if not side_ok(title, outcome, slug):
+            if not shadow_side_ok(title, outcome, slug, kind):
                 if len(rejected) < 200:
                     rejected.append({
                         "ts": time.time(), "slug": slug, "title": title,
@@ -753,7 +808,31 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
     return dict(picked[:limit])
 
 
-def scan_shadow_markets(http) -> list[dict]:
+POOL_ALERTS_PATH = os.path.join(ROOT, "lottery", "pool_alerts.jsonl")
+POOL_SHRINK_ALERT_RATIO = 0.80   # new < 80% of prev -> alert
+SCAN_PAGE_RETRIES = 3
+
+
+def _get_json_retry(http, url, params, retries=SCAN_PAGE_RETRIES,
+                    sleep_fn=time.sleep):
+    """One Gamma page with retries. A single read timeout used to
+    abort the whole day slice (2026-12-20 14:35 CST restart: day=0
+    offset=200 timed out, pool silently halved 28,068 -> 14,864,
+    ou_touchdown_under 135 -> 6). Retry, then raise so the caller
+    marks the scan incomplete instead of trusting a truncated pool."""
+    last = None
+    for attempt in range(retries):
+        try:
+            return http.get_json(url, params)
+        except Exception as exc:  # noqa: BLE001 - retry any page error
+            last = exc
+            if attempt + 1 < retries:
+                sleep_fn(2.0 * (attempt + 1))
+    raise last
+
+
+def scan_shadow_markets(http, stats: dict | None = None,
+                        sleep_fn=time.sleep) -> list[dict]:
     """Gamma /events fanout: every market of every sports event in
     the 6h-14d window, tagged with parent game_id/event start.
 
@@ -762,8 +841,16 @@ def scan_shadow_markets(http) -> list[dict]:
     ordering (zero-volume thin books are the habitat), pagination by
     endDate ascending. UFC champion futures (outside window) pulled
     by event slug as probe. Read-only.
+
+    ``stats`` (optional out-param): pages_failed / failed_pages /
+    complete. A page that still fails after retries truncates its
+    day slice, so the scan is incomplete and load_universe must
+    merge the previous pool rather than silently shrink coverage.
     """
     from datetime import timedelta
+    if stats is not None:
+        stats.update({"pages_failed": 0, "failed_pages": [],
+                      "complete": True})
     now = datetime.now(timezone.utc)
     params = {
         "active": "true", "closed": "false", "tag_id": "1",
@@ -775,6 +862,19 @@ def scan_shadow_markets(http) -> list[dict]:
     }
     found: list[dict] = []
     seen: set = set()
+
+    def _add(events):
+        for event in events if isinstance(events, list) else []:
+            for m in event.get("markets") or []:
+                if m.get("id") in seen:
+                    continue
+                seen.add(m.get("id"))
+                m["_event_game_id"] = event.get("gameId")
+                m["_event_slug"] = event.get("slug")
+                m["_event_start_time"] = (event.get("startTime")
+                                          or event.get("endDate"))
+                found.append(m)
+
     # Gamma rejects offset >~2000 (422); slice the window by day so
     # far-out games (his 284h Bengals exact-margin) are not truncated
     # by the nearest-first pagination cap.
@@ -789,43 +889,87 @@ def scan_shadow_markets(http) -> list[dict]:
                       "end_date_max": hi.strftime("%Y-%m-%dT%H:%M:%SZ")}
         for offset in range(0, 2000, 100):
             try:
-                events = http.get_json(f"{GAMMA_API}/events",
-                                       {**day_params, "offset": str(offset)})
+                events = _get_json_retry(
+                    http, f"{GAMMA_API}/events",
+                    {**day_params, "offset": str(offset)},
+                    sleep_fn=sleep_fn)
             except Exception as exc:
-                print(f"shadow scan day={day} offset={offset} failed: "
-                      f"{exc}", flush=True)
+                print(f"shadow scan day={day} offset={offset} failed "
+                      f"after retries: {exc} (scan INCOMPLETE)",
+                      flush=True)
+                if stats is not None:
+                    stats["pages_failed"] += 1
+                    stats["failed_pages"].append(
+                        {"day": day, "offset": offset,
+                         "error": str(exc)[:200]})
+                    stats["complete"] = False
                 break
             if not isinstance(events, list) or not events:
                 break
-            for event in events:
-                for m in event.get("markets") or []:
-                    if m.get("id") in seen:
-                        continue
-                    seen.add(m.get("id"))
-                    m["_event_game_id"] = event.get("gameId")
-                    m["_event_slug"] = event.get("slug")
-                    m["_event_start_time"] = (event.get("startTime")
-                                              or event.get("endDate"))
-                    found.append(m)
+            _add(events)
     try:
-        events = http.get_json(
-            f"{GAMMA_API}/events",
-            {"slug": "who-will-become-a-ufc-champion-in-2026"})
-        for event in events if isinstance(events, list) else []:
-            for m in event.get("markets") or []:
-                if m.get("id") in seen:
-                    continue
-                seen.add(m.get("id"))
-                m["_event_game_id"] = event.get("gameId")
-                m["_event_slug"] = event.get("slug")
-                m["_event_start_time"] = (event.get("startTime")
-                                          or event.get("endDate"))
-                found.append(m)
+        _add(_get_json_retry(
+            http, f"{GAMMA_API}/events",
+            {"slug": "who-will-become-a-ufc-champion-in-2026"},
+            sleep_fn=sleep_fn))
     except Exception as exc:
-        print(f"champion futures scan failed: {exc}", flush=True)
-    print(f"shadow scan: {len(found)} markets from event fanout",
+        print(f"champion futures scan failed after retries: {exc} "
+              f"(scan INCOMPLETE)", flush=True)
+        if stats is not None:
+            stats["pages_failed"] += 1
+            stats["failed_pages"].append(
+                {"day": "ufc_futures", "offset": 0,
+                 "error": str(exc)[:200]})
+            stats["complete"] = False
+    print(f"shadow scan: {len(found)} markets from event fanout"
+          f"{'' if not stats or stats['complete'] else ' INCOMPLETE'}",
           flush=True)
     return found
+
+
+def merge_prev_pool(new: dict, prev: dict, now: float) -> dict:
+    """Union with previous pool after an incomplete scan: keep prev
+    tokens still outside the 6h window (probe futures end far out;
+    end_ts=None kept). New meta wins. Observation only -- a token
+    that closed meanwhile just sits quiet until the next complete
+    scan prunes it; silently losing half the pool is worse."""
+    merged = dict(new)
+    for tok, meta in (prev or {}).items():
+        if tok in merged:
+            continue
+        end_ts = (meta or {}).get("end_ts")
+        if end_ts is not None and end_ts < now + WINDOW_MIN_HOURS * 3600:
+            continue
+        merged[tok] = meta
+    return merged
+
+
+def pool_shrink_check(prev_n: int, new_n: int, final_n: int,
+                      complete: bool, failed_pages=None,
+                      alerts_path: str | None = POOL_ALERTS_PATH,
+                      now: float | None = None) -> dict | None:
+    """Alert (journal + pool_alerts.jsonl) when a rescan shrinks the
+    pool by >20% or was incomplete. Returns the alert rec or None.
+    Coverage must never shrink silently (28,068 -> 14,864 incident)."""
+    now = time.time() if now is None else now
+    shrunk = bool(prev_n and new_n < POOL_SHRINK_ALERT_RATIO * prev_n)
+    if not shrunk and complete:
+        return None
+    rec = {"event": "pool_shrink_alert", "ts": now,
+           "prev_pool_tokens": prev_n, "scanned_pool_tokens": new_n,
+           "final_pool_tokens": final_n,
+           "shrink_ratio": (round(new_n / prev_n, 4) if prev_n else None),
+           "scan_complete": complete,
+           "failed_pages": failed_pages or [],
+           "merged_prev_pool": final_n > new_n}
+    print(f"POOL_ALERT {rec}", flush=True)
+    if alerts_path:
+        try:
+            with open(alerts_path, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+        except OSError:
+            pass
+    return rec
 
 
 def tokens_from_state(limit: int = MAX_TOKENS) -> dict:
@@ -844,15 +988,27 @@ def tokens_from_state(limit: int = MAX_TOKENS) -> dict:
 
 
 def load_universe() -> dict:
-    """Fresh scan; persisted snapshot, then state, as fallbacks."""
+    """Fresh scan; persisted snapshot, then state, as fallbacks.
+
+    Incomplete scan (a Gamma page failed after retries) merges the
+    previous pool instead of replacing it with the truncated scan;
+    a >20% shrink alerts even when the scan claims completeness."""
+    try:
+        prev = json.load(open(TOKENS_PATH))["tokens"]
+    except Exception:
+        prev = {}
     try:
         from copy_trader import Http
-        toks = tokens_from_markets(scan_shadow_markets(Http()))
+        stats: dict = {}
+        toks = tokens_from_markets(
+            scan_shadow_markets(Http(), stats=stats))
         if toks:
-            try:
-                prev = json.load(open(TOKENS_PATH))["tokens"]
-            except Exception:
-                prev = {}
+            scanned_n = len(toks)
+            if not stats.get("complete", True) and prev:
+                toks = merge_prev_pool(toks, prev, time.time())
+            pool_shrink_check(len(prev), scanned_n, len(toks),
+                              stats.get("complete", True),
+                              stats.get("failed_pages"))
             stamp_first_seen(toks, prev, time.time())
             with open(TOKENS_PATH, "w") as f:
                 json.dump({"ts": time.time(), "tokens": toks}, f)
@@ -860,12 +1016,8 @@ def load_universe() -> dict:
         print("scan returned no tokens, using fallback", flush=True)
     except Exception as exc:
         print(f"scan failed ({exc}), using fallback", flush=True)
-    try:
-        saved = json.load(open(TOKENS_PATH))["tokens"]
-        if saved:
-            return saved
-    except Exception:
-        pass
+    if prev:
+        return prev
     return tokens_from_state()
 
 
@@ -1145,13 +1297,20 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                             if token not in tracker.seeded:
                                 stats["unseeded_dropped"] += 1
                                 continue
-                            if not should_log_delta(token, delta,
-                                                    size - delta, size,
-                                                    is_watch or is_exit):
+                            # Maker-band (0.94-0.97 exact-score BUY)
+                            # increments are watch too: his ~1400-share
+                            # 0.95 bid must not fall into the 1/10
+                            # crc sample (it did before 2026-12-20 --
+                            # is_maker was never passed here).
+                            if not should_log_delta(
+                                    token, delta, size - delta, size,
+                                    is_watch or is_maker or is_exit):
                                 stats["sampled_out"] += 1
                                 continue
-                            _prio = bool(delta > 0 and is_watch
-                                         and fingerprint_match(delta))
+                            _prio = bool(delta > 0 and (
+                                (is_watch and fingerprint_match(delta))
+                                or (is_maker and not is_exit
+                                    and delta >= 80)))
                             if not limiter.allow(priority=_prio):
                                 continue
                             rec = {

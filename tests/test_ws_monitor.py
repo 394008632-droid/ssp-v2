@@ -441,7 +441,8 @@ def test_bid002_registry_complement_and_fill_ratio():
 
 def test_signal_type_baseline_vs_incremental():
     from miss_reason import classify_signal_type
-    fill = {"token": "a", "slug": "s", "size": 1288, "trade_ts": 1000.0}
+    fill = {"token": "a", "slug": "s", "size": 1288, "price": 0.02,
+            "trade_ts": 1000.0}
     gone = [{"token": "a", "slug": "s", "side": "BUY", "price": 0.02,
              "delta_size": -1288.0, "prev_size": 1288.0, "ts": 998.0,
              "via_complement": True}]
@@ -453,3 +454,220 @@ def test_signal_type_baseline_vs_incremental():
     kind, lead, _ = classify_signal_type(fill, pos)
     assert kind == "incremental_fill" and lead == 600.0
     assert classify_signal_type(fill, [])[0] == "no_signal"
+
+
+def _exact_market(slug, title, smt="soccer_exact_score"):
+    return {"question": title, "slug": slug,
+            "clobTokenIds": f'["{slug}-yes", "{slug}-no"]',
+            "outcomes": '["Yes", "No"]', "liquidity": 5,
+            "sportsMarketType": smt,
+            "gameStartTime": "2026-12-26T20:00:00Z",
+            "endDate": "2026-12-26T20:00:00Z"}
+
+
+def test_specific_exact_score_no_enters_probe_yes_does_not():
+    # 0xf2f66c 2026-12-20 14:23 CST: Everton 1-5 No @0.95 etc. were
+    # not_in_pool_unknown because live side_ok admits only Any
+    # Other / Exact Margin. Shadow pool admits specific No as its
+    # own probe template; Yes never; live side_ok unchanged.
+    from datetime import datetime, timezone
+    from lottery_orders import side_ok
+    from ws_monitor import (bucket_of, maker_band, shadow_side_ok,
+                            template_of, tokens_from_markets)
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp()
+    title = "Exact Score: Everton FC 1 - 5 Sunderland AFC?"
+    slug = "epl-eve-sun-2026-12-26-exact-score-1-5"
+    assert not side_ok(title, "No", slug)          # live unchanged
+    assert shadow_side_ok(title, "No", slug, "exact_score")
+    assert not shadow_side_ok(title, "Yes", slug, "exact_score")
+    toks = tokens_from_markets([_exact_market(slug, title)], now=now,
+                               rejected_path=None)
+    assert f"{slug}-yes" not in toks
+    meta = toks[f"{slug}-no"]
+    assert meta["pool"] == "probe"
+    assert meta["template"] == "probe_exact_score_specific"
+    assert meta["kind"] == "exact_score"
+    assert meta["sports_market_type"] == "soccer_exact_score"
+    assert meta["outcome"] == "No"
+    # kind triggers the maker band his 0.95 bid rests in.
+    assert maker_band("BUY", 0.95, meta["kind"], meta)
+    assert maker_band("BUY", 0.94, meta["kind"], meta)
+    assert maker_band("BUY", 0.97, meta["kind"], meta)
+    assert not maker_band("BUY", 0.98, meta["kind"], meta)
+    assert bucket_of(meta) == "exact_score_specific"
+    assert template_of(title, slug, "exact_score", "No") == \
+        (3, "probe_exact_score_specific", "probe")
+    from shadow_sim import bucket_of as sim_bucket_of
+    assert sim_bucket_of(meta) == "exact_score_specific"
+
+
+def test_any_other_still_probe_exact_margin_still_target():
+    from datetime import datetime, timezone
+    from ws_monitor import bucket_of, tokens_from_markets
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc).timestamp()
+    markets = [
+        _exact_market("epl-eve-sun-2026-12-26-exact-score-any-other",
+                      "Exact Score: Any Other Score?"),
+        _exact_market("nfl-ne-kc-2026-12-22-exact-margin-tie",
+                      "Exact Margin: Tie", smt="exact_margin"),
+        _exact_market("epl-cov-che-2026-12-27-exact-score-4-3",
+                      "Exact Score: Coventry City FC 4 - 3 Chelsea FC?"),
+    ]
+    toks = tokens_from_markets(markets, now=now, rejected_path=None)
+    by_slug = {m["slug"]: m for m in toks.values()}
+    ao = by_slug["epl-eve-sun-2026-12-26-exact-score-any-other"]
+    assert (ao["pool"], ao["template"]) == \
+        ("probe", "probe_exact_score_any_other")
+    assert bucket_of(ao) == "exact_score_any_other"
+    em = by_slug["nfl-ne-kc-2026-12-22-exact-margin-tie"]
+    assert (em["pool"], em["template"]) == \
+        ("target", "target_exact_score")
+    assert bucket_of(em) == "exact_margin_tie"
+    sp = by_slug["epl-cov-che-2026-12-27-exact-score-4-3"]
+    assert (sp["pool"], sp["template"]) == \
+        ("probe", "probe_exact_score_specific")
+    assert all(m["outcome"] == "No" for m in toks.values())
+
+
+def test_miss_reason_probe_denominator_and_bucket():
+    from miss_reason import (bucket_of_fill, denominator_excluded_of,
+                             price_band_of)
+    probe = {"token": "x", "price": 0.95,
+             "slug": "epl-eve-sun-2026-12-26-exact-score-1-5",
+             "title": "Exact Score: Everton FC 1 - 5 Sunderland AFC?"}
+    assert price_band_of(probe) == ("probe_094_097", "probe")
+    assert bucket_of_fill(probe) == "exact_score_specific"
+    # Probe fill never enters the 0.02 recall denominator, in pool
+    # or not; it is counted via recall_pool="probe" instead.
+    assert denominator_excluded_of(probe, "not_in_pool_unknown")
+    assert denominator_excluded_of(probe, "in_pool_signal_seen")
+    target = {**probe, "price": 0.02}
+    assert price_band_of(target) == ("target_002", "target_002")
+    # 0.02 coverage miss stays IN the denominator; only
+    # added-after-fill is excluded.
+    assert not denominator_excluded_of(target, "not_in_pool_unknown")
+    assert not denominator_excluded_of(target, "in_pool_no_signal")
+    assert denominator_excluded_of(
+        target, "not_in_pool_at_fill_added_later")
+    assert bucket_of_fill({**probe, "slug": "x-exact-score-any-other",
+                           "title": "Exact Score: Any Other Score?"}) \
+        == "exact_score_any_other"
+
+
+def test_miss_reason_probe_signal_type_not_002_no_signal():
+    from miss_reason import classify_signal_type
+    fill = {"token": "a", "slug": "s-exact-score-1-5", "price": 0.95,
+            "size": 1483, "trade_ts": 1000.0}
+    # A 0.02 signal on the token is not a probe signal.
+    only_002 = [{"token": "a", "slug": "s-exact-score-1-5",
+                 "side": "BUY", "price": 0.02, "delta_size": 500.0,
+                 "ts": 400.0}]
+    assert classify_signal_type(fill, only_002)[0] == "probe_no_signal"
+    maker = only_002 + [{"token": "a", "slug": "s-exact-score-1-5",
+                         "side": "BUY", "price": 0.95,
+                         "delta_size": 1483.0, "ts": 400.0}]
+    kind, lead, _ = classify_signal_type(fill, maker)
+    assert kind == "probe_incremental_fill" and lead == 600.0
+    gone = [{"token": "a", "slug": "s-exact-score-1-5", "side": "BUY",
+             "price": 0.95, "delta_size": -1483.0, "prev_size": 1483.0,
+             "ts": 998.0}]
+    assert classify_signal_type(fill, gone)[0] == \
+        "probe_baseline_existing_fill"
+    assert classify_signal_type({**fill, "price": 0.5}, [])[0] == \
+        "not_applicable"
+
+
+def test_miss_reason_checker_probe_coverage_and_fields(tmp_path,
+                                                      monkeypatch):
+    import miss_reason
+    monkeypatch.setattr(miss_reason, "OUT_PATH",
+                        str(tmp_path / "miss.jsonl"))
+    checker = miss_reason.MissReasonChecker()
+    checker._pool, checker._pool_meta = set(), {}
+    checker._first_seen, checker._rejected = {}, {}
+    checker._signals, checker._signal_index = set(), {}
+    checker._signal_records = []
+    monkeypatch.setattr(checker, "_refresh", lambda: None)
+    rec = checker.check(
+        {"wallet": "0xf2f66c", "token": "x", "price": 0.95,
+         "size": 1483, "trade_ts": 1000.0,
+         "slug": "epl-eve-sun-2026-12-26-exact-score-1-5",
+         "title": "Exact Score: Everton FC 1 - 5 Sunderland AFC?",
+         "outcome": "No"}, log=False)
+    assert rec["miss_reason"] == "not_in_pool_unknown"
+    assert rec["coverage_complete"] is False
+    assert rec["denominator_excluded"] is True
+    assert rec["in_002_recall_denominator"] is False
+    assert rec["recall_pool"] == "probe"
+    assert rec["price_band"] == "probe_094_097"
+    assert rec["bucket"] == "exact_score_specific"
+    assert rec["signal_type"] == "probe_no_signal"
+    rec2 = checker.check(
+        {"wallet": "tmills-149", "token": "y", "price": 0.02,
+         "size": 111, "trade_ts": 1000.0, "slug": "nfl-a-b-spread",
+         "title": "Spread: A (-2.5)", "outcome": "B"}, log=False)
+    assert rec2["coverage_complete"] is False
+    assert rec2["denominator_excluded"] is False
+    assert rec2["in_002_recall_denominator"] is True
+    assert rec2["recall_pool"] == "target_002"
+
+
+def test_scan_page_retry_and_incomplete_stats():
+    from ws_monitor import scan_shadow_markets
+
+    class FlakyHttp:
+        def __init__(self):
+            self.calls = {}
+
+        def get_json(self, url, params=None):
+            key = (params.get("end_date_min"), params.get("offset"),
+                   params.get("slug"))
+            self.calls[key] = self.calls.get(key, 0) + 1
+            if params.get("slug"):
+                return []
+            if params.get("offset") == "0" and \
+                    self.calls[key] < 3:
+                raise TimeoutError("The read operation timed out")
+            return []
+
+    stats = {}
+    assert scan_shadow_markets(FlakyHttp(), stats=stats,
+                               sleep_fn=lambda s: None) == []
+    assert stats["complete"] is True and stats["pages_failed"] == 0
+
+    class DeadHttp:
+        def get_json(self, url, params=None):
+            if params.get("slug"):
+                return []
+            raise TimeoutError("The read operation timed out")
+
+    stats = {}
+    scan_shadow_markets(DeadHttp(), stats=stats,
+                        sleep_fn=lambda s: None)
+    assert stats["complete"] is False
+    assert stats["pages_failed"] >= 1
+    assert stats["failed_pages"][0]["offset"] == 0
+
+
+def test_merge_prev_pool_and_shrink_alert(tmp_path):
+    from ws_monitor import merge_prev_pool, pool_shrink_check
+    now = 1_000_000.0
+    prev = {"keep": {"end_ts": now + 86400},
+            "soon": {"end_ts": now + 3600},      # inside 6h: prune
+            "futures": {"end_ts": None},
+            "dup": {"end_ts": now + 86400, "slug": "old"}}
+    new = {"dup": {"end_ts": now + 86400, "slug": "new"},
+           "fresh": {"end_ts": now + 86400}}
+    merged = merge_prev_pool(new, prev, now)
+    assert set(merged) == {"keep", "futures", "dup", "fresh"}
+    assert merged["dup"]["slug"] == "new"        # new meta wins
+    alerts = tmp_path / "pool_alerts.jsonl"
+    # 28,068 -> 14,864 incomplete scan must alert, never silent.
+    rec = pool_shrink_check(28068, 14864, 28068, False,
+                            [{"day": 0, "offset": 200}],
+                            alerts_path=str(alerts), now=now)
+    assert rec["shrink_ratio"] == round(14864 / 28068, 4)
+    assert rec["merged_prev_pool"] is True
+    assert alerts.read_text().count("pool_shrink_alert") == 1
+    assert pool_shrink_check(100, 95, 95, True,
+                             alerts_path=str(alerts), now=now) is None

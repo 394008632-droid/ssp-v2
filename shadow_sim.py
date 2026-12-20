@@ -71,6 +71,12 @@ def bucket_of(meta):
         return "exact_margin_tie" if "tie" in title else "exact_margin_002"
     if "passing touchdowns" in title or "total touchdowns" in title:
         return "ou_touchdown_under"
+    # Specific scoreline / Any Other probe buckets stay separate
+    # from each other and from exact_margin (ws_monitor.bucket_of).
+    if "exact score" in title and "any other" not in title:
+        return "exact_score_specific"
+    if "exact score" in title and "any other" in title:
+        return "exact_score_any_other"
     return (meta or {}).get("kind") or "unknown"
 
 
