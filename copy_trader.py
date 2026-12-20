@@ -50,6 +50,7 @@ SELL_SLIPPAGE = 0.05         # max bid below his sell price
 MAX_SIGNAL_AGE_S = 600       # ignore buy signals older than this (downtime)
 MAX_OPEN_EXPOSURE_USDC = 30.0
 MAX_DAILY_LOSS_USDC = 10.0
+MAX_HIS_PRICE = 0.65  # poor risk/reward above this, do not copy
 SETTLE_CHECK_SECONDS = 600
 
 OUT_DIR = ROOT / "copytrade_dolphin"
@@ -232,6 +233,9 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
              "signal_age_s": round(age, 1)}
     if age > MAX_SIGNAL_AGE_S:
         entry["result"] = "skipped_stale_signal"
+        return entry
+    if his > MAX_HIS_PRICE:
+        entry["result"] = "skipped_poor_risk_reward"
         return entry
     if token in state["positions"]:
         entry["result"] = "skipped_already_copied"
