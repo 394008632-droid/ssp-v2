@@ -113,6 +113,24 @@ def main():
     seen_signals = prior_signals()
     windows = {}   # (tf,start) -> dict
     pending = {}   # slug -> dict awaiting Gamma resolution
+    # Recover settlements lost to a restart/VM replacement: any signalled
+    # window already ended with no settle record goes back to pending.
+    settled = set()
+    try:
+        for line in LOG.read_text().splitlines():
+            try: r = json.loads(line)
+            except Exception: continue
+            if r.get("type") == "settle": settled.add(r["slug"])
+    except FileNotFoundError:
+        pass
+    for (typ, slug), sig in seen_signals.items():
+        tf = sig["tf"]; start = int(slug.rsplit("-", 1)[1])
+        if slug in settled or start + tf > time.time(): continue
+        p = pending.setdefault(slug, {"tf": tf, "slug": slug, "ptb": sig.get("ptb"),
+                                      "est": sig.get("est"), "open": None,
+                                      "signal": None, "signal_est": None,
+                                      "end": start + tf})
+        p[typ] = sig
     log({"type": "start", "v": 2, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
          "prior_signals": len(seen_signals)})
     last_hb = 0.0
