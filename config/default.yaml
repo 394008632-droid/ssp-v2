@@ -129,12 +129,13 @@ decision:
   # Temporary guardrail while the track record is being rebuilt. Measured on 27
   # settled signals: away 0/9 (loss 9.0 units), the 0.20-0.35 band 1/11, while
   # home 5/11 and the 0.35-0.50 band 4/8 were the only profitable slices.
-  allow_sides: [home, draw, away]
+  allow_sides: [home]
   min_confidence_by_side: {draw: high}
-  prefer_sides: [home, draw, away]
-  # User 2026-12-17: low-price longshots also trade live at minimum size
-  # (see live_trading longshot sizing + decision longshot edge floor).
-  min_entry_price: 0.10
+  prefer_sides: [home]
+  # User 2026-12-20: revert to home-only 0.35-0.65 live (early history:
+  # home +$48.9/60, away 0/10, draw 1/8, entry<0.35 -$24.4/21 at flat 10sh).
+  # Away/draw/low-price go to shadow sim only.
+  min_entry_price: 0.35
   # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
   # above it was positive. A near-zero edge is noise, not opportunity.
   min_edge: 0.02

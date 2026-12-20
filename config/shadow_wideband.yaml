@@ -127,7 +127,7 @@ decision:
   allow_sides: [home, draw, away]
   min_confidence_by_side: {draw: high}
   prefer_sides: [home, draw, away]
-  min_entry_price: 0.30
+  min_entry_price: 0.10  # 2026-12-20: capture away/draw/low-price sample removed from live
   # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
   # above it was positive. A near-zero edge is noise, not opportunity.
   min_edge: 0.02
