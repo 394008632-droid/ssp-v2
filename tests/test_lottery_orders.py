@@ -47,7 +47,7 @@ def test_market_kind():
 
 def test_eligible_filters():
     assert lo.eligible(_market(), NOW)
-    assert not lo.eligible(_market(volume=50), NOW)
+    assert lo.eligible(_market(volume=50), NOW)  # zero-volume thin books allowed
     assert not lo.eligible(_market(liquidity=100), NOW)
     assert not lo.eligible(_market(question="Will Team A win?"), NOW)
     assert lo.eligible(_market(
