@@ -341,3 +341,84 @@ def test_first_seen_stamp_and_miss_reason_added_later():
     assert classify(fill2, {"a"}, {}, set(),
                     pool_first_seen={"a": 100.0},
                     signal_index={"a": 900.0}) == "in_pool_signal_seen"
+
+
+def test_bid002_registry_census_lifecycle():
+    from ws_monitor import Bid002Registry
+    reg = Bid002Registry()
+    meta = {"slug": "s1", "condition_id": "c1", "outcome": "No",
+            "outcome_index": 1, "pool": "target", "template": "t",
+            "kind": "spread", "liquidity_prior": "le_50"}
+    # Baseline stock at seed: active, baseline_existing, no new-order
+    # semantics; band includes 0.01/0.03, excludes 0.50.
+    reg.seed_book("tok", [{"price": "0.02", "size": "100"},
+                          {"price": "0.01", "size": "10"},
+                          {"price": "0.50", "size": "999"}], meta, now=1000)
+    agg = reg.aggregate(pool_size=100, now=1000)
+    assert agg["markets_with_bid_002_active"] == 1
+    assert agg["band_by_price"] == {"0.01": 1, "0.02": 1, "0.03": 0}
+    assert agg["core_baseline_existing"] == 1
+    e = reg.entries[("tok", 0.02)]
+    assert e["condition_id"] == "c1" and e["outcome_index"] == 1
+    assert e["baseline_seeded"] and e["peak_size"] == 100
+    # Growth updates peak; same-size re-report is a no-op.
+    reg.apply_level("tok", 0.02, 250, meta, now=1100)
+    reg.apply_level("tok", 0.02, 250, meta, now=1200)
+    assert reg.entries[("tok", 0.02)]["peak_size"] == 250
+    assert reg.entries[("tok", 0.02)]["last_change"] == 1100
+    # Zeroing with no recent trade = cancelled; lifetime recorded
+    # under baseline (left-censored), not the clean distribution.
+    reg.apply_level("tok", 0.02, 0, meta, now=1600)
+    assert reg.entries[("tok", 0.02)]["status"] == "cancelled"
+    agg = reg.aggregate(pool_size=100, now=1600)
+    assert agg["ended_by_status"] == {"cancelled": 1, "eaten": 0}
+    assert agg["002_bid_lifetime_dist"] is None
+    assert agg["lifetime_baseline_existing_dist"]["median"] == 600
+    # Fresh post-seed episode eaten by taker SELL then zeroed.
+    reg.apply_level("tok", 0.02, 111, meta, now=2000)
+    reg.on_trade("tok", 0.02, "SELL", 111, now=2300)
+    reg.apply_level("tok", 0.02, 0, meta, now=2310)
+    assert reg.entries[("tok", 0.02)]["status"] == "eaten"
+    agg = reg.aggregate(pool_size=100, now=2310)
+    assert agg["002_bid_lifetime_dist"]["median"] == 310
+    assert agg["census_only"] is True
+
+
+def test_bid002_registry_complement_and_fill_ratio():
+    from ws_monitor import (Bid002Registry, _census_book,
+                            _census_change)
+    reg = Bid002Registry()
+    meta = {"slug": "s1", "condition_id": "c1", "outcome": "No",
+            "outcome_index": 1, "complement_outcome": "Yes",
+            "complement_outcome_index": 0, "pool": "target",
+            "template": "t", "kind": "exact_margin",
+            "liquidity_prior": "zero"}
+    toks, comp = {"tok": meta}, {"ctok": "tok"}
+    # Complement book: BUY 0.02 on Yes (read-only other outcome) and
+    # SELL 0.98 (== pooled No BUY 0.02, same level, obs only).
+    _census_book(reg, toks, comp, "ctok",
+                 bids=[{"price": "0.02", "size": "50"}],
+                 asks=[{"price": "0.98", "size": "111"}])
+    agg = reg.aggregate(pool_size=10)
+    assert agg["markets_with_bid_002_active"] == 1  # canonical only
+    assert agg["complement_core_002_active"] == 1
+    assert agg["complement_equivalent_obs"] == 1
+    assert reg.entries[("tok", 0.02)]["size"] == 111
+    assert reg.entries[("ctok", 0.02)]["outcome"] == "Yes"
+    assert reg.entries[("ctok", 0.02)]["outcome_index"] == 0
+    # Complement price_change SELL 0.98 updates canonical, no dup leg.
+    _census_change(reg, toks, comp, "ctok", "SELL", 0.98, 200)
+    assert reg.entries[("tok", 0.02)]["size"] == 200
+    assert len([e for e in reg.active()]) == 1
+    # Fill ratio: entry first_seen (now-ish) vs historical fill.
+    now = reg.entries[("tok", 0.02)]["first_seen"]
+    fills = [{"side": "BUY", "price": 0.02, "token": "tok",
+              "trade_ts": now + 60},
+             {"side": "BUY", "price": 0.02, "token": "other",
+              "trade_ts": now + 60},
+             {"side": "SELL", "price": 0.98, "token": "tok",
+              "trade_ts": now + 120}]
+    ratio = reg.target_fill_ratio(fills)
+    assert ratio["target_buy_fills"] == 2
+    assert ratio["seen_before_fill"] == 1
+    assert ratio["target_fill_in_registry_ratio"] == 0.5

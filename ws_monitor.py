@@ -323,6 +323,263 @@ class LevelTracker:
 
 
 REJECTED_PATH = os.path.join(ROOT, "lottery", "rejected_sample.jsonl")
+CENSUS_PATH = os.path.join(ROOT, "lottery", "bid_002_census.jsonl")
+REGISTRY_SNAPSHOT_PATH = os.path.join(ROOT, "lottery",
+                                      "bid_002_registry.json")
+WALLET_FILLS_PATH = os.path.join(ROOT, "lottery", "wallet_fills.jsonl")
+CENSUS_BAND = (0.01, 0.03)   # census band; core level is 0.02
+CENSUS_INTERVAL_S = 300
+
+
+
+def _quantiles(values):
+    if not values:
+        return None
+    v = sorted(values)
+    def q(p):
+        return round(v[min(len(v) - 1, int(p * len(v)))], 2)
+    return {"n": len(v), "min": round(v[0], 2), "p25": q(0.25),
+            "median": q(0.5), "p75": q(0.75), "p90": q(0.9),
+            "max": round(v[-1], 2)}
+
+
+class Bid002Registry:
+    """0.02 bid census / reverse-coverage audit (user 2026-12-20).
+
+    Aggregate book data cannot say WHOSE 0.02 bid it is, but it can
+    census how many markets currently carry a 0.01-0.03 BUY level,
+    how big, how long it lives, and whether it is eaten or
+    cancelled. Census ONLY: an entry never triggers a shadow fill
+    (queue-ahead + eaten-through logic in shadow_sim still owns
+    that) and never identifies a wallet (Data API 60s poll does).
+
+    Canonical entries are pooled tokens. Complement tokens are
+    read-only: a complement BUY in band is a real bid on the other
+    outcome (recorded, is_complement=True, excluded from the
+    canonical market count); a complement SELL @0.97-0.99 is the
+    SAME economic level as pooled BUY @0.01-0.03, so it updates the
+    canonical entry and only increments complement_equivalent_obs
+    -- never a second strategy leg. outcome/outcome_index recorded
+    so the equivalent leg is never mistaken for another order.
+
+    Baseline: a level present in the first book snapshot is
+    baseline_existing (left-censored: it may have rested long
+    before subscription); its lifetime is reported separately and
+    never pooled with post-seed lifetimes. Eaten vs cancelled:
+    price_change alone cannot tell; a taker SELL trade in band
+    (last_trade_price) shortly before the level zeroes marks it
+    eaten, otherwise cancelled.
+    """
+
+    def __init__(self):
+        self.entries: dict[tuple, dict] = {}   # (token, price) -> entry
+        self.history: list[dict] = []          # completed episodes
+        self.complement_equivalent_obs = 0
+        self.complement_band_obs = 0
+        self.trades_in_band = 0
+
+    @staticmethod
+    def in_band(price) -> bool:
+        return CENSUS_BAND[0] - 1e-9 <= price <= CENSUS_BAND[1] + 1e-9
+
+    def _new(self, token, price, size, meta, now, baseline,
+             is_complement, outcome, outcome_index):
+        e = {"token_id": token,
+             "condition_id": meta.get("condition_id") or meta.get("slug"),
+             "slug": meta.get("slug"), "outcome": outcome,
+             "outcome_index": outcome_index,
+             "side": "BUY", "price": price, "size": size,
+             "first_seen": now, "last_change": now,
+             "baseline_seeded": bool(baseline),
+             "baseline_existing": bool(baseline),
+             "peak_size": size, "status": "active",
+             "is_complement": bool(is_complement),
+             "pool": meta.get("pool"), "template": meta.get("template"),
+             "bucket": bucket_of(meta) if meta else None,
+             "liquidity_prior": meta.get("liquidity_prior"),
+             "last_trade_ts": None, "eaten_volume": 0.0,
+             "ended_ts": None}
+        self.entries[(token, price)] = e
+        return e
+
+    def apply_level(self, token, price, size, meta=None, now=None,
+                    baseline=False, is_complement=False,
+                    outcome=None, outcome_index=None):
+        """One aggregate BUY level observation in census band."""
+        if not self.in_band(price):
+            return None
+        now = time.time() if now is None else now
+        meta = meta or {}
+        price = round(price, 4)
+        e = self.entries.get((token, price))
+        if e is None or e["status"] != "active":
+            if size <= 0:
+                return None
+            return self._new(token, price, size, meta, now, baseline,
+                             is_complement,
+                             outcome if outcome is not None
+                             else meta.get("outcome"),
+                             outcome_index if outcome_index is not None
+                             else meta.get("outcome_index"))
+        if size == e["size"]:
+            return e  # same aggregate re-reported (direct+mirror dup)
+        e["size"] = size
+        e["last_change"] = now
+        e["peak_size"] = max(e["peak_size"], size)
+        if size <= 0:
+            eaten = (e["last_trade_ts"] is not None
+                     and now - e["last_trade_ts"] <= 120)
+            e["status"] = "eaten" if eaten else "cancelled"
+            e["ended_ts"] = now
+            e["lifetime_s"] = round(now - e["first_seen"], 2)
+            self.history.append(dict(e))
+            if len(self.history) > 20000:
+                self.history = self.history[-20000:]
+        return e
+
+    def seed_book(self, token, bids, meta=None, now=None,
+                  is_complement=False, outcome=None,
+                  outcome_index=None):
+        for row in bids or []:
+            try:
+                price, size = float(row["price"]), float(row["size"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if self.in_band(price) and size > 0:
+                self.apply_level(token, price, size, meta, now,
+                                 baseline=True,
+                                 is_complement=is_complement,
+                                 outcome=outcome,
+                                 outcome_index=outcome_index)
+
+    def on_trade(self, token, price, side, size, now=None):
+        """Taker SELL in band eats the bid; stamps the entry so a
+        following zeroing is eaten, not cancelled. Census only."""
+        now = time.time() if now is None else now
+        if side != "SELL" or not self.in_band(price):
+            return
+        self.trades_in_band += 1
+        e = self.entries.get((token, round(price, 4)))
+        if e is not None and e["status"] == "active":
+            e["last_trade_ts"] = now
+            e["eaten_volume"] += size
+
+    def active(self, core_only=False, canonical_only=True):
+        return [e for e in self.entries.values()
+                if e["status"] == "active" and e["size"] > 0
+                and (not core_only or e["price"] == WATCH_PRICE)
+                and (not canonical_only or not e["is_complement"])]
+
+    def target_fill_ratio(self, fills):
+        """Wallet BUY fills @~0.02: did a registry 0.02 entry for
+        that token exist before trade_ts (WS saw it first), and was
+        it still active at fill time? Identity stays Data API's;
+        this only measures pre-fill book visibility."""
+        seen = active_at = total = 0
+        for f in fills:
+            try:
+                price, trade_ts = float(f["price"]), float(f["trade_ts"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if f.get("side") != "BUY" or price > 0.021:
+                continue
+            total += 1
+            token = str(f.get("token") or "")
+            eps = [e for e in list(self.entries.values()) + self.history
+                   if e["token_id"] == token
+                   and e["price"] == WATCH_PRICE
+                   and not e["is_complement"]]
+            if any(e["first_seen"] <= trade_ts for e in eps):
+                seen += 1
+            if any(e["first_seen"] <= trade_ts
+                   and (e["ended_ts"] is None
+                        or e["ended_ts"] >= trade_ts) for e in eps):
+                active_at += 1
+        return {"target_buy_fills": total,
+                "seen_before_fill": seen,
+                "active_at_fill": active_at,
+                "target_fill_in_registry_ratio":
+                    round(seen / total, 4) if total else None,
+                "active_at_fill_ratio":
+                    round(active_at / total, 4) if total else None}
+
+    def aggregate(self, pool_size=None, fills=None, now=None):
+        now = time.time() if now is None else now
+        core = self.active(core_only=True)
+        band = self.active()
+        comp = [e for e in self.entries.values()
+                if e["status"] == "active" and e["is_complement"]]
+        markets = {e["condition_id"] for e in core}
+        by = lambda key: {k: sum(1 for e in core if e.get(key) == k)
+                          for k in sorted({str(e.get(key)) for e in core})}
+        done = [e for e in self.history if not e["baseline_existing"]]
+        done_base = [e for e in self.history if e["baseline_existing"]]
+        rec = {
+            "event": "bid_002_census", "ts": now,
+            "pool_tokens": pool_size,
+            "markets_with_bid_002_active": len(markets),
+            "tokens_with_bid_002_active": len(core),
+            "share_of_pool": (round(len(core) / pool_size, 4)
+                              if pool_size else None),
+            "band_001_003_active_tokens": len(band),
+            "band_by_price": {str(p): sum(1 for e in band
+                                          if e["price"] == p)
+                              for p in (0.01, 0.02, 0.03)},
+            "core_size_dist": _quantiles([e["size"] for e in core]),
+            "core_peak_size_dist": _quantiles(
+                [e["peak_size"] for e in core]),
+            "core_baseline_existing": sum(
+                1 for e in core if e["baseline_existing"]),
+            "core_by_pool": by("pool"),
+            "core_by_template": by("template"),
+            "core_by_liquidity_prior": by("liquidity_prior"),
+            "complement_active_tokens": len(comp),
+            "complement_core_002_active": sum(
+                1 for e in comp if e["price"] == WATCH_PRICE),
+            "complement_equivalent_obs": self.complement_equivalent_obs,
+            "complement_band_obs": self.complement_band_obs,
+            "trades_in_band": self.trades_in_band,
+            "completed_episodes": len(self.history),
+            "002_bid_lifetime_dist": _quantiles(
+                [e["lifetime_s"] for e in done
+                 if e["price"] == WATCH_PRICE]),
+            "lifetime_baseline_existing_dist": _quantiles(
+                [e["lifetime_s"] for e in done_base
+                 if e["price"] == WATCH_PRICE]),
+            "ended_by_status": {
+                st: sum(1 for e in self.history if e["status"] == st)
+                for st in ("cancelled", "eaten")},
+            "census_only": True,
+        }
+        rec.update(self.target_fill_ratio(fills or []))
+        return rec
+
+
+def load_wallet_buy_fills(path=WALLET_FILLS_PATH, tail_bytes=5_000_000):
+    fills, seen = [], set()
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            f.seek(max(0, size - tail_bytes))
+            for line in f:
+                try:
+                    rec = json.loads(line)
+                except Exception:
+                    continue
+                if rec.get("event") != "fill" or rec.get("side") != "BUY":
+                    continue
+                key = (rec.get("tx_hash"), rec.get("token"),
+                       rec.get("side"), rec.get("size"),
+                       rec.get("price"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                if rec.get("trade_ts") is None:
+                    rec["trade_ts"] = rec.get("ts")
+                fills.append(rec)
+    except OSError:
+        pass
+    return fills
 
 
 def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
@@ -406,6 +663,10 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
                 "time_source": time_source,
                 "complement_token": tokens[1 - idx],
                 "complement_outcome": outcomes[1 - idx],
+                "condition_id": (m.get("conditionId")
+                                 or m.get("condition_id") or slug),
+                "outcome_index": idx,
+                "complement_outcome_index": 1 - idx,
             }
 
     def sort_key(kv):
@@ -569,18 +830,121 @@ async def heartbeat(ws):
 SHARD_SIZE = 3000  # one WS conn died ~16k snapshots (2026-12-20)
 
 
+
+def _census_book(registry, toks, comp, raw_token, bids, asks):
+    """Baseline seed census from a book snapshot (either leg)."""
+    if raw_token in toks:
+        registry.seed_book(raw_token, bids, toks[raw_token])
+    elif raw_token in comp:
+        pooled = comp[raw_token]
+        meta = toks[pooled]
+        # Complement BUY band = real bid on other outcome, read-only.
+        registry.seed_book(raw_token, bids, meta, is_complement=True,
+                           outcome=meta.get("complement_outcome"),
+                           outcome_index=meta.get(
+                               "complement_outcome_index"))
+        # Complement SELL 0.97-0.99 == pooled BUY 0.01-0.03: same
+        # level, update canonical entry, count observation only.
+        for row in asks or []:
+            try:
+                price, size = float(row["price"]), float(row["size"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            mirrored = round(1.0 - price, 4)
+            if registry.in_band(mirrored) and size > 0:
+                registry.complement_equivalent_obs += 1
+                registry.apply_level(pooled, mirrored, size, meta,
+                                     baseline=True)
+
+
+def _census_change(registry, toks, comp, raw_token, side, price, size,
+                   seeded=None):
+    if raw_token in toks:
+        if side == "BUY":
+            # Unseeded first sighting may be stock: baseline, not new.
+            registry.apply_level(raw_token, price, size,
+                                 toks[raw_token],
+                                 baseline=seeded is not None
+                                 and raw_token not in seeded)
+    elif raw_token in comp:
+        pooled = comp[raw_token]
+        meta = toks[pooled]
+        if side == "BUY" and registry.in_band(price):
+            registry.complement_band_obs += 1
+            registry.apply_level(
+                raw_token, price, size, meta, is_complement=True,
+                baseline=seeded is not None and pooled not in seeded,
+                outcome=meta.get("complement_outcome"),
+                outcome_index=meta.get("complement_outcome_index"))
+        elif side == "SELL":
+            mirrored = round(1.0 - price, 4)
+            if registry.in_band(mirrored):
+                registry.complement_equivalent_obs += 1
+                registry.apply_level(
+                    pooled, mirrored, size, meta,
+                    baseline=seeded is not None and pooled not in seeded)
+
+
+def _census_trade(registry, toks, comp, ev):
+    raw_token = ev.get("asset_id")
+    try:
+        price = float(ev.get("price") or 0)
+        size = float(ev.get("size") or 0)
+    except (TypeError, ValueError):
+        return
+    side = ev.get("side")
+    if raw_token in toks:
+        registry.on_trade(raw_token, price, side, size)
+    elif raw_token in comp:
+        if side == "SELL":
+            registry.on_trade(raw_token, price, side, size)
+        elif side == "BUY":
+            # Taker BUY complement @0.98 eats pooled BUY @0.02.
+            registry.on_trade(comp[raw_token], round(1.0 - price, 4),
+                              "SELL", size)
+
+
+async def _census_loop(registry: Bid002Registry, pool_size: int):
+    """Periodic census aggregate + active-entry snapshot. Census
+    only: writes stats, triggers nothing."""
+    await asyncio.sleep(90)  # let shards seed baselines first
+    while True:
+        try:
+            rec = registry.aggregate(pool_size=pool_size,
+                                     fills=load_wallet_buy_fills())
+            with open(CENSUS_PATH, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+            snap = {"ts": rec["ts"], "aggregate": rec,
+                    "active_entries": registry.active(
+                        canonical_only=False)}
+            with open(REGISTRY_SNAPSHOT_PATH, "w") as f:
+                json.dump(snap, f)
+            print("CENSUS", {k: rec[k] for k in (
+                "markets_with_bid_002_active",
+                "tokens_with_bid_002_active", "share_of_pool",
+                "band_by_price", "complement_core_002_active",
+                "ended_by_status",
+                "target_fill_in_registry_ratio")}, flush=True)
+        except Exception as exc:
+            print("census failed", exc, flush=True)
+        await asyncio.sleep(CENSUS_INTERVAL_S)
+
+
 async def run_session(toks: dict, proxy) -> None:
     items = list(toks.items())
     shards = [dict(items[i:i + SHARD_SIZE])
               for i in range(0, len(items), SHARD_SIZE)]
     print(f"monitoring {len(toks)} tokens in {len(shards)} shards",
           flush=True)
-    await asyncio.gather(*(
-        _run_shard(shard, proxy, delay=idx * 2.0)
-        for idx, shard in enumerate(shards)))
+    registry = Bid002Registry()  # global across shards, census only
+    await asyncio.gather(
+        _census_loop(registry, len(toks)),
+        *(_run_shard(shard, proxy, delay=idx * 2.0, registry=registry)
+          for idx, shard in enumerate(shards)))
 
 
-async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
+async def _run_shard(toks: dict, proxy, delay: float = 0.0,
+                     registry: Bid002Registry | None = None) -> None:
     await asyncio.sleep(delay)
     # Fresh tracker per session: reconnect forces baseline re-seed
     # from book snapshots; resting levels never re-fire as signals.
@@ -639,6 +1003,9 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                     if etype == "book":
                         _tok = ev.get("asset_id")
                         _bids, _asks = ev.get("bids"), ev.get("asks")
+                        if registry is not None:
+                            _census_book(registry, toks, comp, _tok,
+                                         _bids, _asks)
                         if _tok in comp:
                             # Mirror-seed only if direct book not yet
                             # seen; complement asks @0.98 are pooled
@@ -668,6 +1035,9 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                             print(f"baseline seeded "
                                   f"{len(tracker.seeded)}/{len(toks)}",
                                   flush=True)
+                    elif etype == "last_trade_price":
+                        if registry is not None:
+                            _census_trade(registry, toks, comp, ev)
                     elif etype == "price_change":
                         for ch in ev.get("price_changes") or []:
                             token = ch.get("asset_id")
@@ -677,6 +1047,10 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                             except (TypeError, ValueError):
                                 continue
                             side = ch.get("side")
+                            if registry is not None:
+                                _census_change(registry, toks, comp,
+                                               token, side, price, size,
+                                               seeded=tracker.seeded)
                             via_complement = False
                             if token in comp:
                                 # Price-band execution: translate to
