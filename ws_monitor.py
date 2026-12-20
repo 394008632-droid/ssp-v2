@@ -186,14 +186,45 @@ def target_band(side, price, kind) -> bool:
 
 def should_log_delta(token, delta, prev_size, size, is_watch) -> bool:
     """Log-rate policy: fingerprint/tmills positive increments always;
-    other positive increments sampled 1/10 (deterministic by token);
-    negative only a full disappearance of a >=80 level. Baseline
-    (unseeded) never reaches here -- caller gates on seeded."""
+    any watch increment >=80 always (his size scale -- an aggregated
+    delta like 111+50 must not be sampled away, 2026-12-20 audit);
+    smaller positive increments sampled 1/10 (crc32, stable across
+    restarts unlike hash()); negative only a full disappearance of
+    a >=80 level. Baseline (unseeded) never reaches here."""
     if delta > 0:
-        if is_watch and fingerprint_match(delta):
+        if is_watch and (fingerprint_match(delta) or delta >= 80):
             return True
-        return (hash(str(token)) % LOG_SAMPLE_MOD) == 0
+        import zlib
+        return (zlib.crc32(str(token).encode()) % LOG_SAMPLE_MOD) == 0
     return prev_size >= 80 and size == 0
+
+
+def mirror_event(side, price):
+    """Complement-token event -> pooled-token terms: opposite side,
+    price 1-p. Complement skip is by mirrored price band, never by
+    static YES/NO outcome (user 2026-12-20): a complement SELL @0.98
+    IS the pooled BUY @0.02 level; anything whose mirror falls
+    outside the target band is skipped, inside is translated and
+    deduped by the level tracker (same aggregate size -> delta 0)."""
+    return ("SELL" if side == "BUY" else "BUY"), round(1.0 - price, 10)
+
+
+def complement_map(toks: dict) -> dict:
+    """complement_token -> pooled token, only when the complement is
+    not itself pooled (both-pooled markets handle each side direct)."""
+    return {m["complement_token"]: tok for tok, m in toks.items()
+            if m.get("complement_token")
+            and m["complement_token"] not in toks}
+
+
+def stamp_first_seen(toks: dict, prev: dict, now: float) -> dict:
+    """Preserve each token's first pool-entry time across rescans so
+    miss_reason can tell 'in pool at fill' from 'added later'
+    (Bengals 13:03 fill vs 13:54 enumeration expansion)."""
+    for tok, meta in toks.items():
+        old = (prev.get(tok) or {}).get("first_seen_ts")
+        meta["first_seen_ts"] = old if old else now
+    return toks
 
 
 class LogLimiter:
@@ -204,7 +235,13 @@ class LogLimiter:
         self.count = 0
         self.suppressed = 0
 
-    def allow(self, now=None) -> bool:
+    def allow(self, now=None, priority=False) -> bool:
+        """Priority (fingerprint watch increments) bypasses the cap:
+        target-band fingerprint signals are never dropped to log
+        limiting; the cap only sheds sampled/background rows."""
+        if priority:
+            self.bypassed = getattr(self, "bypassed", 0) + 1
+            return True
         now = time.time() if now is None else now
         window = int(now // 60)
         if window != self.window:
@@ -345,7 +382,7 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
             if end_ts > now + TARGET_WINDOW_DAYS * 86400:
                 continue  # beyond 14d window
         liq = float(m.get("liquidity") or 0)
-        for token, outcome in zip(tokens, outcomes):
+        for idx, (token, outcome) in enumerate(zip(tokens, outcomes)):
             if not side_ok(title, outcome, slug):
                 if len(rejected) < 200:
                     rejected.append({
@@ -367,6 +404,8 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
                 "volume": float(m.get("volume") or 0),
                 "end_ts": end_ts,
                 "time_source": time_source,
+                "complement_token": tokens[1 - idx],
+                "complement_outcome": outcomes[1 - idx],
             }
 
     def sort_key(kv):
@@ -494,6 +533,11 @@ def load_universe() -> dict:
         from copy_trader import Http
         toks = tokens_from_markets(scan_shadow_markets(Http()))
         if toks:
+            try:
+                prev = json.load(open(TOKENS_PATH))["tokens"]
+            except Exception:
+                prev = {}
+            stamp_first_seen(toks, prev, time.time())
             with open(TOKENS_PATH, "w") as f:
                 json.dump({"ts": time.time(), "tokens": toks}, f)
             return toks
@@ -542,6 +586,10 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
     # from book snapshots; resting levels never re-fire as signals.
     tracker = LevelTracker()
     limiter = LogLimiter()
+    comp = complement_map(toks)
+    stats = {"signals": 0, "unseeded_dropped": 0,
+             "complement_mirror_used": 0,
+             "complement_band_skipped": 0, "sampled_out": 0}
     async with websockets.connect(WS_URL, proxy=proxy,
                                   ping_interval=None) as ws:
         # Batched subscribe (<=100/message, small gaps) so 500 book
@@ -564,6 +612,11 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                 try:
                     raw = await asyncio.wait_for(ws.recv(), 60)
                 except asyncio.TimeoutError:
+                    print(f"shard stats seeded={len(tracker.seeded)}/"
+                          f"{len(toks)} {stats} limiter_suppressed="
+                          f"{limiter.suppressed} bypassed="
+                          f"{getattr(limiter, 'bypassed', 0)}",
+                          flush=True)
                     continue
                 if raw in ("PONG", "PING"):
                     continue
@@ -577,10 +630,31 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                     etype = ev.get("event_type")
                     if etype == "book":
                         _tok = ev.get("asset_id")
-                        if _tok not in toks:
-                            continue  # complement token, no meta
-                        tracker.seed_book(_tok, ev.get("bids"),
-                                          ev.get("asks"),
+                        _bids, _asks = ev.get("bids"), ev.get("asks")
+                        if _tok in comp:
+                            # Mirror-seed only if direct book not yet
+                            # seen; complement asks @0.98 are pooled
+                            # bids @0.02 (price-band translation).
+                            _tok = comp[_tok]
+                            if _tok in tracker.seeded:
+                                continue
+                            def _mir(rows):
+                                out = []
+                                for r in rows or []:
+                                    try:
+                                        out.append({
+                                            "price": str(round(
+                                                1 - float(r["price"]), 10)),
+                                            "size": r["size"]})
+                                    except (KeyError, TypeError,
+                                            ValueError):
+                                        continue
+                                return out
+                            _bids, _asks = _mir(_asks), _mir(_bids)
+                            stats["complement_mirror_used"] += 1
+                        elif _tok not in toks:
+                            continue  # unknown token, no meta
+                        tracker.seed_book(_tok, _bids, _asks,
                                           (toks.get(_tok) or {}).get("kind"))
                         if len(tracker.seeded) % 100 == 0:
                             print(f"baseline seeded "
@@ -589,22 +663,35 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                     elif etype == "price_change":
                         for ch in ev.get("price_changes") or []:
                             token = ch.get("asset_id")
-                            if token not in toks:
-                                continue  # complement token flood
                             try:
                                 price = float(ch.get("price") or 0)
                                 size = float(ch.get("size") or 0)
                             except (TypeError, ValueError):
                                 continue
+                            side = ch.get("side")
+                            via_complement = False
+                            if token in comp:
+                                # Price-band execution: translate to
+                                # pooled terms, then the target-band
+                                # gate below decides keep/skip.
+                                token = comp[token]
+                                side, price = mirror_event(side, price)
+                                via_complement = True
+                            elif token not in toks:
+                                continue  # unknown token, no meta
                             meta = toks.get(token, {})
-                            if not target_band(ch.get("side"), price,
+                            if not target_band(side, price,
                                                meta.get("kind")):
+                                if via_complement:
+                                    stats["complement_band_skipped"] += 1
                                 continue  # keep only target-band state
+                            if via_complement:
+                                stats["complement_mirror_used"] += 1
                             delta = tracker.apply_change(
-                                token, ch.get("side"), price, size)
-                            is_watch = (ch.get("side") == "BUY"
+                                token, side, price, size)
+                            is_watch = (side == "BUY"
                                         and price == WATCH_PRICE)
-                            is_maker = maker_band(ch.get("side"), price,
+                            is_maker = maker_band(side, price,
                                                   meta.get("kind"))
                             if delta is None or abs(delta) < MIN_DELTA \
                                     or not (is_watch or is_maker):
@@ -612,13 +699,16 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                             # Baseline never signals: token must have
                             # a seeded book snapshot first.
                             if token not in tracker.seeded:
+                                stats["unseeded_dropped"] += 1
                                 continue
                             if not should_log_delta(token, delta,
                                                     size - delta, size,
                                                     is_watch):
-                                limiter.suppressed += 1
+                                stats["sampled_out"] += 1
                                 continue
-                            if not limiter.allow():
+                            _prio = bool(delta > 0 and is_watch
+                                         and fingerprint_match(delta))
+                            if not limiter.allow(priority=_prio):
                                 continue
                             rec = {
                                 "ts": time.time(), "event": "level_delta",
@@ -629,7 +719,9 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                                 "pool": meta.get("pool"),
                                 "template": meta.get("template"),
                                 "bucket": bucket_of(meta),
-                                "side": ch.get("side"),
+                                "token": token,
+                                "via_complement": via_complement,
+                                "side": side,
                                 "band": ("lottery_002" if is_watch
                                          else "exact_score_maker"),
                                 "price": price, "size": size,
@@ -655,6 +747,7 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0) -> None:
                             if delta > 0 and is_watch:
                                 rec["fingerprint"] = fingerprint_match(delta)
                                 rec["grade"] = grade(delta, meta)
+                            stats["signals"] += 1
                             log_signal(rec)
         finally:
             hb.cancel()

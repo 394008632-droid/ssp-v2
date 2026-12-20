@@ -160,3 +160,44 @@ def test_fixed_shadow_shares_and_complement_guard():
     sim.on_price_change("other", {"price": 0.02, "side": "BUY",
                                   "size": 350})
     assert "other" not in sim.pending
+
+
+def test_complement_mirror_price_band_translation():
+    events = []
+    meta = {"tok": {**META["tok"], "complement_token": "comp"}}
+    sim = Sim(meta, log_fn=events.append)
+    # Complement book seeds pooled baseline: comp asks @0.98 are
+    # pooled bids @0.02.
+    sim.on_book("comp", asks=[{"price": "0.98", "size": "10"}],
+                bids=[{"price": "0.02", "size": "5"}])
+    assert "tok" in sim.seeded and sim.buy_levels["tok"] == 10.0
+    assert sim.sell_levels["tok"] == 5.0
+    # Complement SELL @0.98 increment = pooled BUY @0.02 signal.
+    sim.on_price_change("comp", {"price": 0.98, "side": "SELL",
+                                 "size": 121})
+    assert "tok" in sim.pending
+    # Complement BUY @0.98 trade = taker SELL @0.02 eating queue.
+    sim.on_trade("comp", 0.98, "BUY", 500, now=1000.0)
+    assert sim.positions["tok"]["state"] == PENDING_AUDIT
+    # Out-of-band complement event creates no state.
+    sim.on_price_change("comp", {"price": 0.50, "side": "BUY",
+                                 "size": 999})
+    assert "comp" not in sim.pending and "comp" not in sim.seeded
+
+
+def test_concurrency_cap_counts_slots_plus_positions():
+    events = []
+    meta = {f"t{i}": {"slug": f"s{i}", "kind": "spread",
+                      "pool": "target", "title": "x"}
+            for i in range(60)}
+    sim = Sim(meta, log_fn=events.append)
+    for i in range(60):
+        sim.on_book(f"t{i}", bids=[{"price": "0.02", "size": "0"}])
+        sim.on_price_change(f"t{i}", {"price": 0.02, "side": "BUY",
+                                      "size": 100})
+    # 49 = pending order slots + positions combined.
+    assert len(sim.pending) == 49 and len(sim.positions) == 0
+    rej = [e for e in events if e["event"] == "cash_cap_rejected"]
+    assert rej and rej[0]["cap_kind"] == \
+        "pending_slots_plus_positions"
+    assert rej[0]["pending_slots"] == 49

@@ -289,3 +289,55 @@ def test_miss_reason_classify():
         "price_band_outside"
     assert classify({**fill, "price": 0.97}, {"a"}, {}, set()) == \
         "in_pool_no_signal"  # probe band still classified
+
+
+def test_complement_skip_by_mirrored_price_band():
+    from ws_monitor import complement_map, mirror_event, target_band
+    # Complement SELL @0.98 IS pooled BUY @0.02 (in band, kept);
+    # complement BUY @0.50 mirrors to SELL @0.50 (out of band, skip).
+    assert mirror_event("SELL", 0.98) == ("BUY", 0.02)
+    assert target_band(*mirror_event("SELL", 0.98), "spread")
+    assert not target_band(*mirror_event("BUY", 0.50), "spread")
+    # Exact-score: complement SELL @0.03 -> pooled BUY @0.97 maker.
+    assert target_band(*mirror_event("SELL", 0.03), "exact_score")
+    toks = {"a": {"complement_token": "b"},
+            "c": {"complement_token": "d"},
+            "d": {"complement_token": "c"}}
+    # Both-pooled pair c/d handled direct, only a's complement maps.
+    assert complement_map(toks) == {"b": "a"}
+
+
+def test_log_limiter_priority_and_big_delta_not_sampled():
+    from ws_monitor import LogLimiter, should_log_delta
+    lim = LogLimiter(max_per_min=1)
+    assert lim.allow(60.0) is True
+    assert lim.allow(61.0) is False          # background shed
+    assert lim.allow(61.0, priority=True) is True  # fingerprint kept
+    assert lim.bypassed == 1
+    # Aggregated non-fingerprint delta at his size scale always logs.
+    assert should_log_delta("any", 161, 0, 161, True) is True
+    assert should_log_delta("any", 80, 0, 80, True) is True
+
+
+def test_first_seen_stamp_and_miss_reason_added_later():
+    from miss_reason import classify
+    from ws_monitor import stamp_first_seen
+    toks = {"a": {}, "b": {}}
+    stamp_first_seen(toks, {"a": {"first_seen_ts": 100.0}}, 200.0)
+    assert toks["a"]["first_seen_ts"] == 100.0  # preserved
+    assert toks["b"]["first_seen_ts"] == 200.0  # new token
+    fill = {"token": "b", "slug": "s", "price": 0.02,
+            "trade_ts": 150.0}
+    # In current pool but entered after the fill: not a queue miss.
+    assert classify(fill, {"b"}, {}, set(),
+                    pool_first_seen={"b": 200.0},
+                    signal_index={}) == \
+        "not_in_pool_at_fill_added_later"
+    # Signal only after fill is not a recall hit; before is.
+    fill2 = {**fill, "token": "a", "trade_ts": 1000.0}
+    assert classify(fill2, {"a"}, {}, set(),
+                    pool_first_seen={"a": 100.0},
+                    signal_index={"s": 2000.0}) == "in_pool_no_signal"
+    assert classify(fill2, {"a"}, {}, set(),
+                    pool_first_seen={"a": 100.0},
+                    signal_index={"a": 900.0}) == "in_pool_signal_seen"

@@ -41,9 +41,15 @@ SUBSCRIBE_BATCH = 100
 SHARD_SIZE = 3000  # one WS conn died ~16k snapshots (2026-12-20)
 SUBSCRIBE_GAP_S = 0.2
 SHADOW_SHARES = 100.0     # fixed shadow size (user 2026-12-20)
-# Cash caliber: START_CASH $98, each shadow buy 100x0.02=$2 reserved,
-# so at most 49 concurrent pending+positions; excess signals counted
-# as cash_cap_rejected, not silently queued into fake exposure.
+# Cash caliber: START_CASH $98, each shadow buy 100x0.02=$2, so at
+# most 49 concurrent. WHAT 49 COUNTS (clarified 2026-12-20): the
+# COMBINED count of (a) pending = shadow ORDER SLOTS (0.02 signals
+# queueing for a taker sell, no cash reserved yet) plus (b)
+# positions = PENDING_AUDIT (cash reserved, unbooked) + CONFIRMED
+# (cash deducted). It is neither positions-only nor slots-only; a
+# pending signal that never fills still occupies a slot until it
+# disappears/times out. Excess signals are cash_cap_rejected with
+# both counts logged, never silently queued into fake exposure.
 MAX_CONCURRENT = int(START_CASH // (SHADOW_SHARES * 0.02))
 
 PENDING_AUDIT = "PENDING_AUDIT"
@@ -83,11 +89,53 @@ class Sim:
         self.false_positives = 0
         self.suppressed_unseeded = 0
         self.audit_consumed = set()  # wallet-fill keys already matched
+        # Complement translation by mirrored price band, not static
+        # YES/NO (user 2026-12-20): complement SELL @0.98 is the
+        # pooled BUY @0.02 level, complement BUY @0.98 trade is a
+        # taker SELL @0.02 eating our bid, etc. Only complements of
+        # pooled tokens whose complement is not itself pooled.
+        self.comp_map = {m["complement_token"]: tok
+                         for tok, m in self.meta.items()
+                         if m.get("complement_token")
+                         and m["complement_token"] not in self.meta}
+        self.complement_mirror_used = 0
         self.audit_buffer = []   # recent data_api buys, re-matched each
         # reconcile: his confirmation may arrive before our sim fill
         self._log = log_fn or log
 
+    def _canonical(self, token, side, price):
+        """(token, side, price) in pooled terms, or None if unknown.
+        Complement events are mirrored (opposite side, 1-price);
+        the caller's target-band check then decides keep/skip."""
+        if token in self.comp_map:
+            self.complement_mirror_used += 1
+            return (self.comp_map[token],
+                    "SELL" if side == "BUY" else "BUY",
+                    round(1.0 - price, 10))
+        if self.meta and token not in self.meta:
+            return None
+        return token, side, price
+
     def on_book(self, token, asks=None, bids=None):
+        if token in self.comp_map:
+            target = self.comp_map[token]
+            if target in self.seeded:
+                return  # direct book already seeded; mirror is dup
+            def _mir(rows):
+                out = []
+                for r in rows or []:
+                    try:
+                        out.append({"price": str(round(
+                            1 - float(r["price"]), 10)),
+                            "size": r["size"]})
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                return out
+            self.complement_mirror_used += 1
+            return self.on_book(target, asks=_mir(bids),
+                                bids=_mir(asks))
+        if self.meta and token not in self.meta:
+            return  # unknown token: no state pollution
         self.seeded.add(token)
         # Baseline-seed the 0.98 SELL / 0.02 BUY levels: pre-existing
         # size is queue ahead (sell) or a resting order that predates
@@ -154,11 +202,15 @@ class Sim:
         self.reset_token_baseline(token, "seq_gap")
 
     def on_price_change(self, token, ch):
-        if self.meta and token not in self.meta:
-            return  # complement token: no meta, pure log flood
         price = float(ch.get("price") or 0)
         size = float(ch.get("size") or 0)
-        if price == 0.98 and ch.get("side") == "SELL":
+        canon = self._canonical(token, ch.get("side"), price)
+        if canon is None:
+            return  # unknown token, no meta
+        token, side, price = canon
+        # Price-band skip: only 0.02 BUY / 0.98 SELL (in pooled
+        # terms) keep state; all other mirrored bands discarded.
+        if price == 0.98 and side == "SELL":
             prev = self.sell_levels.get(token)
             self.sell_levels[token] = size
             meta = self.meta.get(token, {})
@@ -191,7 +243,7 @@ class Sim:
                            "size": size,
                            "delta_size": round(size - prev, 2),
                            "ts": pos["exit_first_seen_ts"]})
-        if price == 0.02 and ch.get("side") == "BUY":
+        if price == 0.02 and side == "BUY":
             prev_buy = self.buy_levels.get(token)
             self.buy_levels[token] = size
             if size == 0 and token in self.pending:
@@ -215,6 +267,17 @@ class Sim:
                         >= MAX_CONCURRENT:
                     self.cash_cap_rejected = getattr(
                         self, "cash_cap_rejected", 0) + 1
+                    if self.cash_cap_rejected == 1 or \
+                            self.cash_cap_rejected % 100 == 0:
+                        self._log({
+                            "event": "cash_cap_rejected",
+                            "cap": MAX_CONCURRENT,
+                            "cap_kind": "pending_slots_plus_positions",
+                            "pending_slots": len(self.pending),
+                            "positions": len(self.positions),
+                            "rejected_total": self.cash_cap_rejected,
+                            "slug": self.meta.get(token, {}).get("slug"),
+                            "ts": time.time()})
                     return
                 meta = self.meta.get(token, {})
                 now = time.time()
@@ -249,6 +312,10 @@ class Sim:
 
     def on_trade(self, token, price, side, size, now=None):
         now = time.time() if now is None else now
+        canon = self._canonical(token, side, price)
+        if canon is None:
+            return
+        token, side, price = canon
         if side == "SELL" and price <= 0.02 and token in self.pending:
             sig = self.pending[token]
             sig["ahead"] = sig.get("ahead", sig["size"]) - size
