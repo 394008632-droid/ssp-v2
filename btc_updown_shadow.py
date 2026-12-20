@@ -1,23 +1,48 @@
 #!/usr/bin/env python3
-"""BTC 5m/15m Up/Down shadow: Binance fair value vs Polymarket book.
-No live orders. Signal: edge>=0.05, ask in [0.30,0.70], >60s left (no tail).
-Fields borrowed from bi_9527zx terminal: factor scores, threshold state,
-probability trace, book tilt, multi-timeframe forecasts, price buckets."""
+"""BTC 5m/15m Up/Down shadow: fair value vs Polymarket book. No live orders.
+
+Settlement is Chainlink BTC/USD 60s TWAP at window end vs start, so:
+- strike = Gamma eventMetadata.priceToBeat (the official TWAP strike),
+  not a Binance open print;
+- spot/sigma from Binance BTCUSDC, not BTCUSDT (USDT basis vs USD was
+  ~$32 on 2026-12-20, enough to flip shadow settlements);
+- outcome from Gamma closed outcomePrices, not Binance close;
+- fair sigma shrinks for TWAP averaging: var factor (t_rem_min - 2/3).
+Signal: gross edge>=0.05, ask in [0.30,0.70], >60s left (no tail).
+Taker fee (rate 0.05, p*(1-p) per share) recorded as net_edge.
+Snapshots every ~15s per window so thresholds/buckets can be re-cut
+offline; bucket is floor(ask*10)/10. Fields borrowed from bi_9527zx
+terminal: factor scores, threshold state, probability trace, book tilt,
+multi-timeframe forecasts, price buckets."""
 import json, math, os, time
 from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "btc"; OUT.mkdir(exist_ok=True)
-LOG = OUT / "shadow.jsonl"
+LOG = Path(os.environ.get("BTC_SHADOW_LOG") or OUT / "shadow.jsonl")
 PROXY = "socks5://127.0.0.1:1080"
+SYMBOL = "BTCUSDC"
 EDGE_MIN, P_LO, P_HI, TAIL_S = 0.05, 0.30, 0.70, 60
+FEE_RATE = 0.05
 
 def phi(x): return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 def log(rec):
     rec["ts"] = time.time()
     with LOG.open("a") as f: f.write(json.dumps(rec) + "\n")
+
+def prior_signals():
+    """slug -> signal rec, so a restart mid-window does not re-signal."""
+    out = {}
+    try:
+        for line in LOG.read_text().splitlines():
+            try: r = json.loads(line)
+            except Exception: continue
+            if r.get("type") == "signal": out[r["slug"]] = r
+    except FileNotFoundError:
+        pass
+    return out
 
 class Feed:
     def __init__(self):
@@ -27,13 +52,13 @@ class Feed:
         self.sigma_1m = 0.001
     def btc(self):
         r = self.c.get("https://api.binance.com/api/v3/ticker/price",
-                       params={"symbol": "BTCUSDT"}); r.raise_for_status()
+                       params={"symbol": SYMBOL}); r.raise_for_status()
         p = float(r.json()["price"]); self.prices.append((time.time(), p))
         self.prices = self.prices[-3600:]
         return p
     def refresh_sigma(self):
         r = self.c.get("https://api.binance.com/api/v3/klines",
-                       params={"symbol": "BTCUSDT", "interval": "1m", "limit": 120})
+                       params={"symbol": SYMBOL, "interval": "1m", "limit": 120})
         closes = [float(k[4]) for k in r.json()[:-1]]
         rets = [math.log(b/a) for a, b in zip(closes, closes[1:])]
         if len(rets) > 20:
@@ -44,16 +69,27 @@ class Feed:
         return math.log(self.prices[-1][1]/old[-1]) if old else 0.0
     def window_open(self, start):
         r = self.c.get("https://api.binance.com/api/v3/klines",
-                       params={"symbol": "BTCUSDT", "interval": "1m",
+                       params={"symbol": SYMBOL, "interval": "1m",
                                "startTime": start*1000, "limit": 1})
         k = r.json(); return float(k[0][1]) if k else None
-    def market(self, tf, start):
-        slug = f"btc-updown-{tf//60}m-{start}"
+    def event(self, slug):
         d = self.g.get("https://gamma-api.polymarket.com/events",
                        params={"slug": slug}).json()
-        if not d: return None
-        m = d[0]["markets"][0]
-        return slug, json.loads(m["clobTokenIds"])
+        return d[0] if d else None
+    def market(self, tf, start):
+        slug = f"btc-updown-{tf//60}m-{start}"
+        e = self.event(slug)
+        if not e: return None
+        m = e["markets"][0]
+        ptb = (e.get("eventMetadata") or {}).get("priceToBeat")
+        return slug, json.loads(m["clobTokenIds"]), ptb
+    def resolution(self, slug):
+        e = self.event(slug)
+        if not e: return None
+        m = e["markets"][0]
+        if not m.get("closed"): return None
+        prices = json.loads(m["outcomePrices"])
+        return "Up" if float(prices[0]) > 0.5 else "Down"
     def book(self, token):
         r = self.c.get("https://clob.polymarket.com/book", params={"token_id": token})
         r.raise_for_status(); b = r.json()
@@ -63,55 +99,119 @@ class Feed:
 
 def main():
     f = Feed(); f.refresh_sigma(); last_sigma = time.time()
-    windows = {}  # (tf,start) -> dict(open, slug, tokens, signalled, trace[])
-    log({"type": "start", "sigma_1m": f.sigma_1m})
+    seen_signals = prior_signals()
+    windows = {}   # (tf,start) -> dict
+    pending = {}   # slug -> dict awaiting Gamma resolution
+    log({"type": "start", "v": 2, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
+         "prior_signals": len(seen_signals)})
+    last_hb = 0.0
     while True:
         try:
             now = time.time(); price = f.btc()
             if now - last_sigma > 300: f.refresh_sigma(); last_sigma = now
+            if now - last_hb >= 60:
+                last_hb = now
+                log({"type": "heartbeat", "price": price, "sigma_1m": f.sigma_1m,
+                     "windows": len(windows), "pending_settle": len(pending)})
             for tf in (300, 900):
                 start = int(now)//tf*tf; key = (tf, start)
                 if key not in windows:
                     mk = f.market(tf, start)
                     if not mk: continue
-                    windows[key] = {"open": f.window_open(start) or price, "slug": mk[0], "tokens": mk[1],
-                                    "signalled": False, "trace": []}
-                    log({"type": "window_open", "tf": tf, "slug": mk[0], "open": windows[key]["open"]})
+                    slug, tokens, ptb = mk
+                    windows[key] = {"open": f.window_open(start) or price,
+                                    "slug": slug, "tokens": tokens, "ptb": ptb,
+                                    "signal": seen_signals.get(slug),
+                                    "trace": [], "last_snap": 0.0,
+                                    "first_seen_off": round(now - start, 1)}
+                    log({"type": "window_open", "tf": tf, "slug": slug,
+                         "open": windows[key]["open"], "ptb": ptb,
+                         "first_seen_off": windows[key]["first_seen_off"]})
                 w = windows[key]; t_rem = start + tf - now
                 if t_rem <= 0: continue
-                sigma = f.sigma_1m * math.sqrt(t_rem/60)
-                fair_up = phi(math.log(price/w["open"]) / sigma) if sigma else 0.5
-                # factors (score table): momentum 1m/5m, distance z, book tilt below
-                z = math.log(price/w["open"]) / sigma if sigma else 0
+                if w["ptb"] is None:  # strike appears at/after window start
+                    mk = f.market(tf, start)
+                    if mk and mk[2] is not None:
+                        w["ptb"] = mk[2]
+                        log({"type": "ptb", "tf": tf, "slug": w["slug"], "ptb": w["ptb"]})
+                strike = w["ptb"] if w["ptb"] is not None else w["open"]
+                # Final TWAP averages the last 60s: effective variance
+                # sigma^2 * (t_rem_min - 2/3) while t_rem > 60s.
+                var_min = max(t_rem/60 - 2/3, 0.05)
+                sigma = f.sigma_1m * math.sqrt(var_min)
+                z = math.log(price/strike) / sigma if sigma else 0
+                fair_up = phi(z)
                 factors = {"mom_1m": f.momentum(60), "mom_5m": f.momentum(300), "z": z}
                 if int(now) % 10 < 2:
                     w["trace"].append([round(now), round(fair_up, 4)])
-                if w["signalled"] or t_rem < TAIL_S: continue
-                for side, fair, tok in (("Up", fair_up, w["tokens"][0]),
-                                        ("Down", 1-fair_up, w["tokens"][1])):
+                books = {}
+                for side, tok in (("Up", w["tokens"][0]), ("Down", w["tokens"][1])):
                     bids, asks = f.book(tok)
+                    books[side] = (bids, asks)
+                if now - w["last_snap"] >= 15:
+                    w["last_snap"] = now
+                    snap = {"type": "snapshot", "tf": tf, "slug": w["slug"],
+                            "t_rem": round(t_rem), "price": price,
+                            "strike": strike, "ptb": w["ptb"],
+                            "fair_up": round(fair_up, 4),
+                            "sigma_1m": f.sigma_1m}
+                    for side in ("Up", "Down"):
+                        bids, asks = books[side]
+                        snap[side.lower() + "_bid"] = bids[0][0] if bids else None
+                        snap[side.lower() + "_ask"] = asks[0][0] if asks else None
+                        snap[side.lower() + "_ask_sz"] = asks[0][1] if asks else None
+                    log(snap)
+                if w["signal"] or t_rem < TAIL_S: continue
+                for side, fair in (("Up", fair_up), ("Down", 1-fair_up)):
+                    bids, asks = books[side]
                     if not asks: continue
                     ask, ask_sz = asks[0]; bid = bids[0][0] if bids else 0
                     depth_bid = sum(s for _, s in bids[:5]); depth_ask = sum(s for _, s in asks[:5])
                     tilt = depth_bid/(depth_bid+depth_ask) if depth_bid+depth_ask else 0.5
                     edge = fair - ask
-                    qualified = edge >= EDGE_MIN and P_LO <= ask <= P_HI
-                    if qualified:
-                        w["signalled"] = True
-                        log({"type": "signal", "tf": tf, "slug": w["slug"], "side": side,
-                             "ask": ask, "bid": bid, "fair": round(fair, 4),
-                             "edge": round(edge, 4), "t_rem": round(t_rem),
-                             "price": price, "open": w["open"], "sigma_1m": f.sigma_1m,
-                             "tilt": round(tilt, 3), "ask_sz": ask_sz,
-                             "factors": {k: round(v, 6) for k, v in factors.items()},
-                             "bucket": round(ask*10)/10, "trace": w["trace"][-30:]})
+                    fee = FEE_RATE * ask * (1 - ask)
+                    if edge >= EDGE_MIN and P_LO <= ask <= P_HI:
+                        rec = {"type": "signal", "tf": tf, "slug": w["slug"],
+                               "side": side, "ask": ask, "bid": bid,
+                               "fair": round(fair, 4), "edge": round(edge, 4),
+                               "fee_ps": round(fee, 4),
+                               "net_edge": round(edge - fee, 4),
+                               "t_rem": round(t_rem), "price": price,
+                               "strike": strike, "ptb": w["ptb"],
+                               "strike_source": "ptb" if w["ptb"] is not None else "binance_open",
+                               "sigma_1m": f.sigma_1m, "tilt": round(tilt, 3),
+                               "ask_sz": ask_sz,
+                               "factors": {k: round(v, 6) for k, v in factors.items()},
+                               "bucket": int(ask*10)/10, "trace": w["trace"][-30:]}
+                        w["signal"] = rec
+                        log(rec)
                         break
-            # settle finished windows
+            # move finished windows to pending, settle from Gamma
             for key in [k for k in windows if k[1]+k[0] <= now]:
                 tf, start = key; w = windows.pop(key)
-                outcome = "Up" if price >= w["open"] else "Down"
-                log({"type": "settle", "tf": tf, "slug": w["slug"], "open": w["open"],
-                     "close": price, "outcome": outcome, "signalled": w["signalled"]})
+                pending[w["slug"]] = {"tf": tf, "slug": w["slug"], "ptb": w["ptb"],
+                                      "open": w["open"], "signal": w["signal"],
+                                      "end": start + tf}
+            for slug in list(pending):
+                p = pending[slug]
+                outcome = f.resolution(slug)
+                if outcome is None:
+                    if now - p["end"] > 900:
+                        log({"type": "settle_unresolved", "tf": p["tf"], "slug": slug})
+                        del pending[slug]
+                    continue
+                sig = p["signal"]
+                rec = {"type": "settle", "tf": p["tf"], "slug": slug,
+                       "ptb": p["ptb"], "outcome": outcome,
+                       "signalled": bool(sig), "source": "gamma"}
+                if sig:
+                    won = sig["side"] == outcome
+                    rec.update({"side": sig["side"], "ask": sig["ask"],
+                                "won": won,
+                                "pnl_ps": round((1 - sig["ask"] if won else -sig["ask"])
+                                                - sig.get("fee_ps", FEE_RATE*sig["ask"]*(1-sig["ask"])), 4)})
+                log(rec)
+                del pending[slug]
         except Exception as e:
             log({"type": "error", "err": str(e)[:200]})
             time.sleep(5)
