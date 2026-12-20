@@ -19,6 +19,16 @@ Reasons:
   not_in_pool_unknown   window/scan-lag/closed/new type: needs review
   price_band_outside    buy price outside 0.02 target / probe bands,
                         not part of 0.02 recall denominator
+
+Signal type split (user 2026-12-20, 1288 sample): a disappearance
+delta at fill time is NOT an advance signal. signal_type is
+  incremental_fill       positive 0.02 BUY increment seen before
+                         trade_ts; lead_time_s = trade_ts - that ts
+  baseline_existing_fill no positive increment before trade_ts, but
+                         the 0.02 level vanished by ~fill size around
+                         trade_ts: his bid rested since before our
+                         baseline seed; lead_time_s=null, not a miss
+  no_signal              neither observed
 """
 import json
 import os
@@ -101,6 +111,18 @@ def load_pool_first_seen(path=POOL_PATH):
 def load_signal_index(path=SIGNALS_PATH, tail_bytes=8_000_000):
     """Earliest signal ts per token and per slug (tail read)."""
     idx = {}
+    for rec in load_signal_records(path, tail_bytes):
+        ts = rec.get("ts")
+        if not ts:
+            continue
+        for key in (rec.get("token"), rec.get("slug")):
+            if key and (key not in idx or ts < idx[key]):
+                idx[key] = ts
+    return idx
+
+
+def load_signal_records(path=SIGNALS_PATH, tail_bytes=8_000_000):
+    recs = []
     try:
         size = os.path.getsize(path)
         with open(path, "rb") as f:
@@ -110,15 +132,62 @@ def load_signal_index(path=SIGNALS_PATH, tail_bytes=8_000_000):
                     rec = json.loads(line)
                 except Exception:
                     continue
-                ts = rec.get("ts")
-                if not ts:
-                    continue
-                for key in (rec.get("token"), rec.get("slug")):
-                    if key and (key not in idx or ts < idx[key]):
-                        idx[key] = ts
+                if rec.get("event") == "level_delta":
+                    recs.append(rec)
     except OSError:
         pass
-    return idx
+    return recs
+
+
+def classify_signal_type(fill, records):
+    """(signal_type, lead_time_s, evidence) for a 0.02 BUY fill.
+
+    Positive increment before trade_ts = incremental_fill. Only a
+    disappearance of ~fill size around trade_ts = the bid was
+    baseline stock eaten (1288: -1288 delta 2s before trade_ts,
+    no positive increment ever) = baseline_existing_fill."""
+    token, slug = str(fill.get("token") or ""), fill.get("slug")
+    trade_ts = fill.get("trade_ts")
+    try:
+        fill_size = float(fill.get("size") or 0)
+    except (TypeError, ValueError):
+        fill_size = 0
+    rel = [r for r in records or []
+           if (str(r.get("token") or "") == token and token)
+           or (slug and r.get("slug") == slug)]
+    rel = [r for r in rel if r.get("side") == "BUY"
+           and abs(float(r.get("price") or 0) - 0.02) < 1e-9]
+    pos = [r for r in rel if float(r.get("delta_size") or 0) > 0
+           and trade_ts and r.get("ts") and r["ts"] <= trade_ts + 5]
+    if pos:
+        first = min(r["ts"] for r in pos)
+        return ("incremental_fill",
+                round(trade_ts - first, 1) if trade_ts else None,
+                {"first_positive_ts": first,
+                 "positive_increments": len(pos)})
+    gone = [r for r in rel
+            if float(r.get("delta_size") or 0) < 0
+            and trade_ts and r.get("ts")
+            and trade_ts - 300 <= r["ts"] <= trade_ts + 300
+            and (fill_size <= 0 or abs(float(r["delta_size"]))
+                 >= 0.5 * fill_size)]
+    if gone:
+        r = min(gone, key=lambda x: abs(x["ts"] - trade_ts))
+        return ("baseline_existing_fill", None,
+                {"disappearance_ts": r["ts"],
+                 "disappearance_delta": r.get("delta_size"),
+                 "prev_size": r.get("prev_size"),
+                 "via_complement": r.get("via_complement")})
+    return "no_signal", None, {}
+
+
+def bucket_of_fill(fill):
+    title = (fill.get("title") or "").lower()
+    if "exact margin" in title or "exact-margin" in (fill.get("slug") or ""):
+        return "exact_margin_tie" if "tie" in title else "exact_margin_002"
+    if "passing touchdowns" in title or "total touchdowns" in title:
+        return "ou_touchdown_under"
+    return None
 
 
 def load_signal_slugs(path=SIGNALS_PATH, tail_bytes=2_000_000):
@@ -149,6 +218,7 @@ class MissReasonChecker:
         self._rejected, self._rej_mtime = {}, None
         self._signals, self._sig_at = set(), 0.0
         self._signal_index = {}
+        self._signal_records = []
 
     def _refresh(self):
         for path, attr, loader in (
@@ -166,6 +236,7 @@ class MissReasonChecker:
         if time.time() - self._sig_at > 60:
             self._signals = load_signal_slugs()
             self._signal_index = load_signal_index()
+            self._signal_records = load_signal_records()
             self._sig_at = time.time()
 
     def check(self, fill, log=True):
@@ -174,7 +245,17 @@ class MissReasonChecker:
                           self._signals,
                           pool_first_seen=self._first_seen,
                           signal_index=self._signal_index)
+        sig_type, lead_s, evidence = classify_signal_type(
+            fill, self._signal_records)
+        if reason == "in_pool_signal_seen" and \
+                sig_type == "baseline_existing_fill":
+            # Disappearance-only was counted a recall hit; it is
+            # baseline stock eaten, coverage complete, no lead time.
+            reason = "in_pool_baseline_existing_fill"
         rec = {"event": "miss_reason", "miss_reason": reason,
+               "signal_type": sig_type, "lead_time_s": lead_s,
+               "signal_evidence": evidence,
+               "bucket": bucket_of_fill(fill),
                "wallet": fill.get("wallet"), "slug": fill.get("slug"),
                "title": fill.get("title"), "outcome": fill.get("outcome"),
                "price": fill.get("price"), "size": fill.get("size"),

@@ -1,9 +1,12 @@
 """Three-layer shadow simulation of the 0.02/0.98 lottery strategy.
 
-Layer 1: market WS price_change listener (0.02 BUY / 0.98 SELL signals,
-threshold-filtered).
+Layer 1: market WS price_change listener (0.02 BUY / exit SELL
+0.90-0.99 signals, exact_margin 0.94-0.99; 1288 sample exited
+0.97, outside the old 0.98-0.99 band).
 Layer 2: simulated queue fills - buy fills only when a taker SELL trade
-<=0.02 eats the level; sell fills only when a taker BUY >=0.98 eats it.
+<=0.02 eats the level; the FIXED 0.98 shadow sell fills only when a
+taker BUY >=0.98 eats its queue. Actual exit prints 0.90-0.97 are
+recorded as distribution observations, never booked as 0.98 fills.
 Unfilled within window = timeout position, never assumed sold.
 Layer 3: sim_trades.jsonl records + stats.
 Read-only, no orders.
@@ -63,9 +66,25 @@ def bucket_of(meta):
     Both touchdown templates count: "Passing Touchdowns O/U 0.5" and
     team "Titans Total Touchdowns: O/U 2.5" (colon -- match words)."""
     title = ((meta or {}).get("title") or "").lower()
+    if "exact margin" in title or (meta or {}).get(
+            "sports_market_type") == "exact_margin":
+        return "exact_margin_tie" if "tie" in title else "exact_margin_002"
     if "passing touchdowns" in title or "total touchdowns" in title:
         return "ou_touchdown_under"
     return (meta or {}).get("kind") or "unknown"
+
+
+EXIT_BAND = (0.90, 0.99)
+EXACT_MARGIN_EXIT_BAND = (0.94, 0.99)
+FIXED_EXIT_PRICE = 0.98
+
+
+def exit_band(price, meta=None) -> bool:
+    meta = meta or {}
+    exact = (meta.get("sports_market_type") == "exact_margin"
+             or "exact margin" in (meta.get("title") or "").lower())
+    lo, hi = EXACT_MARGIN_EXIT_BAND if exact else EXIT_BAND
+    return lo - 1e-9 <= price <= hi + 1e-9
 
 
 def log(rec):
@@ -85,6 +104,12 @@ class Sim:
         self.seeded = set()   # tokens whose book snapshot we have seen
         self.epochs = {}
         self.sell_levels = {}  # token -> aggregate 0.98 SELL size (baseline-seeded)
+        self.exit_levels = {}  # (token, price) -> SELL size in exit band
+        # Fixed-0.98 vs actual-exit distribution (user 2026-12-20):
+        # never assume 0.98 fills because he exited at 0.97.
+        self.exit_stats = {"fixed_098_fills": 0, "fixed_098_timeouts": 0,
+                           "actual_exit_price_counts": {},
+                           "below_098_exit_observed": 0}
         self.buy_levels = {}   # token -> aggregate 0.02 BUY size (baseline-seeded)
         self.false_positives = 0
         self.suppressed_unseeded = 0
@@ -144,10 +169,19 @@ class Sim:
         # increment afterwards counts as exit/entry first-seen.
         self.sell_levels[token] = 0.0
         self.buy_levels[token] = 0.0
+        for key in [k for k in self.exit_levels if k[0] == token]:
+            del self.exit_levels[key]
+        meta = self.meta.get(token, {})
         for row in asks or []:
             try:
-                if float(row["price"]) == 0.98:
-                    self.sell_levels[token] = float(row["size"])
+                price, size = float(row["price"]), float(row["size"])
+                if price == 0.98:
+                    self.sell_levels[token] = size
+                if exit_band(price, meta):
+                    # Baseline stock: seeded silently, an increment
+                    # afterwards is exit first-seen; stock itself is
+                    # baseline_existing_exit, not a fresh sell order.
+                    self.exit_levels[(token, round(price, 4))] = size
             except (KeyError, TypeError, ValueError):
                 continue
         for row in bids or []:
@@ -166,6 +200,8 @@ class Sim:
         self.seeded.discard(token)
         self.sell_levels.pop(token, None)
         self.buy_levels.pop(token, None)
+        for key in [k for k in self.exit_levels if k[0] == token]:
+            del self.exit_levels[key]
         voided = self.pending.pop(token, None)
         self._log({"event": "baseline_reset", "token": token,
                    "reason": reason, "voided_pending": bool(voided),
@@ -178,6 +214,7 @@ class Sim:
         self.seeded.clear()
         self.sell_levels.clear()
         self.buy_levels.clear()
+        self.exit_levels.clear()
         self._log({"event": "baseline_reset_all", "reason": reason,
                    "voided_pending": voided, "ts": time.time()})
 
@@ -208,41 +245,50 @@ class Sim:
         if canon is None:
             return  # unknown token, no meta
         token, side, price = canon
-        # Price-band skip: only 0.02 BUY / 0.98 SELL (in pooled
-        # terms) keep state; all other mirrored bands discarded.
-        if price == 0.98 and side == "SELL":
-            prev = self.sell_levels.get(token)
-            self.sell_levels[token] = size
-            meta = self.meta.get(token, {})
-            # Background 0.98 baseline: log only big increments on
+        # Price-band skip: only 0.02 BUY / exit-band SELL (0.90-0.99,
+        # exact_margin 0.94-0.99, pooled terms) keep state.
+        meta = self.meta.get(token, {})
+        if side == "SELL" and exit_band(price, meta):
+            key = (token, round(price, 4))
+            # Seeded snapshot absent level = 0 baseline (first
+            # increment counts); unseeded first sighting = stock.
+            prev = self.exit_levels.get(
+                key, 0.0 if token in self.seeded else None)
+            self.exit_levels[key] = size
+            if price == 0.98:
+                self.sell_levels[token] = size
+            # Background exit baseline: log only big increments on
             # tokens we hold/pend, else count (28k pool flood).
             if size >= 50 and prev is not None and size - prev >= 50 \
                     and (token in self.positions
                          or token in self.pending):
-                self._log({"event": "sell_level_098", "token": token,
+                self._log({"event": "sell_level_exit", "token": token,
+                           "price": price,
                            "size": size, "prev_size": prev,
-                           "delta_size": (None if prev is None
-                                          else round(size - prev, 2)),
+                           "delta_size": round(size - prev, 2),
                            "slug": meta.get("slug"),
                            "pool": meta.get("pool"),
                            "bucket": bucket_of(meta),
                            "ts": time.time()})
             pos = self.positions.get(token)
-            if pos is not None and prev is not None and size > prev \
-                    and pos.get("exit_first_seen_ts") is None:
-                # First 0.98 SELL increment after our buy fill:
-                # exit_lead_time is measured from here to the taker
-                # BUY that fills us (user 2026-12-20). Baseline size
-                # seeded from the book snapshot never counts.
-                pos["exit_first_seen_ts"] = time.time()
-                self._log({"event": "exit_first_seen", "token": token,
-                           "slug": meta.get("slug"),
-                           "pool": meta.get("pool"),
-                           "bucket": bucket_of(meta),
-                           "position_state": pos.get("state"),
-                           "size": size,
-                           "delta_size": round(size - prev, 2),
-                           "ts": pos["exit_first_seen_ts"]})
+            if pos is not None and prev is not None and size > prev:
+                seen = pos.setdefault("exit_levels_seen", {})
+                seen[str(price)] = seen.get(str(price), 0.0) + (size - prev)
+                if pos.get("exit_first_seen_ts") is None:
+                    # First exit-band SELL increment after our buy
+                    # fill (any price 0.90-0.99): exit_lead_time is
+                    # measured from here. Baseline stock never counts.
+                    pos["exit_first_seen_ts"] = time.time()
+                    pos["exit_first_seen_price"] = price
+                    self._log({"event": "exit_first_seen", "token": token,
+                               "price": price,
+                               "slug": meta.get("slug"),
+                               "pool": meta.get("pool"),
+                               "bucket": bucket_of(meta),
+                               "position_state": pos.get("state"),
+                               "size": size,
+                               "delta_size": round(size - prev, 2),
+                               "ts": pos["exit_first_seen_ts"]})
         if price == 0.02 and side == "BUY":
             prev_buy = self.buy_levels.get(token)
             self.buy_levels[token] = size
@@ -352,6 +398,8 @@ class Sim:
                 "coverage_complete": sig.get("coverage_complete"),
                 "baseline_seeded": sig.get("baseline_seeded"),
                 "sell_ahead": sell_ahead, "exit_first_seen_ts": None,
+                "exit_first_seen_price": None, "exit_levels_seen": {},
+                "actual_exit_prices_seen": {},
                 "provisional_exit": None}
             self._log({"event": "sim_buy_fill", "token": token,
                        "state": PENDING_AUDIT,
@@ -361,6 +409,27 @@ class Sim:
                        SHADOW_SHARES, "cash_caliber": START_CASH,
                        "sell_ahead_098": sell_ahead,
                        "wait_s": round(now - sig["signal_ts"], 1),
+                       "ts": now})
+        elif side == "BUY" and 0.90 <= price < 0.98 \
+                and token in self.positions:
+            # Actual exit distribution: he may leave at 0.97/0.96/
+            # 0.95 while our fixed 0.98 sell still rests. Record it,
+            # book nothing -- fixed-0.98 fill rate stays honest.
+            pos = self.positions[token]
+            counts = pos.setdefault("actual_exit_prices_seen", {})
+            counts[str(price)] = counts.get(str(price), 0.0) + size
+            self.exit_stats["below_098_exit_observed"] += 1
+            ac = self.exit_stats["actual_exit_price_counts"]
+            ac[str(price)] = ac.get(str(price), 0) + 1
+            self._log({"event": "exit_below_098_observed",
+                       "token": token, "price": price, "size": size,
+                       "slug": pos.get("slug"),
+                       "bucket": pos.get("bucket"),
+                       "pool": pos.get("pool"),
+                       "fixed_exit_price": FIXED_EXIT_PRICE,
+                       "exit_first_seen_price":
+                           pos.get("exit_first_seen_price"),
+                       "exit_levels_seen": pos.get("exit_levels_seen"),
                        "ts": now})
         elif side == "BUY" and price >= 0.98 and token in self.positions:
             pos = self.positions[token]
@@ -402,6 +471,9 @@ class Sim:
     def _book_sell(self, token, pos, sold, now, provisional_merged=False):
         """Book a confirmed exit: cash/realized move only here."""
         hold = now - pos["buy_ts"]
+        self.exit_stats["fixed_098_fills"] += 1
+        ac = self.exit_stats["actual_exit_price_counts"]
+        ac["0.98"] = ac.get("0.98", 0) + 1
         self.cash += sold * 0.98
         self.realized += sold * 0.96
         first_seen = pos.get("exit_first_seen_ts")
@@ -426,6 +498,13 @@ class Sim:
                    # from a missed subscription (user 2026-12-20).
                    "instant_fill_unobservable": first_seen is None,
                    "provisional_merged": provisional_merged,
+                   "fixed_exit_price": FIXED_EXIT_PRICE,
+                   "exit_first_seen_price":
+                       pos.get("exit_first_seen_price"),
+                   "exit_levels_seen": pos.get("exit_levels_seen"),
+                   "actual_exit_prices_seen":
+                       pos.get("actual_exit_prices_seen"),
+                   "exit_stats": dict(self.exit_stats),
                    "pnl": round(sold * 0.96, 2), "ts": now})
 
     def reconcile_wallet_fills(self, fills, now=None):
@@ -525,6 +604,7 @@ class Sim:
             if pos.get("state") != CONFIRMED:
                 continue  # pending-audit handled above; no booking
             if now - pos["buy_ts"] > SELL_WINDOW:
+                self.exit_stats["fixed_098_timeouts"] += 1
                 self.positions.pop(token)
                 self.realized -= pos["shares"] * 0.02
                 self._log({"event": "sim_timeout_unsold", "token": token,
@@ -538,6 +618,13 @@ class Sim:
                                pos.get("exit_first_seen_ts"),
                            "timeout_action":
                                "record_only_no_reprice_sim",
+                           "fixed_exit_price": FIXED_EXIT_PRICE,
+                           "exit_first_seen_price":
+                               pos.get("exit_first_seen_price"),
+                           "exit_levels_seen": pos.get("exit_levels_seen"),
+                           "actual_exit_prices_seen":
+                               pos.get("actual_exit_prices_seen"),
+                           "exit_stats": dict(self.exit_stats),
                            "reason": "0.98无对手方",
                            "loss": round(pos["shares"] * 0.02, 2),
                            "ts": now})

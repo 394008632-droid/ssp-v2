@@ -201,3 +201,26 @@ def test_concurrency_cap_counts_slots_plus_positions():
     assert rej and rej[0]["cap_kind"] == \
         "pending_slots_plus_positions"
     assert rej[0]["pending_slots"] == 49
+
+
+def test_exit_below_098_observed_not_booked_fixed():
+    events = []
+    sim = _sim_with_pending_audit(events)
+    pos = sim.positions["tok"]
+    sim.reconcile_wallet_fills([_fill(pos)])
+    # 0.97 exit increment + print: distribution only, fixed 0.98
+    # shadow sell does NOT fill, position stays.
+    sim.on_price_change("tok", {"price": 0.97, "side": "SELL",
+                                "size": 1288})
+    assert pos["exit_first_seen_price"] == 0.97
+    sim.on_trade("tok", 0.97, "BUY", 76)
+    assert "tok" in sim.positions and sim.realized == 0.0
+    assert sim.exit_stats["below_098_exit_observed"] == 1
+    assert sim.exit_stats["actual_exit_price_counts"] == {"0.97": 1}
+    obs = [e for e in events
+           if e["event"] == "exit_below_098_observed"][0]
+    assert obs["fixed_exit_price"] == 0.98
+    # Fixed 0.98 then fills and books at 0.98 only.
+    sim.on_trade("tok", 0.98, "BUY", 76)
+    assert "tok" not in sim.positions
+    assert sim.exit_stats["fixed_098_fills"] == 1

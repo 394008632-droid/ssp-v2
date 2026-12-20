@@ -85,6 +85,21 @@ def test_exact_score_maker_band_and_bucket():
     assert maker_band("BUY", 0.94, "exact_score")
     assert maker_band("SELL", 0.98, "exact_score")
     assert maker_band("SELL", 0.99, "exact_score")
+    # Exit band widened (1288 exited 0.97): general 0.90-0.99,
+    # exact_margin 0.94-0.99.
+    from ws_monitor import exit_band
+    assert exit_band("SELL", 0.97, "exact_score",
+                     {"title": "Exact Margin: Tie"})
+    assert exit_band("SELL", 0.94, None, {"title": "Exact Margin: Tie"})
+    assert not exit_band("SELL", 0.93, None,
+                         {"title": "Exact Margin: Tie"})
+    assert exit_band("SELL", 0.90, "spread", {"title": "Spread"})
+    assert not exit_band("SELL", 0.89, "spread", {"title": "Spread"})
+    assert not exit_band("BUY", 0.97, "spread", {"title": "Spread"})
+    assert bucket_of({"title": "Exact Margin: Tie",
+                      "kind": "exact_score"}) == "exact_margin_tie"
+    assert bucket_of({"title": "Exact Margin: Bengals by 7-13",
+                      "kind": "exact_score"}) == "exact_margin_002"
     assert not maker_band("BUY", 0.02, "exact_score")
     assert not maker_band("BUY", 0.97, "ou")  # band is exact-score only
     assert bucket_of({"title": "Kyle McCord Passing Touchdowns O/U 0.5",
@@ -267,7 +282,7 @@ def test_target_band_state_and_log_policy():
                  asks=[{"price": "0.98", "size": "50"}])
     assert ("t", "BUY", 0.02) in tr.levels
     assert ("t", "BUY", 0.50) not in tr.levels  # non-target discarded
-    assert ("t", "SELL", 0.98) not in tr.levels  # only exact_score
+    assert ("t", "SELL", 0.98) in tr.levels  # exit band 0.90-0.99
     assert should_log_delta("t", 250, 0, 250, True) is True
     assert should_log_delta("t", -100, 100, 0, True) is True
     assert should_log_delta("t", -50, 100, 50, True) is False
@@ -422,3 +437,19 @@ def test_bid002_registry_complement_and_fill_ratio():
     assert ratio["target_buy_fills"] == 2
     assert ratio["seen_before_fill"] == 1
     assert ratio["target_fill_in_registry_ratio"] == 0.5
+
+
+def test_signal_type_baseline_vs_incremental():
+    from miss_reason import classify_signal_type
+    fill = {"token": "a", "slug": "s", "size": 1288, "trade_ts": 1000.0}
+    gone = [{"token": "a", "slug": "s", "side": "BUY", "price": 0.02,
+             "delta_size": -1288.0, "prev_size": 1288.0, "ts": 998.0,
+             "via_complement": True}]
+    kind, lead, ev = classify_signal_type(fill, gone)
+    assert kind == "baseline_existing_fill" and lead is None
+    assert ev["disappearance_delta"] == -1288.0
+    pos = gone + [{"token": "a", "slug": "s", "side": "BUY",
+                   "price": 0.02, "delta_size": 1288.0, "ts": 400.0}]
+    kind, lead, _ = classify_signal_type(fill, pos)
+    assert kind == "incremental_fill" and lead == 600.0
+    assert classify_signal_type(fill, [])[0] == "no_signal"

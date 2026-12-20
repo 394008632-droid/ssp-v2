@@ -2,7 +2,8 @@
 
 Filters trades for target wallets in real time (seconds, vs 5-min
 polling), logs fills, and on a buy immediately watches that token's
-market WS for the 0.98 sell order appearing (two-way validation).
+market WS for the exit sell order appearing in 0.90-0.99
+(exact_margin 0.94-0.99; 1288 sample exited 0.97).
 Read-only.
 
 RTDS activity appears taker-side only; maker fills of target wallets
@@ -216,15 +217,32 @@ async def heartbeat(ws, interval):
         await ws.send("PING")
 
 
-async def watch_sell(token, wallet, buy_ts):
-    """Watch market WS for a NEW >=0.98 ask level appearing.
+EXIT_BAND = (0.90, 0.99)
+EXACT_MARGIN_EXIT_BAND = (0.94, 0.99)
 
+
+def exit_band_for(title=None, slug=None):
+    if "exact margin" in (title or "").lower() or \
+            "exact-margin" in (slug or ""):
+        return EXACT_MARGIN_EXIT_BAND
+    return EXIT_BAND
+
+
+async def watch_sell(token, wallet, buy_ts, title=None, slug=None):
+    """Watch market WS for a NEW exit-band ask level appearing.
+
+    Band 0.90-0.99 (exact_margin 0.94-0.99): the 1288 Exact Margin
+    Tie exit printed 0.97, invisible to the old >=0.98 watch.
     price_change size is the aggregate level size, so seed from the
     initial book snapshot and trigger only on an increase (delta);
-    a pre-existing 0.98 level is not his sell order. A quiet thin
-    book may send nothing for minutes -- recv timeouts must not end
+    a pre-existing level is baseline_existing_exit, logged once,
+    not his fresh sell order. Every band price is watched (no
+    early return on the first increment) so 0.97/0.96/0.95 prints
+    are not masked by an earlier 0.98 wiggle. A quiet thin book
+    may send nothing for minutes -- recv timeouts must not end
     the watch before the 15-minute window does.
     """
+    lo, hi = exit_band_for(title, slug)
     levels: dict[float, float] = {}
     try:
         async with websockets.connect(
@@ -249,12 +267,25 @@ async def watch_sell(token, wallet, buy_ts):
                         events = [events]
                     for ev in events:
                         if ev.get("event_type") == "book":
+                            baseline = {}
                             for row in ev.get("asks") or []:
                                 try:
-                                    levels[float(row["price"])] = \
+                                    p, sz = float(row["price"]), \
                                         float(row["size"])
                                 except (KeyError, TypeError, ValueError):
                                     continue
+                                levels[p] = sz
+                                if lo <= p <= hi and sz > 0:
+                                    baseline[str(p)] = sz
+                            if baseline:
+                                log({"event":
+                                     "sell_baseline_existing_exit",
+                                     "wallet": wallet, "token": token,
+                                     "slug": slug,
+                                     "exit_band": [lo, hi],
+                                     "levels": baseline,
+                                     "secs_after_buy": round(
+                                         time.time() - buy_ts, 1)})
                         elif ev.get("event_type") == "price_change":
                             for ch in ev.get("price_changes") or []:
                                 if ch.get("side") != "SELL":
@@ -266,16 +297,17 @@ async def watch_sell(token, wallet, buy_ts):
                                     continue
                                 prev = levels.get(price)
                                 levels[price] = size
-                                if prev is None or price < 0.98:
+                                if prev is None or not (lo <= price <= hi):
                                     continue
                                 if size - prev >= 50:
                                     log({"event": "sell_order_seen",
                                          "wallet": wallet, "token": token,
+                                         "slug": slug,
+                                         "exit_band": [lo, hi],
                                          "price": price, "size": size,
                                          "delta_size": round(size - prev, 2),
                                          "secs_after_buy": round(
                                              time.time() - buy_ts, 1)})
-                                    return
             finally:
                 hb.cancel()
     except Exception as exc:
@@ -329,7 +361,8 @@ async def poll_loop(rtds: RtdsDedupe):
                     print(miss_checker.check(rec), flush=True)
                 if rec.get("side") == "BUY" and rec.get("token"):
                     asyncio.create_task(watch_sell(
-                        rec["token"], name, polled_at))
+                        rec["token"], name, polled_at,
+                        rec.get("title"), rec.get("slug")))
             save_poll_state(poller.state)
         await asyncio.sleep(5)
 
@@ -401,7 +434,8 @@ async def main():
                             if p.get("side") == "BUY" and p.get("asset"):
                                 asyncio.create_task(watch_sell(
                                     p["asset"], TARGETS[wallet],
-                                    time.time()))
+                                    time.time(), p.get("title"),
+                                    p.get("slug")))
                 finally:
                     hb.cancel()
         except Exception as exc:

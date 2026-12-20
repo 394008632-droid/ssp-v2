@@ -128,6 +128,10 @@ def bucket_of(meta: dict) -> str:
     plain "ou" and pool with unrelated totals rhythms.
     """
     title = (meta.get("title") or "").lower()
+    if "exact margin" in title or meta.get("sports_market_type") == "exact_margin":
+        # Own sub-bucket (1288 Tie sample 2026-12-20): exit at 0.97,
+        # never pooled with exact-score/0.98 rhythms.
+        return "exact_margin_tie" if "tie" in title else "exact_margin_002"
     if "passing touchdowns" in title or "total touchdowns" in title:
         return "ou_touchdown_under"
     return meta.get("kind") or "unknown"
@@ -162,26 +166,48 @@ def subscription_batches(tokens: list, size: int = SUBSCRIBE_BATCH) -> list:
     return [tokens[i:i + size] for i in range(0, len(tokens), size)]
 
 
-def maker_band(side, price, kind) -> bool:
+EXIT_BAND = (0.90, 0.99)            # general exit SELL monitoring
+EXACT_MARGIN_EXIT_BAND = (0.94, 0.99)
+
+
+def is_exact_margin(kind=None, meta=None) -> bool:
+    meta = meta or {}
+    return (meta.get("sports_market_type") == "exact_margin"
+            or "exact margin" in (meta.get("title") or "").lower())
+
+
+def exit_band(side, price, kind=None, meta=None) -> bool:
+    """Exit SELL monitoring band (user 2026-12-20, 1288 sample):
+    he exited Exact Margin Tie at 0.97, outside the old hard-coded
+    SELL 0.98-0.99 band, so no exit increment could ever be seen.
+    General exit band 0.90-0.99; exact_margin 0.94-0.99. Monitoring
+    only -- a level in band is not assumed to be his sell order."""
+    if side != "SELL":
+        return False
+    lo, hi = (EXACT_MARGIN_EXIT_BAND if is_exact_margin(kind, meta)
+              else EXIT_BAND)
+    return lo - 1e-9 <= price <= hi + 1e-9
+
+
+def maker_band(side, price, kind, meta=None) -> bool:
     """Exact-score maker profile (user 2026-12-20): his 0.97 buys are
-    resting BUY bids, so watch BUY 0.94-0.97 / SELL 0.98-0.99 level
-    increments. Market eligibility never depends on an ask existing
-    (ask=null is the norm); ask_missing is a historical diagnostic
-    code only, never a live filter."""
+    resting BUY bids, so watch BUY 0.94-0.97 increments; SELL side
+    is the widened exit band above. Market eligibility never
+    depends on an ask existing (ask=null is the norm)."""
+    if side == "SELL":
+        return exit_band(side, price, kind, meta)
     if kind != "exact_score":
         return False
     if side == "BUY":
         return 0.94 <= price <= 0.97
-    if side == "SELL":
-        return 0.98 <= price <= 0.99
     return False
 
 
-def target_band(side, price, kind) -> bool:
+def target_band(side, price, kind=None, meta=None) -> bool:
     """Only price bands we ever signal on; all other book levels are
     discarded at seed/change time so 28k books do not bloat state."""
     return (side == "BUY" and price == WATCH_PRICE) or \
-        maker_band(side, price, kind)
+        maker_band(side, price, kind, meta)
 
 
 def should_log_delta(token, delta, prev_size, size, is_watch) -> bool:
@@ -283,14 +309,14 @@ class LevelTracker:
         self.seeded: set[str] = set()
 
     def seed_book(self, token: str, bids: list, asks: list,
-                  kind=None) -> None:
+                  kind=None, meta=None) -> None:
         # Target bands only (28k pool): stock levels seed silently,
         # empty books still count as seeded (empty_book, not dead).
         for side, rows in (("BUY", bids), ("SELL", asks)):
             for row in rows or []:
                 try:
                     price = float(row["price"])
-                    if not target_band(side, price, kind):
+                    if not target_band(side, price, kind, meta):
                         continue
                     self.levels[(token, side, price)] = float(row["size"])
                 except (KeyError, TypeError, ValueError):
@@ -306,7 +332,11 @@ class LevelTracker:
         prev = self.levels.get(key)
         self.levels[key] = size
         if prev is None:
-            return None
+            # Seeded book with level absent = 0 baseline, so the
+            # first increment is genuinely new (e.g. 0.97 exit ask
+            # appearing after an empty-ask snapshot). Unseeded
+            # first sighting may be stock: baseline only.
+            return size if token in self.seeded else None
         return size - prev
 
     def reset_baseline(self, token: str | None = None) -> None:
@@ -477,6 +507,8 @@ class Bid002Registry:
         it still active at fill time? Identity stays Data API's;
         this only measures pre-fill book visibility."""
         seen = active_at = total = excluded_pre = 0
+        preexisting = incremental = 0
+        depth_before = []
         for f in fills:
             try:
                 price, trade_ts = float(f["price"]), float(f["trade_ts"])
@@ -495,12 +527,21 @@ class Bid002Registry:
                    if e["token_id"] == token
                    and e["price"] == WATCH_PRICE
                    and not e["is_complement"]]
+            live = [e for e in eps if e["first_seen"] <= trade_ts
+                    and (e["ended_ts"] is None
+                         or e["ended_ts"] >= trade_ts)]
             if any(e["first_seen"] <= trade_ts for e in eps):
                 seen += 1
-            if any(e["first_seen"] <= trade_ts
-                   and (e["ended_ts"] is None
-                        or e["ended_ts"] >= trade_ts) for e in eps):
+            if live:
                 active_at += 1
+                depth_before.append(max(e["peak_size"] for e in live))
+                # Split (user 2026-12-20): baseline stock eaten
+                # (1288 sample) vs a post-seed increment we saw
+                # arrive. A fill can be both if episodes overlap.
+                if any(e["baseline_existing"] for e in live):
+                    preexisting += 1
+                if any(not e["baseline_existing"] for e in live):
+                    incremental += 1
         return {"target_buy_fills": total,
                 "fills_excluded_pre_registry": excluded_pre,
                 "seen_before_fill": seen,
@@ -508,7 +549,14 @@ class Bid002Registry:
                 "target_fill_in_registry_ratio":
                     round(seen / total, 4) if total else None,
                 "active_at_fill_ratio":
-                    round(active_at / total, 4) if total else None}
+                    round(active_at / total, 4) if total else None,
+                "preexisting_baseline_fills": preexisting,
+                "incremental_fills": incremental,
+                "preexisting_ratio":
+                    round(preexisting / total, 4) if total else None,
+                "incremental_ratio":
+                    round(incremental / total, 4) if total else None,
+                "depth_002_before_fill": _quantiles(depth_before)}
 
     def aggregate(self, pool_size=None, fills=None, now=None):
         now = time.time() if now is None else now
@@ -1041,7 +1089,8 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                         elif _tok not in toks:
                             continue  # unknown token, no meta
                         tracker.seed_book(_tok, _bids, _asks,
-                                          (toks.get(_tok) or {}).get("kind"))
+                                          (toks.get(_tok) or {}).get("kind"),
+                                          toks.get(_tok))
                         if len(tracker.seeded) % 100 == 0:
                             print(f"baseline seeded "
                                   f"{len(tracker.seeded)}/{len(toks)}",
@@ -1074,7 +1123,7 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                                 continue  # unknown token, no meta
                             meta = toks.get(token, {})
                             if not target_band(side, price,
-                                               meta.get("kind")):
+                                               meta.get("kind"), meta):
                                 if via_complement:
                                     stats["complement_band_skipped"] += 1
                                 continue  # keep only target-band state
@@ -1085,7 +1134,9 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                             is_watch = (side == "BUY"
                                         and price == WATCH_PRICE)
                             is_maker = maker_band(side, price,
-                                                  meta.get("kind"))
+                                                  meta.get("kind"), meta)
+                            is_exit = exit_band(side, price,
+                                                meta.get("kind"), meta)
                             if delta is None or abs(delta) < MIN_DELTA \
                                     or not (is_watch or is_maker):
                                 continue
@@ -1096,7 +1147,7 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                                 continue
                             if not should_log_delta(token, delta,
                                                     size - delta, size,
-                                                    is_watch):
+                                                    is_watch or is_exit):
                                 stats["sampled_out"] += 1
                                 continue
                             _prio = bool(delta > 0 and is_watch
@@ -1116,7 +1167,11 @@ async def _run_shard(toks: dict, proxy, delay: float = 0.0,
                                 "via_complement": via_complement,
                                 "side": side,
                                 "band": ("lottery_002" if is_watch
+                                         else "exit_090_099" if is_exit
                                          else "exact_score_maker"),
+                                "exit_band": ([0.94, 0.99] if is_exact_margin(
+                                    meta.get("kind"), meta)
+                                    else [0.90, 0.99]) if is_exit else None,
                                 "price": price, "size": size,
                                 "prev_size": size - delta,
                                 "delta_size": round(delta, 2),
