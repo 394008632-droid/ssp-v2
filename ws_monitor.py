@@ -47,6 +47,10 @@ FINGERPRINT_TIERS = (250.0, 300.0, 350.0, 1302.0)   # ileon/fowler/0xf2f66c
 TMILLS_RANGE = (100.0, 130.0)                       # tmills recent fills
 MAX_TOKENS = 500
 RESCAN_SECONDS = 1800
+SUBSCRIBE_BATCH = 100       # assets_ids per subscribe message (snapshot flood)
+SUBSCRIBE_GAP_S = 0.2
+PROBE_RESERVE = 50          # slots kept for probe pool (exact-score/UFC)
+TARGET_WINDOW_DAYS = 14     # target pool: started or >14d out never enters
 
 
 def fingerprint_match(delta: float) -> str | None:
@@ -60,10 +64,47 @@ def fingerprint_match(delta: float) -> str | None:
 
 
 def bucket_of(meta: dict) -> str:
-    """Sub-bucket for lead-time/timeout stats; never pool rhythms."""
-    if "Passing Touchdowns O/U" in (meta.get("title") or ""):
+    """Sub-bucket for lead-time/timeout stats; never pool rhythms.
+
+    Both touchdown O/U templates share the bucket (user 2026-12-20):
+    player "Passing Touchdowns O/U 0.5" and team "Titans Total
+    Touchdowns: O/U 2.5" -- the latter has a colon, so match the
+    template words, not "Total Touchdowns O/U". It used to fall into
+    plain "ou" and pool with unrelated totals rhythms.
+    """
+    title = (meta.get("title") or "").lower()
+    if "passing touchdowns" in title or "total touchdowns" in title:
         return "ou_touchdown_under"
     return meta.get("kind") or "unknown"
+
+
+def template_of(title: str, slug: str, kind: str | None,
+                outcome: str) -> tuple[int, str, str]:
+    """(rank, template, pool) for token-universe ordering.
+
+    Template first, then time-to-game (user 2026-12-20): zero-volume
+    thin books in his historical templates must not be squeezed out
+    of the 500 cap by a liquidity sort. Exact Score Any Other and
+    UFC champion futures are validation probes (pool="probe"),
+    statistically isolated from the target pool; a reserve of slots
+    keeps them subscribed without letting them crowd out targets.
+    """
+    title = title or ""
+    low = title.lower()
+    if kind == "champion_futures":
+        return 3, "probe_ufc_futures", "probe"
+    if kind == "exact_score" and "any other" in low:
+        return 3, "probe_exact_score_any_other", "probe"
+    if (slug or "").startswith("nfl-") and "2h spread" in low:
+        return 0, "nfl_2h_spread", "target"
+    if ("passing touchdowns" in low or "total touchdowns" in low) \
+            and outcome == "Under":
+        return 1, "ou_touchdown_under", "target"
+    return 2, f"target_{kind or 'unknown'}", "target"
+
+
+def subscription_batches(tokens: list, size: int = SUBSCRIBE_BATCH) -> list:
+    return [tokens[i:i + size] for i in range(0, len(tokens), size)]
 
 
 def maker_band(side, price, kind) -> bool:
@@ -132,13 +173,39 @@ class LevelTracker:
             return None
         return size - prev
 
+    def reset_baseline(self, token: str | None = None) -> None:
+        """Force re-baseline after reconnect/epoch/seq gap: the first
+        book snapshot afterwards re-seeds, and pre-existing 0.02/0.98
+        levels must not fire as fresh signals (user 2026-12-20)."""
+        if token is None:
+            self.levels.clear()
+            self.seeded.clear()
+        else:
+            self.seeded.discard(token)
+            for key in [k for k in self.levels if k[0] == token]:
+                del self.levels[key]
+
 
 REJECTED_PATH = os.path.join(ROOT, "lottery", "rejected_sample.jsonl")
 
 
-def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
-    """Eligible thin-book side_ok tokens, thinnest liquidity first."""
+def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS,
+                        now: float | None = None,
+                        rejected_path: str | None = REJECTED_PATH) -> dict:
+    """Eligible thin-book side_ok tokens, template-first ordering.
+
+    Sort is (template rank, gameStartTime nearest first, liquidity):
+    liquidity alone squeezed zero-volume Total Touchdowns / 2H Spread
+    books -- his exact habitat -- out of the 500 cap (user
+    2026-12-20). Eviction: already-started markets never enter;
+    target-pool markets beyond the 14-day window never enter
+    (eligible() already gates endDate to (now+6h, now+14d) except
+    UFC futures, re-checked here on gameStartTime so a stale scan
+    snapshot cannot resurrect them). Probe pool gets PROBE_RESERVE
+    slots; leftovers fill from whichever pool still has tokens.
+    """
     from lottery_orders import market_kind, parse_dt, parse_list, side_ok
+    now = time.time() if now is None else now
     toks: dict[str, dict] = {}
     rejected = []
     for m in markets:
@@ -164,21 +231,48 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
                         "outcome": outcome, "kind": market_kind(title),
                         "rejected_reason": "side_not_ok"})
                 continue
+            kind = market_kind(title)
+            rank, template, pool = template_of(title, slug, kind, outcome)
+            end_ts = end.timestamp() if end else None
+            if end_ts is not None and end_ts <= now:
+                continue  # already started: never enters the pool
+            if pool == "target" and end_ts is not None \
+                    and end_ts > now + TARGET_WINDOW_DAYS * 86400:
+                continue  # beyond the 14-day scan window
             toks[token] = {
                 "slug": slug, "title": title, "outcome": outcome,
-                "kind": market_kind(title),
+                "kind": kind, "pool": pool, "template": template,
+                "template_rank": rank,
                 "liquidity": float(m.get("liquidity") or 0),
-                "end_ts": end.timestamp() if end else None,
+                "volume": float(m.get("volume") or 0),
+                "end_ts": end_ts,
                 "time_source": "gameStartTime" if start else "endDate",
             }
-    ordered = sorted(toks.items(), key=lambda kv: kv[1]["liquidity"])
-    try:
-        with open(REJECTED_PATH, "w") as f:  # latest scan only, no bloat
-            for rec in rejected:
-                f.write(json.dumps(rec) + "\n")
-    except OSError:
-        pass
-    return dict(ordered[:limit])
+
+    def sort_key(kv):
+        meta = kv[1]
+        return (meta["template_rank"],
+                meta["end_ts"] if meta["end_ts"] is not None else float("inf"),
+                meta["liquidity"], meta["slug"])
+
+    target = sorted((kv for kv in toks.items()
+                     if kv[1]["pool"] == "target"), key=sort_key)
+    probe = sorted((kv for kv in toks.items()
+                    if kv[1]["pool"] == "probe"), key=sort_key)
+    probe_n = min(len(probe), PROBE_RESERVE, limit)
+    target_n = min(len(target), max(0, limit - probe_n))
+    picked = target[:target_n] + probe[:probe_n]
+    if len(picked) < limit:  # fill leftovers from either pool
+        rest = target[target_n:] + probe[probe_n:]
+        picked += rest[:limit - len(picked)]
+    if rejected_path:
+        try:
+            with open(rejected_path, "w") as f:  # latest scan, no bloat
+                for rec in rejected:
+                    f.write(json.dumps(rec) + "\n")
+        except OSError:
+            pass
+    return dict(picked[:limit])
 
 
 def tokens_from_state(limit: int = MAX_TOKENS) -> dict:
@@ -232,11 +326,23 @@ async def heartbeat(ws):
 
 
 async def run_session(toks: dict, proxy) -> None:
+    # Fresh tracker per session: reconnect forces baseline re-seed
+    # from book snapshots; resting levels never re-fire as signals.
     tracker = LevelTracker()
     async with websockets.connect(WS_URL, proxy=proxy,
                                   ping_interval=None) as ws:
-        await ws.send(json.dumps({"assets_ids": list(toks),
-                                  "type": "market"}))
+        # Batched subscribe (<=100/message, small gaps) so 500 book
+        # snapshots don't arrive as one flood (user 2026-12-20).
+        # First batch is the initial market subscribe; later batches
+        # use the dynamic-subscription operation.
+        for i, batch in enumerate(subscription_batches(list(toks))):
+            if i == 0:
+                await ws.send(json.dumps({"assets_ids": batch,
+                                          "type": "market"}))
+            else:
+                await ws.send(json.dumps({"operation": "subscribe",
+                                          "assets_ids": batch}))
+            await asyncio.sleep(SUBSCRIBE_GAP_S)
         print(f"monitoring {len(toks)} tokens", flush=True)
         hb = asyncio.create_task(heartbeat(ws))
         deadline = time.time() + RESCAN_SECONDS
@@ -259,6 +365,10 @@ async def run_session(toks: dict, proxy) -> None:
                     if etype == "book":
                         tracker.seed_book(ev.get("asset_id"),
                                           ev.get("bids"), ev.get("asks"))
+                        if len(tracker.seeded) % 100 == 0:
+                            print(f"baseline seeded "
+                                  f"{len(tracker.seeded)}/{len(toks)}",
+                                  flush=True)
                     elif etype == "price_change":
                         for ch in ev.get("price_changes") or []:
                             token = ch.get("asset_id")
@@ -283,6 +393,8 @@ async def run_session(toks: dict, proxy) -> None:
                                 "title": meta.get("title"),
                                 "outcome": meta.get("outcome"),
                                 "kind": meta.get("kind"),
+                                "pool": meta.get("pool"),
+                                "template": meta.get("template"),
                                 "bucket": bucket_of(meta),
                                 "side": ch.get("side"),
                                 "band": ("lottery_002" if is_watch
@@ -300,6 +412,7 @@ async def run_session(toks: dict, proxy) -> None:
                                 # and the signal must stay out of the
                                 # recall denominator.
                                 "coverage_complete": token in tracker.seeded,
+                                "baseline_seeded": token in tracker.seeded,
                                 "time_source": meta.get("time_source"),
                                 "event_ts": ev.get("timestamp"),
                                 "hours_to_end": (
