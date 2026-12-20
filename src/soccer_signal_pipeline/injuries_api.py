@@ -341,7 +341,10 @@ def _fetch_espn_nba_injuries() -> list[dict]:
     """ESPN NBA injury report (no key needed), cached on disk for 3h.
 
     ESPN soccer injuries are empty for every league tested 2026-12-16, but
-    the NBA report is complete (30 teams). Any failure returns [].
+    the NBA report is complete (30 teams). A fetch failure falls back to
+    the stale cache when one exists (2026-12-21: an IncompleteRead made
+    the Kings analysis run with no injury data at all while a usable
+    cache sat on disk); [] only when there is no cache either.
     """
     cache = CACHE_DIR / "espn_nba_injuries.json"
     try:
@@ -361,6 +364,19 @@ def _fetch_espn_nba_injuries() -> list[dict]:
         return rows
     except Exception as exc:
         logger.warning("espn nba injuries fetch failed: {}", exc)
+        try:
+            if cache.exists():
+                age_h = (time.time() - cache.stat().st_mtime) / 3600
+                rows = json.loads(cache.read_text(encoding="utf-8"))
+                if rows:
+                    logger.warning(
+                        "espn nba injuries: using stale cache ({:.1f}h old, {} teams)",
+                        age_h,
+                        len(rows),
+                    )
+                    return rows
+        except Exception:
+            pass
         return []
 
 
