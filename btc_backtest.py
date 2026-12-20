@@ -7,6 +7,10 @@ import httpx
 from btc_updown_shadow import phi, EDGE_MIN, P_LO, P_HI, TAIL_S
 
 DAYS = float(sys.argv[1]) if len(sys.argv) > 1 else 3
+# BTCUSDC spot sits ~$9 above Chainlink USD strike (USDC ~0.9998);
+# subtract it from spot and from the USDC end close, else fair_up and
+# the Up outcome are both inflated (94.5% of v2 signals were Up).
+BASIS = float(sys.argv[2]) if len(sys.argv) > 2 else 8.7
 SPREAD = 0.02
 C = lambda: httpx.Client(proxy="socks5://127.0.0.1:1080", timeout=20, trust_env=False)
 
@@ -43,12 +47,12 @@ def window(c, tf, start, kl):
         mu = sum(rets)/len(rets)
         sigma1 = max(1e-5, math.sqrt(sum((x-mu)**2 for x in rets)/len(rets)))
         end_close = kl.get(start+tf-60, (None, open_p))[1]
-        outcome = "Up" if end_close >= open_p else "Down"
+        outcome = "Up" if end_close - BASIS >= open_p else "Down"
         for minute in range(0, tf//60):
             t = start + minute*60; t_rem = start + tf - t
             if t_rem < TAIL_S or t not in kl: continue
             price = kl[t][0]
-            fair_up = phi(math.log(price/open_p)/(sigma1*math.sqrt(t_rem/60)))
+            fair_up = phi(math.log((price-BASIS)/open_p)/(sigma1*math.sqrt(t_rem/60)))
             for side, fair in (("Up", fair_up), ("Down", 1-fair_up)):
                 mid = hist[side].get(t)
                 if mid is None: continue
@@ -68,7 +72,7 @@ def main():
     c = C(); kl = klines(c, begin-7200, now)
     jobs = [(tf, s) for tf in (300, 900)
             for s in range(begin//tf*tf, now//tf*tf, tf)]
-    print(f"windows={len(jobs)} klines={len(kl)}")
+    print(f"windows={len(jobs)} klines={len(kl)} basis={BASIS}")
     with ThreadPoolExecutor(16) as ex:
         res = list(ex.map(lambda j: window(C(), j[0], j[1], kl), jobs))
     sig = [r for r in res if r and r["side"]]

@@ -5,7 +5,13 @@ Settlement is Chainlink BTC/USD 60s TWAP at window end vs start, so:
 - strike = Gamma eventMetadata.priceToBeat (the official TWAP strike),
   not a Binance open print;
 - spot/sigma from Binance BTCUSDC, not BTCUSDT (USDT basis vs USD was
-  ~$32 on 2026-12-20, enough to flip shadow settlements);
+  ~$32 on 2026-12-20, enough to flip shadow settlements). BTCUSDC
+  still sits ~$9 above Chainlink USD (USDC ~0.9998): v2 confirmed
+  track mixed USDC spot with the USD strike, inflating fair_up
+  (12/12 signals Up, fair-mid +0.062). v3 subtracts the rolling
+  basis (median est_err of last 20 settles) from spot whenever the
+  strike is the official USD priceToBeat; the est track needs no
+  correction (spot and strike both USDC, basis cancels).
 - outcome from Gamma closed outcomePrices, not Binance close;
 - fair sigma shrinks for TWAP averaging: var factor (t_rem_min - 2/3).
 Signal: gross edge>=0.05, ask in [0.30,0.70], >60s left (no tail).
@@ -14,7 +20,7 @@ Snapshots every ~15s per window so thresholds/buckets can be re-cut
 offline; bucket is floor(ask*10)/10. Fields borrowed from bi_9527zx
 terminal: factor scores, threshold state, probability trace, book tilt,
 multi-timeframe forecasts, price buckets."""
-import json, math, os, time
+import json, math, os, statistics, time
 from pathlib import Path
 import httpx
 
@@ -131,7 +137,18 @@ def main():
                                       "signal": None, "signal_est": None,
                                       "end": start + tf})
         p[typ] = sig
-    log({"type": "start", "v": 2, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
+    basis_errs = []
+    try:
+        for line in LOG.read_text().splitlines():
+            try: r = json.loads(line)
+            except Exception: continue
+            if r.get("type") == "settle" and r.get("est_err") is not None:
+                basis_errs.append(r["est_err"])
+    except FileNotFoundError:
+        pass
+    basis = lambda: statistics.median(basis_errs[-20:]) if len(basis_errs) >= 3 else 0.0
+    log({"type": "start", "v": 3, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
+         "basis": round(basis(), 2), "basis_n": len(basis_errs),
          "prior_signals": len(seen_signals)})
     last_hb = 0.0
     while True:
@@ -176,7 +193,8 @@ def main():
                 # sigma^2 * (t_rem_min - 2/3) while t_rem > 60s.
                 var_min = max(t_rem/60 - 2/3, 0.05)
                 sigma = f.sigma_1m * math.sqrt(var_min)
-                z = math.log(price/strike) / sigma if sigma else 0
+                adj = price - basis() if strike_source == "ptb" else price
+                z = math.log(adj/strike) / sigma if sigma else 0
                 fair_up = phi(z)
                 factors = {"mom_1m": f.momentum(60), "mom_5m": f.momentum(300), "z": z}
                 if int(now) % 10 < 2:
@@ -190,7 +208,7 @@ def main():
                     snap = {"type": "snapshot", "tf": tf, "slug": w["slug"],
                             "t_rem": round(t_rem), "price": price,
                             "strike": strike, "ptb": w["ptb"],
-                            "fair_up": round(fair_up, 4),
+                            "fair_up": round(fair_up, 4), "basis": round(basis(), 2),
                             "sigma_1m": f.sigma_1m}
                     for side in ("Up", "Down"):
                         bids, asks = books[side]
@@ -220,7 +238,7 @@ def main():
                                "t_rem": round(t_rem), "price": price,
                                "strike": strike, "ptb": w["ptb"],
                                "strike_source": strike_source, "est": w["est"],
-                               "sigma_1m": f.sigma_1m, "tilt": round(tilt, 3),
+                               "sigma_1m": f.sigma_1m, "basis": round(basis(), 2), "tilt": round(tilt, 3),
                                "ask_sz": ask_sz,
                                "factors": {k: round(v, 6) for k, v in factors.items()},
                                "bucket": int(ask*10)/10, "trace": w["trace"][-30:]}
@@ -260,6 +278,7 @@ def main():
                                     "pnl_ps" + name: round((1 - sig["ask"] if won else -sig["ask"])
                                                 - sig.get("fee_ps", FEE_RATE*sig["ask"]*(1-sig["ask"])), 4)})
                 log(rec)
+                if rec.get("est_err") is not None: basis_errs.append(rec["est_err"])
                 del pending[slug]
         except Exception as e:
             log({"type": "error", "err": str(e)[:200]})
