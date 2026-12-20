@@ -59,6 +59,28 @@ def fingerprint_match(delta: float) -> str | None:
     return None
 
 
+def bucket_of(meta: dict) -> str:
+    """Sub-bucket for lead-time/timeout stats; never pool rhythms."""
+    if "Passing Touchdowns O/U" in (meta.get("title") or ""):
+        return "ou_touchdown_under"
+    return meta.get("kind") or "unknown"
+
+
+def maker_band(side, price, kind) -> bool:
+    """Exact-score maker profile (user 2026-12-20): his 0.97 buys are
+    resting BUY bids, so watch BUY 0.94-0.97 / SELL 0.98-0.99 level
+    increments. Market eligibility never depends on an ask existing
+    (ask=null is the norm); ask_missing is a historical diagnostic
+    code only, never a live filter."""
+    if kind != "exact_score":
+        return False
+    if side == "BUY":
+        return 0.94 <= price <= 0.97
+    if side == "SELL":
+        return 0.98 <= price <= 0.99
+    return False
+
+
 def liquidity_tier(liq) -> str:
     """Stratification label (user 2026-12-20): distinguish strategy
     failure from market selection. <=50 = thin books he actually
@@ -111,10 +133,14 @@ class LevelTracker:
         return size - prev
 
 
+REJECTED_PATH = os.path.join(ROOT, "lottery", "rejected_sample.jsonl")
+
+
 def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
     """Eligible thin-book side_ok tokens, thinnest liquidity first."""
     from lottery_orders import market_kind, parse_dt, parse_list, side_ok
     toks: dict[str, dict] = {}
+    rejected = []
     for m in markets:
         tokens = parse_list(m.get("clobTokenIds"))
         outcomes = parse_list(m.get("outcomes"))
@@ -129,6 +155,14 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
         end = start or parse_dt(m.get("endDate"))
         for token, outcome in zip(tokens, outcomes):
             if not side_ok(title, outcome, slug):
+                # Sample rejections so classifier regressions (e.g.
+                # touchdown titles) are visible instead of silent
+                # coverage holes (user 2026-12-20).
+                if len(rejected) < 200:
+                    rejected.append({
+                        "ts": time.time(), "slug": slug, "title": title,
+                        "outcome": outcome, "kind": market_kind(title),
+                        "rejected_reason": "side_not_ok"})
                 continue
             toks[token] = {
                 "slug": slug, "title": title, "outcome": outcome,
@@ -138,6 +172,12 @@ def tokens_from_markets(markets: list[dict], limit: int = MAX_TOKENS) -> dict:
                 "time_source": "gameStartTime" if start else "endDate",
             }
     ordered = sorted(toks.items(), key=lambda kv: kv[1]["liquidity"])
+    try:
+        with open(REJECTED_PATH, "a") as f:
+            for rec in rejected:
+                f.write(json.dumps(rec) + "\n")
+    except OSError:
+        pass
     return dict(ordered[:limit])
 
 
@@ -229,17 +269,24 @@ async def run_session(toks: dict, proxy) -> None:
                                 continue
                             delta = tracker.apply_change(
                                 token, ch.get("side"), price, size)
-                            if delta is None or ch.get("side") != "BUY" \
-                                    or price != WATCH_PRICE \
-                                    or abs(delta) < MIN_DELTA:
-                                continue
                             meta = toks.get(token, {})
+                            is_watch = (ch.get("side") == "BUY"
+                                        and price == WATCH_PRICE)
+                            is_maker = maker_band(ch.get("side"), price,
+                                                  meta.get("kind"))
+                            if delta is None or abs(delta) < MIN_DELTA \
+                                    or not (is_watch or is_maker):
+                                continue
                             rec = {
                                 "ts": time.time(), "event": "level_delta",
                                 "slug": meta.get("slug"),
                                 "title": meta.get("title"),
                                 "outcome": meta.get("outcome"),
                                 "kind": meta.get("kind"),
+                                "bucket": bucket_of(meta),
+                                "side": ch.get("side"),
+                                "band": ("lottery_002" if is_watch
+                                         else "exact_score_maker"),
                                 "price": price, "size": size,
                                 "prev_size": size - delta,
                                 "delta_size": round(delta, 2),
@@ -259,7 +306,7 @@ async def run_session(toks: dict, proxy) -> None:
                                     round((meta["end_ts"] - time.time()) / 3600, 1)
                                     if meta.get("end_ts") else None),
                             }
-                            if delta > 0:
+                            if delta > 0 and is_watch:
                                 rec["fingerprint"] = fingerprint_match(delta)
                                 rec["grade"] = grade(delta, meta)
                             log_signal(rec)

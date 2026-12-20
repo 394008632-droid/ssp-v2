@@ -25,6 +25,15 @@ START_CASH = 98.0             # real account constraint
 KILL_DRAWDOWN = 0.20          # stop new signals at -20% equity
 
 
+def bucket_of(meta):
+    """Sub-bucket for exit/timeout stats (user 2026-12-20): never pool
+    ou_touchdown_under with NFL 2H Spread / Exact Score rhythms."""
+    title=(meta or {}).get("title") or ""
+    if "Passing Touchdowns O/U" in title:
+        return "ou_touchdown_under"
+    return (meta or {}).get("kind") or "unknown"
+
+
 def log(rec):
     with open(OUT, "a") as f:
         f.write(json.dumps(rec) + "\n")
@@ -41,9 +50,18 @@ class Sim:
         self.meta = meta or {}
         self.seeded = set()   # tokens whose book snapshot we have seen
         self.epochs = {}
+        self.sell_levels = {}  # token -> aggregate 0.98 SELL size (baseline-seeded)
 
-    def on_book(self, token):
+    def on_book(self, token, asks=None):
         self.seeded.add(token)
+        # Baseline-seed the 0.98 SELL level: pre-existing size is
+        # queue ahead of our future sell, never a "new" exit signal.
+        for row in asks or []:
+            try:
+                if float(row["price"]) == 0.98:
+                    self.sell_levels[token] = float(row["size"])
+            except (KeyError, TypeError, ValueError):
+                continue
 
     def on_epoch(self, token, epoch):
         """Epoch change: reset seq cursor AND void the pending sim
@@ -66,22 +84,45 @@ class Sim:
     def on_price_change(self, token, ch):
         price = float(ch.get("price") or 0)
         size = float(ch.get("size") or 0)
-        if price == 0.98 and ch.get("side") == "SELL" and size >= 50:
-            log({"event": "sell_level_098", "token": token,
-                 "size": size, "ts": time.time()})
+        if price == 0.98 and ch.get("side") == "SELL":
+            prev = self.sell_levels.get(token)
+            self.sell_levels[token] = size
+            meta = self.meta.get(token, {})
+            if size >= 50:
+                log({"event": "sell_level_098", "token": token,
+                     "size": size, "prev_size": prev,
+                     "delta_size": (None if prev is None
+                                    else round(size - prev, 2)),
+                     "slug": meta.get("slug"), "bucket": bucket_of(meta),
+                     "ts": time.time()})
+            pos = self.positions.get(token)
+            if pos is not None and prev is not None and size > prev \
+                    and pos.get("exit_first_seen_ts") is None:
+                # First 0.98 SELL increment after our buy fill:
+                # exit_lead_time is measured from here to the taker
+                # BUY that fills us (user 2026-12-20). Baseline size
+                # seeded from the book snapshot never counts.
+                pos["exit_first_seen_ts"] = time.time()
+                log({"event": "exit_first_seen", "token": token,
+                     "slug": meta.get("slug"), "bucket": bucket_of(meta),
+                     "size": size, "delta_size": round(size - prev, 2),
+                     "ts": pos["exit_first_seen_ts"]})
         if price == 0.02 and ch.get("side") == "BUY" and size == 0 \
                 and token in self.pending:
             sig = self.pending.pop(token)
             eaten = sig.get("ahead", sig["size"]) <= 0
             log({"event": "signal_disappeared", "token": token,
+                 "slug": sig.get("slug"), "bucket": sig.get("bucket"),
                  "reason": "被吃穿" if eaten else "撤单归零",
                  "ts": time.time()})
         if price == 0.02 and ch.get("side") == "BUY" and \
                 size >= SIGNAL_MIN_SIZE and token not in self.pending:
+            meta = self.meta.get(token, {})
             self.pending[token] = {
                 "signal_ts": time.time(), "size": size,
+                "slug": meta.get("slug"), "bucket": bucket_of(meta),
+                "coverage_complete": token in self.seeded,
                 "fingerprint": round(size) in FINGERPRINT}
-            meta = self.meta.get(token, {})
             liq = meta.get("liquidity")
             log({"event": "signal", "token": token, "size": size,
                  "fingerprint": round(size) in FINGERPRINT,
@@ -90,6 +131,7 @@ class Sim:
                  "liquidity_tier": ("unknown" if liq is None else
                                     "low" if liq <= 50 else "high"),
                  "slug": meta.get("slug"), "outcome": meta.get("outcome"),
+                 "bucket": bucket_of(meta), "kind": meta.get("kind"),
                  "ts": time.time()})
 
     def on_trade(self, token, price, side, size):
@@ -112,21 +154,45 @@ class Sim:
                      "ts": now})
                 return
             self.cash -= cost
+            # Our 0.98 sell joins BEHIND the existing 0.98 SELL
+            # aggregate; a taker BUY must eat that queue first.
+            # Assuming instant fill at his rhythm overstates exits
+            # (user 2026-12-20 queue-risk point).
+            sell_ahead = self.sell_levels.get(token, 0.0)
             self.positions[token] = {
                 "signal_ts": sig["signal_ts"], "buy_ts": now,
-                "shares": fill, "fingerprint": sig["fingerprint"]}
+                "shares": fill, "fingerprint": sig["fingerprint"],
+                "slug": sig.get("slug"), "bucket": sig.get("bucket"),
+                "coverage_complete": sig.get("coverage_complete"),
+                "sell_ahead": sell_ahead, "exit_first_seen_ts": None}
             log({"event": "sim_buy_fill", "token": token,
-                 "shares": fill, "wait_s": round(now - sig["signal_ts"], 1),
+                 "slug": sig.get("slug"), "bucket": sig.get("bucket"),
+                 "shares": fill, "sell_ahead_098": sell_ahead,
+                 "wait_s": round(now - sig["signal_ts"], 1),
                  "ts": now})
         elif side == "BUY" and price >= 0.98 and token in self.positions:
-            pos = self.positions.pop(token)
+            pos = self.positions[token]
+            ahead = pos.get("sell_ahead", 0.0)
+            if ahead > 0:
+                eaten = min(ahead, size)
+                pos["sell_ahead"] = ahead - eaten
+                size -= eaten
+                if size <= 0:
+                    return  # taker flow only ate the queue ahead of us
+            self.positions.pop(token)
             sold = min(size, pos["shares"])
             hold = now - pos["buy_ts"]
             self.cash += sold * 0.98
             self.realized += sold * 0.96
+            first_seen = pos.get("exit_first_seen_ts")
             log({"event": "sim_sell_fill", "token": token,
+                 "slug": pos.get("slug"), "bucket": pos.get("bucket"),
                  "shares": sold, "hold_s": round(hold, 1),
                  "within_10m": hold <= 600, "within_30m": hold <= 1800,
+                 "exit_first_seen_ts": first_seen,
+                 "exit_lead_time_s": (None if first_seen is None
+                                      else round(now - first_seen, 1)),
+                 "exit_signal_missed": first_seen is None,
                  "pnl": round(sold * 0.96, 2), "ts": now})
 
     def sweep_timeouts(self):
@@ -136,7 +202,11 @@ class Sim:
                 self.positions.pop(token)
                 self.realized -= pos["shares"] * 0.02
                 log({"event": "sim_timeout_unsold", "token": token,
+                     "slug": pos.get("slug"), "bucket": pos.get("bucket"),
                      "shares": pos["shares"],
+                     "sell_ahead_remaining": pos.get("sell_ahead"),
+                     "exit_first_seen_ts": pos.get("exit_first_seen_ts"),
+                     "timeout_action": "record_only_no_reprice_sim",
                      "reason": "0.98无对手方",
                      "loss": round(pos["shares"] * 0.02, 2), "ts": now})
         equity = self.cash + sum(p["shares"] * 0.02
@@ -200,7 +270,7 @@ async def main():
                             main._seqs = seqs
                         token = ev.get("asset_id")
                         if ev.get("event_type") == "book":
-                            sim.on_book(token)
+                            sim.on_book(token, ev.get("asks"))
                         elif ev.get("event_type") == "price_change":
                             for ch in ev.get("price_changes") or []:
                                 sim.on_price_change(

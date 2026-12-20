@@ -74,3 +74,40 @@ def test_shadow_sim_epoch_change_voids_pending():
     assert sim.on_epoch("tok", 2) is True    # epoch change -> resync
     assert "tok" not in sim.pending
     assert "tok" not in sim.seeded
+
+
+def test_exact_score_maker_band_and_bucket():
+    from ws_monitor import bucket_of, maker_band
+    assert maker_band("BUY", 0.97, "exact_score")
+    assert maker_band("BUY", 0.94, "exact_score")
+    assert maker_band("SELL", 0.98, "exact_score")
+    assert maker_band("SELL", 0.99, "exact_score")
+    assert not maker_band("BUY", 0.02, "exact_score")
+    assert not maker_band("BUY", 0.97, "ou")  # band is exact-score only
+    assert bucket_of({"title": "Kyle McCord Passing Touchdowns O/U 0.5",
+                      "kind": "ou"}) == "ou_touchdown_under"
+    assert bucket_of({"title": "x", "kind": "spread"}) == "spread"
+
+
+def test_shadow_exit_queue_and_first_seen():
+    from shadow_sim import Sim, bucket_of
+    assert bucket_of({"title": "A Passing Touchdowns O/U 0.5",
+                      "kind": "ou"}) == "ou_touchdown_under"
+    meta = {"tok": {"slug": "s", "outcome": "Under", "kind": "ou",
+                    "title": "A Passing Touchdowns O/U 0.5",
+                    "liquidity": 1.2}}
+    sim = Sim(meta)
+    sim.on_book("tok", [{"price": "0.98", "size": "500"}])  # baseline ahead
+    sim.on_price_change("tok", {"price": 0.02, "side": "BUY", "size": 124})
+    sim.on_trade("tok", 0.02, "SELL", 200)   # eats ahead, fills us
+    assert "tok" in sim.positions
+    assert sim.positions["tok"]["sell_ahead"] == 500
+    assert sim.positions["tok"]["bucket"] == "ou_touchdown_under"
+    # 0.98 increment after buy = exit first seen (baseline never counts)
+    sim.on_price_change("tok", {"price": 0.98, "side": "SELL", "size": 624})
+    assert sim.positions["tok"]["exit_first_seen_ts"] is not None
+    # Taker BUY that only eats the queue ahead must not fill us.
+    sim.on_trade("tok", 0.98, "BUY", 500)
+    assert "tok" in sim.positions
+    sim.on_trade("tok", 0.98, "BUY", 124)
+    assert "tok" not in sim.positions
