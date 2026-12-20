@@ -30,6 +30,7 @@ persisted to lottery/ws_tokens.json as fallback and rescanned every
 import asyncio
 import json
 import os
+import subprocess
 import time
 from datetime import datetime, timezone
 
@@ -1036,7 +1037,28 @@ def load_universe() -> dict:
     return tokens_from_state()
 
 
+ROTATE_BYTES = 20 * 1024 * 1024  # keep repo pushes under GitHub limits
+
+
+def _rotate_out() -> None:
+    try:
+        if os.path.getsize(OUT) < ROTATE_BYTES:
+            return
+    except OSError:
+        return
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    archive = OUT.replace(".jsonl", f"-{stamp}.jsonl")
+    try:
+        os.rename(OUT, archive)
+    except OSError:
+        return
+    # gzip in background; archive stays in repo, just compressed
+    subprocess.Popen(["gzip", "-f", archive],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def log_signal(rec: dict) -> None:
+    _rotate_out()
     with open(OUT, "a") as f:
         f.write(json.dumps(rec) + "\n")
     print("SIGNAL", rec, flush=True)
