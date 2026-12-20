@@ -372,6 +372,7 @@ class Bid002Registry:
     """
 
     def __init__(self):
+        self.started_ts = time.time()
         self.entries: dict[tuple, dict] = {}   # (token, price) -> entry
         self.history: list[dict] = []          # completed episodes
         self.complement_equivalent_obs = 0
@@ -475,13 +476,18 @@ class Bid002Registry:
         that token exist before trade_ts (WS saw it first), and was
         it still active at fill time? Identity stays Data API's;
         this only measures pre-fill book visibility."""
-        seen = active_at = total = 0
+        seen = active_at = total = excluded_pre = 0
         for f in fills:
             try:
                 price, trade_ts = float(f["price"]), float(f["trade_ts"])
             except (KeyError, TypeError, ValueError):
                 continue
             if f.get("side") != "BUY" or price > 0.021:
+                continue
+            if trade_ts < self.started_ts:
+                # Registry did not exist yet (e.g. Bengals 13:03);
+                # counting it would fake a 0% visibility ratio.
+                excluded_pre += 1
                 continue
             total += 1
             token = str(f.get("token") or "")
@@ -496,6 +502,7 @@ class Bid002Registry:
                         or e["ended_ts"] >= trade_ts) for e in eps):
                 active_at += 1
         return {"target_buy_fills": total,
+                "fills_excluded_pre_registry": excluded_pre,
                 "seen_before_fill": seen,
                 "active_at_fill": active_at,
                 "target_fill_in_registry_ratio":
@@ -914,9 +921,13 @@ async def _census_loop(registry: Bid002Registry, pool_size: int):
                                      fills=load_wallet_buy_fills())
             with open(CENSUS_PATH, "a") as f:
                 f.write(json.dumps(rec) + "\n")
+            # Core 0.02 entries only, compact: full band snapshot
+            # was 33MB at first census (51k band entries) and would
+            # churn git auto-sync every 5 minutes.
+            core = [e for e in registry.active(canonical_only=False)
+                    if e["price"] == WATCH_PRICE]
             snap = {"ts": rec["ts"], "aggregate": rec,
-                    "active_entries": registry.active(
-                        canonical_only=False)}
+                    "active_core_entries": core}
             with open(REGISTRY_SNAPSHOT_PATH, "w") as f:
                 json.dump(snap, f)
             print("CENSUS", {k: rec[k] for k in (
