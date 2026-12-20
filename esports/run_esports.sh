@@ -14,5 +14,6 @@ VENV=/home/hatch/workspace/ssp/.venv/bin/python
 echo "=== esports round $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
 $VENV polymarket_esports_predictor_v2.py --mode sim --limit 3
 $VENV settle_esports.py
-$VENV buy_esports_auto.py || echo "auto-buy failed (non-fatal)"
+# Live auto-buy STOPPED by user 2026-12-20 17:41 CST. Sim + settle only.
+# $VENV buy_esports_auto.py
 echo "=== round done ==="
