@@ -4460,3 +4460,68 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
   "roi": 2.909
 }
 === round done ===
+=== esports round 2026-12-21T21:33:16Z ===
+21:33:20 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261221_213320 ===
+21:33:20 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+21:33:20 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+21:33:22 | INFO    | [CS2] API 返回 6 個事件
+21:33:24 | INFO    | [LOL] API 返回 0 個事件
+21:33:26 | INFO    | [DOTA2] API 返回 6 個事件
+21:33:28 | INFO    | [VALORANT] API 返回 2 個事件
+21:33:28 | INFO    | 流動性過濾後: 14/14 場
+21:33:39 | INFO    | [1/12] DOTA2 [partial] | Spirit Academy vs Inner Circle | 市價=0.000
+21:33:49 | INFO    | [2/12] CS2 [nodata] | DNK vs ENCELADE | 市價=0.425
+21:33:55 | INFO    | [3/12] DOTA2 [nodata] | Stray Team vs gpk Team | 市價=1.000
+21:34:00 | INFO    | [4/12] CS2 [nodata] | Team buster vs Team Shadowkek | 市價=0.001
+21:34:06 | INFO    | [5/12] DOTA2 [nodata] | Lizok_ssk Team vs Avice Team | 市價=0.001
+21:34:15 | INFO    | [6/12] DOTA2 [nodata] | Team Synapse vs Team Lynx | 市價=0.430
+21:34:25 | INFO    | [7/12] CS2 [nodata] | VOIT vs Passion Academy | 市價=0.620
+21:34:33 | INFO    | [8/12] CS2 [nodata] | alienn academy vs DNK | 市價=0.515
+21:34:38 | INFO    | [9/12] CS2 [nodata] | LUNTIKI vs Elimai Esports | 市價=0.875
+21:34:44 | INFO    | [10/12] CS2 [nodata] | Nice Try vs GLITCH | 市價=0.435
+21:34:52 | INFO    | [11/12] DOTA2 [nodata] | GPK Club vs Stariy Bog Club | 市價=0.415
+21:34:58 | INFO    | [12/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.625
+21:35:07 | INFO    | ========================================================================
+21:35:07 | INFO    | 預測摘要
+21:35:07 | INFO    | ========================================================================
+21:35:07 | INFO    |   [DOTA2 BO3 partial] Spirit Academy vs Inner Circle | 市價 0.000 → 模型 0.470 (edge +0.470) | conf 0.40 | AVOID
+21:35:07 | INFO    |      僅 Inner Circle 有可驗證的近10場6勝4負，且近期與 Spirit Academy 交手一勝一負，直接對戰未顯示明顯優勢。Spirit Academy 缺少真實近期數據，不能因資料缺失而過度下調其勝率，故將...
+21:35:07 | INFO    |   [CS2 BO3 nodata] DNK vs ENCELADE | 市價 0.425 → 模型 0.425 (edge +0.000) | conf 0.33 | AVOID
+21:35:07 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可信訊號是 Polymarket 系列賽價格 0.425。以 BO3 獨立地圖近似換算，單圖勝率約落在 0.45，故直接以市場隱含值為錨並小幅回歸至 0.45。由於缺乏狀態與地圖池資...
+21:35:07 | INFO    |   [DOTA2 BO3 nodata] Stray Team vs gpk Team | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.35 | AVOID
+21:35:07 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可依據的是市場對系列賽給出接近確定的定價。將系列賽的極端優勢折算至單圖，勝率應明顯低於 1.000，故取 0.87 並保留一定爆冷空間。由於資料品質為 nodata，信心度僅給 0....
+21:35:07 | INFO    |   [CS2 BO3 nodata] Team buster vs Team Shadowkek | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.42 | AVOID
+21:35:07 | INFO    |      本場無任何真實戰績或地圖數據可參考，唯一可靠訊號是市場價格 0.001，顯示 B 隊被高度看好。依優先權重仍以市場隱含強弱為主，將 A 隊單圖勝率壓至下限 0.08。由於資料完全缺失且屬實況主表演賽，變異性高，confi...
+21:35:07 | INFO    |   [DOTA2 BO3 nodata] Lizok_ssk Team vs Avice Team | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.30 | AVOID
+21:35:07 | INFO    |      本場缺乏任何可驗證的近期戰績與地圖數據，唯一有效訊號是市場對 A 隊系列賽僅給 0.001，顯示其為極端劣勢方。將單圖勝率壓至下限 0.08 以反映地板限制與 BO3 單圖變異，但不編造不存在的戰績。資料嚴重不足，因此 ...
+21:35:07 | INFO    |   [DOTA2 BO3 nodata] Team Synapse vs Team Lynx | 市價 0.430 → 模型 0.425 (edge -0.005) | conf 0.35 | AVOID
+21:35:07 | INFO    |      在沒有真實近期戰績與地圖數據的情況下，只能以市場系列賽價格作為主要錨點。將 0.430 的 BO3 系列賽隱含勝率回推，Game 1 勝率約落在 0.45 附近。因資料嚴重不足，僅給低信心並保留較大不確定性。
+21:35:07 | INFO    |   [CS2 BO3 nodata] VOIT vs Passion Academy | 市價 0.620 → 模型 0.604 (edge -0.016) | conf 0.33 | AVOID
+21:35:07 | INFO    |      本場僅有 Polymarket 價格可參考，無任何真實近期戰績或地圖數據，因此以市場隱含的系列賽勝率 0.62 反推單圖勝率約 0.57，並因成交量偏低與資料品質為 nodata 而略微向 0.5 收縮。兩隊實力差距無法...
+21:35:07 | INFO    |   [CS2 BO1 nodata] alienn academy vs DNK | 市價 0.515 → 模型 0.510 (edge -0.005) | conf 0.30 | AVOID
+21:35:07 | INFO    |      本場完全缺乏兩隊真實近期戰績與地圖數據，唯一可參考訊號是市場價格 0.515，接近純五五波。BO1 賽制放大隨機性，但不會系統性改變期望勝率，因此將估計值微幅回歸至 0.51。由於無任何狀態或地圖面佐證，信心度壓低至 0...
+21:35:07 | INFO    |   [CS2 BO1 nodata] LUNTIKI vs Elimai Esports | 市價 0.875 → 模型 0.780 (edge -0.095) | conf 0.35 | AVOID
+21:35:07 | INFO    |      在無任何真實近期戰績與地圖數據下，只能以 Polymarket 價格作為主要信號；A 方被定價為強熱門，但 BO1 與資料缺失需將勝率向不確定性校準下修。成交量偏低且無額外資訊，因此 confidence 維持低檔。
+21:35:07 | INFO    |   [CS2 BO3 nodata] Nice Try vs GLITCH | 市價 0.435 → 模型 0.434 (edge -0.001) | conf 0.35 | AVOID
+21:35:07 | INFO    |      本場無任何真實近期戰績或地圖數據，僅能以 Polymarket 系列賽價格作為主要錨點。將 A 隊系列賽勝率 0.435 依 BO3 公式反推，單圖勝率約 0.456。因資料嚴重不足，confidence 壓低至 0.3...
+21:35:07 | INFO    |   [DOTA2 BO3 nodata] GPK Club vs Stariy Bog Club | 市價 0.415 → 模型 0.410 (edge -0.005) | conf 0.30 | AVOID
+21:35:07 | INFO    |      本場無任何真實近期戰績或地圖數據，無法做狀態與地圖池分析。以 Polymarket 系列賽價格 0.415 反推，A 隊單圖勝率約在 0.44 附近，故給 0.44。資料品質為 nodata，信心僅 0.25，不宜過度偏...
+21:35:07 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.625 → 模型 0.619 (edge -0.006) | conf 0.45 | AVOID
+21:35:07 | INFO    |      HULIGANI 有真實近況但僅5勝5負，Team Synapse 完全無數據，因此不能編造對手表現。以 Polymarket 系列賽價格 0.625 反推，首圖勝率略低於系列賽價格較合理，故給 0.58。資料品質 pa...
+21:35:07 | INFO    | ------------------------------------------------------------------------
+21:35:07 | INFO    | 總場次: 12 | 價值單: 0
+21:35:07 | INFO    | 平均 |edge|: 0.0626 | 最大 |edge|: 0.4700
+21:35:07 | INFO    | JSON → outputs/predictions_20261221_213320.json
+21:35:07 | INFO    | CSV  → outputs/predictions_20261221_213320.csv
+21:35:07 | INFO    | 完成 | run_id=20261221_213320 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 7,
+  "wins": 3,
+  "losses": 4,
+  "win_rate": 0.429,
+  "total_pnl_per_unit": 20.36,
+  "roi": 2.909
+}
+=== round done ===
