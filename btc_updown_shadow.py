@@ -223,31 +223,31 @@ def main():
                 # strike before priceToBeat appears (~2min in), then
                 # signal on the official strike. One of each per window.
                 sig_type = "signal" if w["ptb"] is not None else "signal_est"
-                if w[sig_type] or t_rem < TAIL_S: continue
-                for side, fair in (("Up", fair_up), ("Down", 1-fair_up)):
-                    bids, asks = books[side]
-                    if not asks: continue
-                    ask, ask_sz = asks[0]; bid = bids[0][0] if bids else 0
-                    depth_bid = sum(s for _, s in bids[:5]); depth_ask = sum(s for _, s in asks[:5])
-                    tilt = depth_bid/(depth_bid+depth_ask) if depth_bid+depth_ask else 0.5
-                    edge = fair - ask
-                    fee = FEE_RATE * ask * (1 - ask)
-                    if edge >= EDGE_MIN and P_LO <= ask <= P_HI:
-                        rec = {"type": sig_type, "tf": tf, "slug": w["slug"],
-                               "side": side, "ask": ask, "bid": bid,
-                               "fair": round(fair, 4), "edge": round(edge, 4),
-                               "fee_ps": round(fee, 4),
-                               "net_edge": round(edge - fee, 4),
-                               "t_rem": round(t_rem), "price": price,
-                               "strike": strike, "ptb": w["ptb"],
-                               "strike_source": strike_source, "est": w["est"],
-                               "sigma_1m": f.sigma_1m, "basis": round(basis(), 2), "tilt": round(tilt, 3),
-                               "ask_sz": ask_sz,
-                               "factors": {k: round(v, 6) for k, v in factors.items()},
-                               "bucket": int(ask*10)/10, "trace": w["trace"][-30:]}
-                        w[sig_type] = rec
-                        log(rec)
-                        break
+                if not w[sig_type] and t_rem >= TAIL_S:
+                    for side, fair in (("Up", fair_up), ("Down", 1-fair_up)):
+                        bids, asks = books[side]
+                        if not asks: continue
+                        ask, ask_sz = asks[0]; bid = bids[0][0] if bids else 0
+                        depth_bid = sum(s for _, s in bids[:5]); depth_ask = sum(s for _, s in asks[:5])
+                        tilt = depth_bid/(depth_bid+depth_ask) if depth_bid+depth_ask else 0.5
+                        edge = fair - ask
+                        fee = FEE_RATE * ask * (1 - ask)
+                        if edge >= EDGE_MIN and P_LO <= ask <= P_HI:
+                            rec = {"type": sig_type, "tf": tf, "slug": w["slug"],
+                                   "side": side, "ask": ask, "bid": bid,
+                                   "fair": round(fair, 4), "edge": round(edge, 4),
+                                   "fee_ps": round(fee, 4),
+                                   "net_edge": round(edge - fee, 4),
+                                   "t_rem": round(t_rem), "price": price,
+                                   "strike": strike, "ptb": w["ptb"],
+                                   "strike_source": strike_source, "est": w["est"],
+                                   "sigma_1m": f.sigma_1m, "basis": round(basis(), 2), "tilt": round(tilt, 3),
+                                   "ask_sz": ask_sz,
+                                   "factors": {k: round(v, 6) for k, v in factors.items()},
+                                   "bucket": int(ask*10)/10, "trace": w["trace"][-30:]}
+                            w[sig_type] = rec
+                            log(rec)
+                            break
                 # v4 parallel track: fair shrunk to 0.5 (x0.6), edge>=0.08,
                 # skip ask 0.45-0.55 (efficient zone, negative both tracks)
                 v4_type = "signal_v4" if w["ptb"] is not None else "signal_v4_est"
