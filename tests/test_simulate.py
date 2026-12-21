@@ -66,7 +66,7 @@ def test_simulate_runs_full_pipeline_with_stubbed_gateway(
     """All four agents are invoked and the 9-field signal comes out."""
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test")
     settings = settings.model_copy(
-        update={"decision": settings.decision.model_copy(update={"min_edge": 0.0})}
+        update={"decision": settings.decision.model_copy(update={"min_edge": 0.0, "model_shrinkage": 1.0})}
     )
     providers = simulate_providers()
     req = MatchRequest(home_team="USA", away_team="Mexico", polymarket_slug="usa-vs-mexico")

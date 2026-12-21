@@ -637,8 +637,7 @@ class LiveTrader:
             if to_kickoff <= timedelta(0):
                 # Expired maker: cancel any resting remainder so it cannot
                 # fill in-play at a stale pre-match price.
-                if str(row.get("order_status") or "").strip().lower() not in self.DEAD_ORDER_STATUSES \
-                        and str(row.get("order_status") or "").strip().lower() != "matched":
+                if str(row.get("order_status") or "").strip().lower() in ("live", "open"):
                     try:
                         from py_clob_client_v2.clob_types import OrderPayload
                         client.cancel_order(OrderPayload(orderID=row["order_id"]))

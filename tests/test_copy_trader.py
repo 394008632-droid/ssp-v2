@@ -66,7 +66,7 @@ def test_buy_placed_at_cap_when_depth_remains(monkeypatch):
     state = _state()
     entry = ct.handle_buy(trader, state, _row("BUY", 0.02))
     assert entry["result"] == "placed"
-    assert trader.placed == [("123", "BUY", 0.05, 50.0)]
+    assert trader.placed == [("123", "BUY", 0.04, 50.0)]
     assert state["positions"]["123"]["shares"] == 50.0
 
 

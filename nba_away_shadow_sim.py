@@ -102,13 +102,16 @@ def maintain_live_orders(rows, now):
                 row["filled_shares"] = matched or 0.0
                 changed = True
         # Cancel resting maker at/after kickoff: no in-play stale fills.
-        if ko is not None and now >= ko and status not in ("matched", "invalid", "cancelled", "canceled", "expired"):
+        # Only on an explicitly live status: get_order returns null for
+        # settled V2 orders, and unknown must never be read as unfilled
+        # (2026-12-21 maintenance wrote filled=0 for filled orders).
+        if ko is not None and now >= ko and status in ("live", "open"):
             try:
                 from py_clob_client_v2.clob_types import OrderPayload
                 client.cancel_order(OrderPayload(orderID=row["order_id"]))
                 row["order_status"] = "canceled"
-                if row.get("filled_shares") is None:
-                    row["filled_shares"] = matched or 0.0
+                if row.get("filled_shares") is None and matched is not None:
+                    row["filled_shares"] = matched
                 changed = True
                 print(f"cancelled resting reverse-away maker {row.get('slug')}")
             except Exception as exc:

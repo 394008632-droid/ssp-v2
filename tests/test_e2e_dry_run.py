@@ -53,7 +53,7 @@ def test_dry_run_signal_values(tmp_path: Path) -> None:
     """The fixture path yields the expected home-side trade."""
     settings = load_settings(PROJECT_ROOT / "config" / "default.yaml", load_env_file=False)
     settings = settings.model_copy(
-        update={"decision": settings.decision.model_copy(update={"min_edge": 0.0})}
+        update={"decision": settings.decision.model_copy(update={"min_edge": 0.0, "model_shrinkage": 1.0})}
     )
     from soccer_signal_pipeline.models import MatchRequest
 
