@@ -97,3 +97,17 @@ def test_sell_placed_and_pnl_booked(monkeypatch):
     assert trader.placed == [("123", "SELL", 0.93, 50.0)]
     assert entry["est_pnl"] == 47.5
     assert state["positions"] == {}
+
+
+def test_daily_loss_cap_excludes_legacy_wallets():
+    import datetime as _dt
+    day = _dt.datetime.now(ct.CST).strftime("%Y-%m-%d")
+    state = {"seen": [], "positions": {},
+             "realized_by_day": {day: -9.48},
+             "realized_by_day_by_wallet": {day: {"legacy": -5.88,
+                                                 "0x45f15151": -3.60}}}
+    assert ct.realized_today(state) == -3.60
+    ct.add_realized(state, -1.0, "0x71e04ffee")
+    assert ct.realized_today(state) == -4.60
+    ct.add_realized(state, -2.0, None)
+    assert ct.realized_today(state) == -4.60

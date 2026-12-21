@@ -4,6 +4,8 @@ for the game below and return them as strict JSON. Do not predict the result her
 Match: {home_team} (home) vs {away_team} (away)
 Competition / context: {competition}
 
+{real_stats_block}
+
 Use the most recent reliable data you know (up to today, {today}). Prefer official
 league statistics, Basketball-Reference, NBA.com/stats, Cleaning the Glass, and
 reputable outlets (ESPN, The Athletic).

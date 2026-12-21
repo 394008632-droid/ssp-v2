@@ -209,6 +209,54 @@ def _bsd_get(path: str) -> dict | None:
         return None
 
 
+def bsd_events(date_str: str) -> list[dict]:
+    """BSD events for one date (cached 3h, stale fallback), or []."""
+    if not _bsd_token():
+        return []
+    cache = CACHE_DIR / f"bsd_absences_{date_str}.json"
+    try:
+        if cache.exists() and time.time() - cache.stat().st_mtime < FPL_CACHE_TTL_SEC:
+            return json.loads(cache.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    fail_marker = CACHE_DIR / f"bsd_absences_{date_str}.fail"
+    try:
+        if fail_marker.exists() and time.time() - fail_marker.stat().st_mtime < 900:
+            return []
+    except Exception:
+        pass
+    payload = _bsd_get(f"/events/?date_from={date_str}&date_to={date_str}&limit=200")
+    if not payload:
+        try:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            fail_marker.write_text(str(time.time()), encoding="utf-8")
+        except Exception:
+            pass
+        try:
+            if cache.exists():
+                return json.loads(cache.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        return []
+    events = payload.get("results") or []
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    return events
+
+
+def bsd_find_event(home_team: str, away_team: str, date_str: str) -> dict | None:
+    """The BSD event matching both team names on ``date_str``, or None."""
+    for e in bsd_events(date_str):
+        home_name = e.get("home_team") or (e.get("home_team_obj") or {}).get("name", "")
+        away_name = e.get("away_team") or (e.get("away_team_obj") or {}).get("name", "")
+        if _team_matches(str(home_name), home_team) and _team_matches(str(away_name), away_team):
+            return e
+    return None
+
+
 def bsd_absences_lines(home_team: str, away_team: str, date_str: str) -> list[str]:
     """BSD unavailable players for this match (all leagues), or [].
 
@@ -216,52 +264,7 @@ def bsd_absences_lines(home_team: str, away_team: str, date_str: str) -> list[st
     ``events/{id}/lineups/`` unavailable_players. Note: a player not listed
     is "not currently listed unavailable", not confirmed fit.
     """
-    if not _bsd_token():
-        return []
-    cache = CACHE_DIR / f"bsd_absences_{date_str}.json"
-    events = None
-    try:
-        if cache.exists() and time.time() - cache.stat().st_mtime < FPL_CACHE_TTL_SEC:
-            events = json.loads(cache.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    if events is None:
-        fail_marker = CACHE_DIR / f"bsd_absences_{date_str}.fail"
-        try:
-            if fail_marker.exists() and time.time() - fail_marker.stat().st_mtime < 900:
-                return []
-        except Exception:
-            pass
-        payload = _bsd_get(
-            f"/events/?date_from={date_str}&date_to={date_str}&limit=200"
-        )
-        if not payload:
-            try:
-                CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                fail_marker.write_text(str(time.time()), encoding="utf-8")
-            except Exception:
-                pass
-            # Same-date stale cache beats nothing.
-            try:
-                if cache.exists():
-                    events = json.loads(cache.read_text(encoding="utf-8"))
-            except Exception:
-                events = None
-            if not events:
-                return []
-        events = payload.get("results") or []
-        try:
-            CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            cache.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
-    match = None
-    for e in events:
-        home_name = e.get("home_team") or (e.get("home_team_obj") or {}).get("name", "")
-        away_name = e.get("away_team") or (e.get("away_team_obj") or {}).get("name", "")
-        if _team_matches(str(home_name), home_team) and _team_matches(str(away_name), away_team):
-            match = e
-            break
+    match = bsd_find_event(home_team, away_team, date_str)
     if not match:
         return []
     lines = []

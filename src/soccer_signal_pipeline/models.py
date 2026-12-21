@@ -434,6 +434,10 @@ class SignalDiagnostics(_Strict):
     consensus: ConsensusResult
     divergence_per_side: dict[str, float]
     markets: dict[str, MarketSnapshot]
+    # Provenance of the real-stats feed behind the stats agent
+    # (source/matched/ids), so clean and contaminated samples can be
+    # split later. Empty for runs before 2026-12-21.
+    stats_meta: dict = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="forbid")
 

@@ -68,6 +68,10 @@ class Prediction:
     # Which tactics model produced the view. The model set changes over time, and
     # results from different sets must not be pooled without this tag.
     model_tag: str = ""
+    # Real-stats provenance (2026-12-21): which feed backed the stats
+    # agent and whether both teams matched. None = pre-feed era.
+    stats_source: str = ""
+    stats_matched: bool | None = None
 
     @property
     def resolved(self) -> bool:
@@ -196,6 +200,8 @@ def record_prediction(
         market_prob=market.mid_price if market is not None else None,
         final_prob=signal.model_prob,
         model_tag=_tactics_model(diagnostics),
+        stats_source=str((getattr(diagnostics, "stats_meta", None) or {}).get("source", "")),
+        stats_matched=(getattr(diagnostics, "stats_meta", None) or {}).get("matched"),
     )
     save_predictions(path, [*existing, prediction])
     logger.bind(slug=slug).info(

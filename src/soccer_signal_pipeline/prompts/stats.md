@@ -4,6 +4,8 @@ for the match below and return them as strict JSON. Do not predict the result he
 Match: {home_team} (home) vs {away_team} (away)
 Competition / context: {competition}
 
+{real_stats_block}
+
 Use the most recent reliable data you know (up to today, {today}). Prefer official
 league/competition statistics, Opta/Understat-derived xG where available, and
 reputable outlets (BBC, ESPN, Transfermarkt, Sofascore, FBref).

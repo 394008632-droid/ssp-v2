@@ -17,6 +17,7 @@ def run(
     *,
     competition: str = "unknown",
     sport: Sport = "soccer",
+    real_stats_block: str = "No real statistics feed matched this match; estimates only.",
 ) -> StatsResult | BasketballStatsResult:
     """Produce the hard-numbers report for both teams.
 
@@ -37,6 +38,7 @@ def run(
         ProviderError: The provider failed after its own retries.
     """
     context = match_context(match, competition)
+    context["real_stats_block"] = real_stats_block
     prompt = clamp_prompt(render_prompt("stats", context, sport=sport))
     logger.bind(agent=AGENT, match=match.label).debug("stats prompt {} chars", len(prompt))
     model_cls = BasketballStatsResult if sport == "nba" else StatsResult

@@ -124,14 +124,68 @@ def open_exposure(state: dict) -> float:
 
 
 def realized_today(state: dict) -> float:
+    """Today's realized P&L counting only current target wallets.
+
+    Legacy positions from withdrawn wallets (DolphinBaller et al.) settled
+    on 2026-12-21 for -$5.88 and nearly consumed the $10 daily-loss cap,
+    which would have blocked the current wallets' signals all evening.
+    The cap guards the live strategy, so old-wallet P&L is excluded
+    (user decision 2026-12-21). Falls back to the legacy total only when
+    no per-wallet record exists for today at all.
+    """
     day = datetime.now(CST).strftime("%Y-%m-%d")
-    return float(state.get("realized_by_day", {}).get(day, 0.0))
+    by_wallet = (state.get("realized_by_day_by_wallet") or {}).get(day)
+    if by_wallet is None:
+        return float(state.get("realized_by_day", {}).get(day, 0.0))
+    return round(sum(float(by_wallet.get(name, 0.0)) for name in TARGETS), 4)
 
 
-def add_realized(state: dict, pnl: float) -> None:
+def add_realized(state: dict, pnl: float, wallet: str | None = None) -> None:
     day = datetime.now(CST).strftime("%Y-%m-%d")
     state.setdefault("realized_by_day", {})[day] = round(
         float(state["realized_by_day"].get(day, 0.0)) + pnl, 4)
+    by_wallet = state.setdefault("realized_by_day_by_wallet", {}).setdefault(day, {})
+    key = wallet or "legacy"
+    by_wallet[key] = round(float(by_wallet.get(key, 0.0)) + pnl, 4)
+
+
+def backfill_realized_by_wallet(state: dict) -> None:
+    """Seed per-wallet realized P&L from the ledger (one-time migration).
+
+    Placed entries carry the wallet; settled entries do not, so map
+    token -> wallet from placed rows and attribute today's settlements.
+    Unattributed settlements count as legacy (excluded from the cap).
+    """
+    if state.get("realized_by_day_by_wallet"):
+        return
+    day = datetime.now(CST).strftime("%Y-%m-%d")
+    token_wallet: dict[str, str] = {}
+    by_wallet: dict[str, float] = {}
+    try:
+        rows = [json.loads(l) for l in LEDGER_PATH.read_text().splitlines() if l.strip()]
+    except Exception:
+        rows = []
+    for r in rows:
+        if r.get("result") == "placed" and r.get("wallet") and r.get("token_id"):
+            token_wallet[r["token_id"]] = r["wallet"]
+    for r in rows:
+        ts = str(r.get("ts") or "")
+        try:
+            local_day = datetime.fromisoformat(ts).astimezone(CST).strftime("%Y-%m-%d")
+        except Exception:
+            continue
+        if local_day != day or r.get("est_pnl") is None:
+            continue
+        if r.get("action") == "settled":
+            key = token_wallet.get(r.get("token_id"), "legacy")
+        elif r.get("action") == "sell_signal" and r.get("result") == "placed":
+            key = r.get("wallet") or "legacy"
+        else:
+            continue
+        by_wallet[key] = round(by_wallet.get(key, 0.0) + float(r["est_pnl"]), 4)
+    state["realized_by_day_by_wallet"] = {day: by_wallet}
+    log(f"realized-by-wallet backfill {day}: {by_wallet} "
+        f"(cap counts current targets only: ${realized_today(state):.2f})")
 
 
 # -- HTTP through the HK tunnel ----------------------------------------------
@@ -313,7 +367,8 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
             state["positions"][token] = {
                 "title": row.get("title"), "outcome": row.get("outcome"),
                 "slug": row.get("slug"), "outcome_index": row.get("outcome_index"),
-                "shares": filled, "avg_cost": ask, "opened_at": now_iso()}
+                "shares": filled, "avg_cost": ask, "opened_at": now_iso(),
+                "wallet": row.get("_wallet")}
     return entry
 
 
@@ -349,7 +404,7 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
                   "limit": limit, "shares": shares, "filled_shares": filled,
                   "avg_cost": pos["avg_cost"], "est_pnl": round(pnl, 4)})
     if filled > 0:
-        add_realized(state, pnl)
+        add_realized(state, pnl, pos.get("wallet"))
         pos["shares"] = round(shares - filled, 4)
         if pos["shares"] <= 0:
             del state["positions"][token]
@@ -383,11 +438,12 @@ def settle_check(http: Http, state: dict) -> bool:
         if payout is None:
             continue
         pnl = pos["shares"] * (payout - pos["avg_cost"])
-        add_realized(state, pnl)
+        add_realized(state, pnl, pos.get("wallet"))
         append_ledger({"ts": now_iso(), "action": "settled", "title": pos["title"],
                        "outcome": pos["outcome"], "slug": slug, "token_id": token,
                        "shares": pos["shares"], "avg_cost": pos["avg_cost"],
-                       "payout": payout, "est_pnl": round(pnl, 4)})
+                       "payout": payout, "est_pnl": round(pnl, 4),
+                       "wallet": pos.get("wallet")})
         log(f"settled {pos['title']} {pos['outcome']}: payout {payout} pnl ${pnl:.2f}")
         del state["positions"][token]
         changed = True
@@ -420,6 +476,8 @@ def main() -> int:
         log(f"resumed: {len(state['positions'])} open copy position(s), "
             f"exposure ${open_exposure(state):.2f}, "
             f"realized today ${realized_today(state):.2f}")
+    backfill_realized_by_wallet(state)
+    save_state(state)
     last_settle = 0.0
     while True:
         try:

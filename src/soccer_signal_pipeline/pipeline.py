@@ -103,6 +103,7 @@ class AnalysisState:
     """Everything one run accumulates before the market layer."""
 
     stats: StatsResult | BasketballStatsResult | None = None
+    stats_meta: dict = field(default_factory=dict)
     injury: InjuryResult | None = None
     tactics: TacticsResult | None = None
     verify: VerifyResult | None = None
@@ -206,14 +207,28 @@ def _call(pair: AgentPair, fn: Callable[[LLMProvider], T], match: str) -> tuple[
 
 
 def _run_data_layer(
-    req: MatchRequest, settings: Settings, pairs: dict[str, AgentPair]
+    req: MatchRequest, settings: Settings, pairs: dict[str, AgentPair],
+    *, fetch_real_stats: bool = False,
 ) -> AnalysisState:
-    """Run the two data-layer agents (stats, then injury)."""
+    """Run the two data-layer agents (stats, then injury).
+
+    In live mode the stats agent is fed real form/standings (BSD soccer,
+    ESPN NBA) instead of relying on LLM recall; offline modes keep the
+    no-data line so fixtures stay deterministic.
+    """
     fail_fast = settings.runtime.fail_fast
     state = AnalysisState()
+    block = "No real statistics feed matched this match; estimates only."
+    if fetch_real_stats:
+        from .stats_api import real_stats_block
+        block, state.stats_meta = real_stats_block(
+            settings.sport, req.home_team, req.away_team, req.polymarket_slug)
+        logger.bind(match=req.label).info(
+            "real stats: source={} matched={}",
+            state.stats_meta.get("source"), state.stats_meta.get("matched"))
     state.stats = _run_one(  # type: ignore[assignment]
         state, "stats", req, fail_fast, pairs,
-        lambda p: run_stats(p, req, sport=settings.sport),
+        lambda p: run_stats(p, req, sport=settings.sport, real_stats_block=block),
     )
     state.injury = _run_one(  # type: ignore[assignment]
         state, "injury", req, fail_fast, pairs,
@@ -467,7 +482,7 @@ def run_pipeline_full(
     providers, client = _runtime_inputs(settings, mode, providers, client, live_book)
     pairs = _pairs(settings, providers, req.label)
     log.info("pipeline start (fail_fast={}, mode={}, sport={})", settings.runtime.fail_fast, mode, settings.sport)
-    state = _run_data_layer(req, settings, pairs)
+    state = _run_data_layer(req, settings, pairs, fetch_real_stats=(mode == "live"))
     _run_analysis_layer(req, settings, pairs, state)
     consensus = _build_consensus(req, settings, pairs, state)
     markets = _fetch_markets(req, client)
@@ -561,6 +576,7 @@ def _diagnostics(
         consensus=consensus,
         divergence_per_side=dict(consensus.divergence),
         markets=markets,
+        stats_meta=dict(state.stats_meta),
     )
 
 
