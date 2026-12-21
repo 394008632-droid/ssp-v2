@@ -34,8 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-TARGETS = {"0x45f15151": "0x45f15151ab1e522481361a59e2dba91671fe904d",
-           "0x71e04ffee": "0x71e04ffee15e8f1b023ba211d9e8720c5d72b2f5"}
+TARGETS = {}  # live copy stopped by user 2026-12-21
 # per-wallet spec: shares, max his price
 TARGET_SPEC = {"0x45f15151": {"shares": 10.0, "max_his_price": 0.65},
                "0x71e04ffee": {"shares": 5.0, "max_his_price": 0.85}}
