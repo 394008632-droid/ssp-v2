@@ -326,6 +326,12 @@ class LiveCfg(BaseModel):
     # not exceed this USDC amount per order, conversion headroom included.
     # None = no per-order cap (NBA/esports overrides).
     max_order_usdc: float | None = Field(default=None, gt=0)
+    # Large-edge guardrail (user 2026-12-21): an edge above this cap is a
+    # defect signal (missing injury data / model overreaction to news the
+    # market already priced), not free money - settled edge>=0.20 went 3W/8.
+    # Live placement is skipped; the prediction still records as simulation.
+    # None = no cap (shadow/sim configs keep recording every signal).
+    max_edge_live: float | None = Field(default=None, gt=0, lt=1)
     # Maker mode (Ryan decided 2026-12-10, "maker"): place the limit 1
     # tick below the best ask so the order rests on the book (maker, 0 fee)
     # instead of crossing the ask (taker, 0.05 fee, ~$0.12/order, ~3.2% of

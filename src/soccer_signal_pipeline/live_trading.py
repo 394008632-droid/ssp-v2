@@ -399,8 +399,22 @@ class LiveTrader:
                 f"order value ${size:.2f} < ${MIN_ORDER_VALUE_USDC:.2f} minimum: "
                 "a limit order would be rejected"
             )
+        # Large-edge guardrail (user 2026-12-21): edge above the cap means
+        # suspect inputs, not a bigger opportunity. Skip live placement and
+        # record the intent as simulation only (prediction ledger already
+        # holds the signal, so it still settles into the sim record).
+        edge_over_cap = (
+            self.cfg.mode == "live"
+            and self.cfg.max_edge_live is not None
+            and float(prediction.edge) > float(self.cfg.max_edge_live)
+        )
+        if edge_over_cap:
+            notes.append(
+                f"edge {float(prediction.edge):+.3f} > live cap "
+                f"{float(self.cfg.max_edge_live):.2f}: skipped live, sim only"
+            )
         note = "; ".join(notes)
-        if self.cfg.mode == "log_only":
+        if self.cfg.mode == "log_only" or edge_over_cap:
             intent = LiveOrderIntent(
                 slug=prediction.slug,
                 match=prediction.match,
@@ -420,9 +434,10 @@ class LiveTrader:
                 would_fill_fully=would_fill,
                 below_min_shares=below_min_shares,
                 below_min_value=below_min_value,
-                mode=self.cfg.mode,
+                mode="log_only" if edge_over_cap else self.cfg.mode,
                 open_exposure_usdc=self._open_exposure(),
                 note=note,
+                blocked_reason="edge_above_live_cap" if edge_over_cap else None,
             )
             self._append(intent)
             return intent
