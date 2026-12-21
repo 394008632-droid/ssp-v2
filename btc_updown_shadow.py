@@ -46,7 +46,7 @@ def prior_signals():
         for line in LOG.read_text().splitlines():
             try: r = json.loads(line)
             except Exception: continue
-            if r.get("type") in ("signal", "signal_est"):
+            if r.get("type") in ("signal", "signal_est", "signal_v4", "signal_v4_est"):
                 out[(r["type"], r["slug"])] = r
     except FileNotFoundError:
         pass
@@ -135,7 +135,7 @@ def main():
         if slug in settled or start + tf > time.time(): continue
         p = pending.setdefault(slug, {"tf": tf, "slug": slug, "ptb": sig.get("ptb"),
                                       "est": sig.get("est"), "open": None,
-                                      "signal": None, "signal_est": None,
+                                      "signal": None, "signal_est": None, "signal_v4": None, "signal_v4_est": None,
                                       "end": start + tf})
         p[typ] = sig
     basis_errs = []
@@ -171,6 +171,8 @@ def main():
                                     "est": f.twap_est(start),
                                     "signal": seen_signals.get(("signal", slug)),
                                     "signal_est": seen_signals.get(("signal_est", slug)),
+                                    "signal_v4": seen_signals.get(("signal_v4", slug)),
+                                    "signal_v4_est": seen_signals.get(("signal_v4_est", slug)),
                                     "trace": [], "last_snap": 0.0,
                                     "first_seen_off": round(now - start, 1)}
                     log({"type": "window_open", "tf": tf, "slug": slug,
@@ -246,6 +248,31 @@ def main():
                         w[sig_type] = rec
                         log(rec)
                         break
+                # v4 parallel track: fair shrunk to 0.5 (x0.6), edge>=0.08,
+                # skip ask 0.45-0.55 (efficient zone, negative both tracks)
+                v4_type = "signal_v4" if w["ptb"] is not None else "signal_v4_est"
+                if not w[v4_type] and t_rem >= TAIL_S:
+                    for side, fair in (("Up", fair_up), ("Down", 1-fair_up)):
+                        bids, asks = books[side]
+                        if not asks: continue
+                        ask, ask_sz = asks[0]; bid = bids[0][0] if bids else 0
+                        fair4 = 0.5 + 0.6 * (fair - 0.5)
+                        edge4 = fair4 - ask
+                        fee = FEE_RATE * ask * (1 - ask)
+                        if edge4 >= 0.08 and P_LO <= ask <= P_HI and not (0.45 <= ask < 0.55):
+                            rec = {"type": v4_type, "tf": tf, "slug": w["slug"],
+                                   "side": side, "ask": ask, "bid": bid,
+                                   "fair": round(fair4, 4), "fair_raw": round(fair, 4),
+                                   "edge": round(edge4, 4), "fee_ps": round(fee, 4),
+                                   "net_edge": round(edge4 - fee, 4),
+                                   "t_rem": round(t_rem), "price": price,
+                                   "strike": strike, "ptb": w["ptb"],
+                                   "strike_source": strike_source, "est": w["est"],
+                                   "sigma_1m": f.sigma_1m, "basis": round(basis(), 2),
+                                   "ask_sz": ask_sz, "bucket": int(ask*10)/10}
+                            w[v4_type] = rec
+                            log(rec)
+                            break
             # move finished windows to pending, settle from Gamma
             for key in [k for k in windows if k[1]+k[0] <= now]:
                 tf, start = key; w = windows.pop(key)
@@ -253,6 +280,8 @@ def main():
                                       "est": w["est"], "open": w["open"],
                                       "signal": w["signal"],
                                       "signal_est": w["signal_est"],
+                                      "signal_v4": w["signal_v4"],
+                                      "signal_v4_est": w["signal_v4_est"],
                                       "end": start + tf}
             for slug in list(pending):
                 p = pending[slug]
@@ -270,7 +299,7 @@ def main():
                        "est_err": round(p["est"] - p["ptb"], 2)
                                   if p.get("est") is not None and p["ptb"] is not None else None,
                        "outcome": outcome, "source": "gamma"}
-                for name, sig in (("", p["signal"]), ("_est", p.get("signal_est"))):
+                for name, sig in (("", p["signal"]), ("_est", p.get("signal_est")), ("_v4", p.get("signal_v4")), ("_v4_est", p.get("signal_v4_est"))):
                     rec["signalled" + name] = bool(sig)
                     if sig:
                         won = sig["side"] == outcome
