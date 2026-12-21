@@ -34,7 +34,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-TARGETS = {"0x45f15151": "0x45f15151ab1e522481361a59e2dba91671fe904d"}
+TARGETS = {"0x45f15151": "0x45f15151ab1e522481361a59e2dba91671fe904d",
+           "0x71e04ffee": "0x71e04ffee15e8f1b023ba211d9e8720c5d72b2f5"}
+# per-wallet spec: shares, max his price
+TARGET_SPEC = {"0x45f15151": {"shares": 10.0, "max_his_price": 0.65},
+               "0x71e04ffee": {"shares": 5.0, "max_his_price": 0.85}}
 TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
@@ -79,11 +83,10 @@ def sell_floor(his_price: float) -> float:
     return max(0.01, round(his_price - SELL_SLIPPAGE, 4))
 
 
-def copy_shares(ask: float) -> float:
-    """~10 shares, raised only to meet the $1 minimum order value."""
+def copy_shares(ask: float, base: float = BASE_SHARES) -> float:
     if ask <= 0:
-        return BASE_SHARES
-    return min(MAX_SHARES, max(BASE_SHARES, float(math.ceil(MIN_ORDER_VALUE / ask))))
+        return base
+    return min(MAX_SHARES, max(base, float(math.ceil(MIN_ORDER_VALUE / ask))))
 
 
 def signal_key(row: dict) -> str:
@@ -235,7 +238,8 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     if age > MAX_SIGNAL_AGE_S:
         entry["result"] = "skipped_stale_signal"
         return entry
-    if his > MAX_HIS_PRICE:
+    spec = TARGET_SPEC.get(row.get("_wallet"), {"shares": BASE_SHARES, "max_his_price": MAX_HIS_PRICE})
+    if his > spec["max_his_price"]:
         entry["result"] = "skipped_poor_risk_reward"
         return entry
     if token in state["positions"]:
@@ -252,7 +256,7 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     if ask is None or ask > cap:
         entry["result"] = "skipped_price_moved"
         return entry
-    shares = copy_shares(ask)
+    shares = copy_shares(ask, spec["shares"])
     cost = shares * ask
     if open_exposure(state) + cost > MAX_OPEN_EXPOSURE_USDC:
         entry["result"] = "skipped_exposure_cap"
