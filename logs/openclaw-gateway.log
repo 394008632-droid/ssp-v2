@@ -9245,3 +9245,16 @@ Run `openclaw plugins update --all` to retry.
  | 1
 2026-12-21T09:30:27.771+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=466.15 outcome=ok threadId=8 isMainThread=false
 2026-12-21T10:00:28.321+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=471.01 outcome=ok threadId=8 isMainThread=false
+2026-12-21T10:11:27.634+08:00 [gateway] startup phase: post-ready.startup-maintenance starting total=6460700.5ms
+2026-12-21T10:11:27.642+08:00 [gateway] startup phase: startup.maintenance.plugin-registry starting total=6460708.8ms
+2026-12-21T10:11:27.642+08:00 [gateway] startup phase: startup.maintenance.channels starting total=6460709.5ms
+2026-12-21T10:11:27.644+08:00 [gateway] startup phase: startup.maintenance.sessions starting total=6460711.5ms
+2026-12-21T10:11:27.691+08:00 [gateway] startup phase: startup.maintenance.pairing starting total=6460757.9ms
+2026-12-21T10:11:27.712+08:00 [gateway] startup phase: startup.maintenance.plugin-registry 69.3ms total=6460778.1ms rssMb=795.3 heapUsedMb=237.8 workers=9 workerHeapSamples=9/9 workerHeapMb=318.2 workerHeapSource=cached
+2026-12-21T10:11:27.715+08:00 [gateway] startup phase: startup.maintenance.sessions 70.0ms total=6460781.4ms rssMb=795.8 heapUsedMb=237.9 workers=9 workerHeapSamples=9/9 workerHeapMb=318.2 workerHeapSource=cached
+2026-12-21T10:11:27.720+08:00 [gateway] startup phase: startup.maintenance.channels 76.3ms total=6460785.8ms rssMb=796.1 heapUsedMb=238.1 workers=9 workerHeapSamples=9/9 workerHeapMb=318.2 workerHeapSource=cached
+2026-12-21T10:11:27.721+08:00 [gateway] startup phase: startup.maintenance.pairing 29.7ms total=6460787.6ms rssMb=796.2 heapUsedMb=238.2 workers=9 workerHeapSamples=9/9 workerHeapMb=318.2 workerHeapSource=cached
+2026-12-21T10:11:27.733+08:00 [gateway] startup phase: post-ready.startup-maintenance 98.4ms total=6460798.9ms rssMb=801.8 heapUsedMb=236.8 workers=10 workerHeapSamples=9/10 workerHeapMb=318.2 workerHeapSource=cached
+2026-12-21T10:12:02.808+08:00 [security] blocked URL fetch (remote-model-catalog) targetOrigin=https://catalog.openclaw.ai reason=Blocked: resolves to private/internal/special-use IP address
+2026-12-21T10:12:02.809+08:00 [gateway] remote model catalog refresh failed; next check in 6 hours, or run openclaw models refresh
+2026-12-21T10:12:05.797+08:00 [cron/maintenance] Session registry maintenance completed
