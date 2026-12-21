@@ -34,7 +34,7 @@ def _load_settled_keys() -> set:
         for line in LEDGER.read_text(encoding="utf-8").splitlines():
             try:
                 d = json.loads(line)
-                keys.add((d.get("run_id"), d.get("market_id")))
+                keys.add((str(d.get("market_id")), d.get("side")))
             except Exception:
                 continue
     return keys
@@ -90,7 +90,7 @@ def settle() -> dict:
             if pr.get("model") == "mock":
                 continue
             m = pr["match"]
-            key = (run_id, str(m["market_id"]))
+            key = (str(m["market_id"]), pr["recommendation"])  # first signal per market/side only; re-predictions must not re-settle
             if key in settled_keys:
                 continue
             checked += 1
@@ -113,7 +113,7 @@ def settle() -> dict:
                 "outcome": "win" if won else "loss",
                 "pnl_per_unit": pnl,
                 "data_quality": pr.get("data_quality", ""),
-                "edge": pr.get("edge_a"),
+                "edge": pr.get("edge_a") if side == "BUY_A" else -(pr.get("edge_a") or 0),
             }
             new_rows.append(row)
             settled_keys.add(key)
@@ -131,6 +131,14 @@ def settle() -> dict:
                 all_rows.append(json.loads(line))
             except Exception:
                 continue
+    # Historical ledger has duplicate settlements per market (pre-2026-12-21
+    # dedupe key included run_id); summary counts first per market/side.
+    seen_keys = set(); deduped = []
+    for r in all_rows:
+        k = (str(r.get("market_id")), r.get("side"))
+        if k in seen_keys: continue
+        seen_keys.add(k); deduped.append(r)
+    all_rows = deduped
     wins = sum(1 for r in all_rows if r["outcome"] == "win")
     losses = len(all_rows) - wins
     total_pnl = round(sum(r["pnl_per_unit"] for r in all_rows), 2)

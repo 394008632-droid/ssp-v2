@@ -72,7 +72,11 @@ def tmp_path(request: pytest.FixtureRequest) -> Path:
 @pytest.fixture()
 def settings() -> Settings:
     """Settings loaded from the repository's ``config/default.yaml``."""
-    return load_settings(PROJECT_ROOT / "config" / "default.yaml", load_env_file=False)
+    base = load_settings(PROJECT_ROOT / "config" / "default.yaml", load_env_file=False)
+    # Pin decision economics for mechanics tests: production fee/slippage/
+    # shrinkage retunes must not break edge-arithmetic assertions.
+    return base.model_copy(update={"decision": base.decision.model_copy(update={
+        "fee": 0.02, "slippage": 0.01, "model_shrinkage": 1.0})})
 
 
 @pytest.fixture()

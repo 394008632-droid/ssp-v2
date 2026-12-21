@@ -48,6 +48,84 @@ def moneyline(ev, slug):
     return None
 
 
+def maintain_live_orders(rows, now):
+    """Reconcile/cancel reverse-away live orders (never done before 2026-12-21).
+
+    Fills were never written back, maker orders rested past kickoff, and
+    exposure/daily-loss rails read a schema they could not parse.
+    """
+    live_path = OUT_DIR / "live_orders.jsonl"
+    if not live_path.exists():
+        return
+    live = load_jsonl(live_path)
+    if not any(r.get("order_id") and r.get("realized_pnl_usdc") is None for r in live):
+        return
+    try:
+        from soccer_signal_pipeline.config import load_settings
+        from soccer_signal_pipeline.live_trading import LiveTrader
+        settings = load_settings(ROOT / "config" / "nba.yaml")
+        trader = LiveTrader(settings.live, OUT_DIR)
+        client = trader._get_client()
+    except Exception as exc:
+        print(f"live maintenance unavailable: {exc}")
+        return
+    by_slug = {r["slug"]: r for r in rows}
+    changed = False
+    for row in live:
+        if not row.get("order_id") or row.get("realized_pnl_usdc") is not None:
+            continue
+        kickoff = row.get("kickoff")
+        ko = datetime.fromisoformat(kickoff) if kickoff else None
+        if ko is not None and ko.tzinfo is None:
+            ko = ko.replace(tzinfo=timezone.utc)
+        try:
+            resp = client.get_order(row["order_id"])
+        except Exception:
+            resp = None
+        status = ""
+        matched = None
+        if isinstance(resp, dict) and resp:
+            status = str(resp.get("status") or "").strip().lower()
+            raw = resp.get("size_matched", resp.get("sizeMatched"))
+            matched = float(raw) if raw is not None else None
+            if status:
+                row["order_status"] = status
+                changed = True
+        if matched is not None and matched > 0:
+            row["filled_shares"] = matched
+            changed = True
+        elif status == "matched" and row.get("filled_shares") is None:
+            row["filled_shares"] = float(row.get("shares", 0.0))
+            changed = True
+        elif status in ("invalid", "cancelled", "canceled", "expired"):
+            if row.get("filled_shares") is None:
+                row["filled_shares"] = matched or 0.0
+                changed = True
+        # Cancel resting maker at/after kickoff: no in-play stale fills.
+        if ko is not None and now >= ko and status not in ("matched", "invalid", "cancelled", "canceled", "expired"):
+            try:
+                from py_clob_client_v2.clob_types import OrderPayload
+                client.cancel_order(OrderPayload(orderID=row["order_id"]))
+                row["order_status"] = "canceled"
+                if row.get("filled_shares") is None:
+                    row["filled_shares"] = matched or 0.0
+                changed = True
+                print(f"cancelled resting reverse-away maker {row.get('slug')}")
+            except Exception as exc:
+                print(f"kickoff cancel failed {row.get('slug')}: {exc}")
+        sim = by_slug.get(row.get("slug"))
+        filled = row.get("filled_shares")
+        if sim and sim.get("outcome") and filled is not None:
+            win = sim["outcome"] == "win"
+            row["realized_pnl_usdc"] = round(
+                float(filled) * ((1.0 if win else 0.0) - float(row.get("limit_price", 0.0))), 4)
+            row["settled_at"] = now.isoformat()
+            changed = True
+            print(f"live settled {row.get('slug')} filled={filled} pnl={row['realized_pnl_usdc']}")
+    if changed:
+        live_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in live) + "\n")
+
+
 def main():
     OUT_DIR.mkdir(exist_ok=True)
     rows = load_jsonl(OUT)
@@ -57,7 +135,7 @@ def main():
 
     # settle open sim bets: moneyline outcomes are [away, home]
     for r in rows:
-        if r.get("outcome") or not r.get("bet"):
+        if r.get("outcome"):
             continue
         ev = gamma_event(r["slug"])
         m = moneyline(ev, r["slug"]) if ev else None
@@ -66,10 +144,14 @@ def main():
             if len(prices) == 2:
                 win = float(prices[0]) > 0.5
                 r["outcome"] = "win" if win else "loss"
-                r["pnl_usdc"] = round(5 * ((1 if win else 0) - r["entry_price"]), 2)
+                # Settle every recorded row (incl. low-price live band and
+                # >0.65) so thresholds can be validated; P&L only for bets.
+                r["pnl_usdc"] = round(5 * ((1 if win else 0) - r["entry_price"]), 2) if r.get("bet") else None
                 r["settled_at"] = now.isoformat()
                 changed = True
                 print(f"settled {r['match']} away -> {r['outcome']} pnl {r['pnl_usdc']}")
+
+    maintain_live_orders(rows, now)
 
     # new sim bets: upcoming NBA games within 6h of tip-off
     try:
@@ -157,7 +239,7 @@ def main():
     if changed:
         OUT.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
 
-    settled = [r for r in rows if r.get("outcome")]
+    settled = [r for r in rows if r.get("outcome") and r.get("bet")]
     wins = sum(1 for r in settled if r["outcome"] == "win")
     pnl = round(sum(r.get("pnl_usdc") or 0 for r in settled), 2)
     stake = round(sum(5 * r["entry_price"] for r in settled), 2)

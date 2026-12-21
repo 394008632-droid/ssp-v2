@@ -130,11 +130,24 @@ def half_kelly(model_prob: float, mid: float, max_kelly: float) -> float:
     return min(max(0.0, full / 2.0), max_kelly)
 
 
+def calibrated_prob(raw: float, market: MarketSnapshot, settings: Settings) -> float:
+    """Shrink the raw LLM probability toward the market mid.
+
+    Settled-sample calibration (2026-12-21, 118 predictions) put the
+    Brier-optimal weight on the model-vs-market gap at only ~0.1-0.2:
+    the LLM analysts have little information beyond the price and are
+    systematically overconfident on the side they pick (winner's curse
+    from selecting the largest gap). k=1 keeps the old raw behaviour.
+    """
+    k = float(settings.decision.model_shrinkage)
+    return market.mid_price + k * (raw - market.mid_price)
+
+
 def edge_for(
     side: str, consensus: ConsensusResult, market: MarketSnapshot, settings: Settings
 ) -> tuple[float, float, float]:
-    """Return ``(model_prob, edge, slippage)`` for one side, costing entry at the ask."""
-    model_prob = consensus.model_probs.get(side)
+    """Return ``(calibrated_prob, edge, slippage)`` for one side, costing entry at the ask."""
+    model_prob = calibrated_prob(consensus.model_probs.get(side), market, settings)
     slippage = effective_slippage(market, settings)
     edge = model_prob - entry_price(market) - settings.decision.fee - slippage
     return model_prob, edge, slippage
@@ -192,9 +205,10 @@ def compute_edge(
         )
     floor = max(EDGE_EPSILON, settings.decision.min_edge)
     # Longshot guard (user 2026-12-17): below 0.35 the model-vs-market gap
-    # is mostly noise (measured 1/11 in 0.20-0.35), so demand a bigger edge.
+    # is mostly noise (measured 1/11 in 0.20-0.35), so demand a bigger
+    # calibrated edge (0.015 calibrated ~ 0.06 raw gap at k=0.25).
     if best.entry < 0.35:
-        floor = max(floor, 0.05)
+        floor = max(floor, 0.015)
     if best.edge <= floor:
         return _no_trade(
             consensus, settings, missing,
@@ -216,7 +230,7 @@ def _best_candidate(
     candidates = [
         _Candidate(
             side=side,
-            model_prob=consensus.model_probs.get(side),
+            model_prob=edge_for(side, consensus, markets[side], settings)[0],
             edge=edge_for(side, consensus, markets[side], settings)[1],
             slippage=effective_slippage(markets[side], settings),
             entry=entry_price(markets[side]),
@@ -226,7 +240,13 @@ def _best_candidate(
     if not candidates:
         # Every side was filtered out by allow_sides / the per-side confidence floor.
         return _Candidate(side=NO_SIDE, model_prob=0.0, edge=0.0, slippage=0.0, entry=0.0)
-    return max(candidates, key=lambda c: (_preference(c.side, settings), c.edge))
+    # Edge first; prefer_sides only breaks near-ties. The old
+    # lexicographic key let a preferred side win with any edge at all
+    # (NBA picked home 24/30 regardless of the away edge size).
+    return max(
+        candidates,
+        key=lambda c: (round(c.edge, 3), _preference(c.side, settings)),
+    )
 
 
 def _allowed_sides(

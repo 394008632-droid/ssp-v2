@@ -94,8 +94,8 @@ market:
   round_decimals: 4
 
 decision:
-  fee: 0.02
-  slippage: 0.01
+  fee: 0.01
+  slippage: 0.005
   slippage_high_spread: 0.03
   high_spread_threshold: 0.02
   min_liquidity: 500
@@ -130,7 +130,10 @@ decision:
   min_entry_price: 0.10  # 2026-12-20: capture away/draw/low-price sample removed from live
   # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
   # above it was positive. A near-zero edge is noise, not opportunity.
-  min_edge: 0.02
+  min_edge: 0.005
+  # Calibrated edge (see DecisionCfg.model_shrinkage): raw LLM gap is
+  # shrunk 75% toward the market before edge/Kelly are computed.
+  model_shrinkage: 0.25
   max_entry_price: 0.75
 
 runtime:

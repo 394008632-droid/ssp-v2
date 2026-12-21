@@ -139,6 +139,15 @@ def _fetch_fpl_absences() -> list[dict]:
         return rows
     except Exception as exc:
         logger.warning("fpl absences fetch failed: {}", exc)
+        # Stale fallback (<=24h) beats no injury data at all; touch the
+        # cache mtime back only 15 min so we retry soon, not every analysis.
+        try:
+            if cache.exists() and time.time() - cache.stat().st_mtime < 24 * 3600:
+                rows = json.loads(cache.read_text(encoding="utf-8"))
+                logger.warning("fpl absences: using stale cache ({} rows)", len(rows))
+                return rows
+        except Exception:
+            pass
         return []
 
 
@@ -217,11 +226,29 @@ def bsd_absences_lines(home_team: str, away_team: str, date_str: str) -> list[st
     except Exception:
         pass
     if events is None:
+        fail_marker = CACHE_DIR / f"bsd_absences_{date_str}.fail"
+        try:
+            if fail_marker.exists() and time.time() - fail_marker.stat().st_mtime < 900:
+                return []
+        except Exception:
+            pass
         payload = _bsd_get(
             f"/events/?date_from={date_str}&date_to={date_str}&limit=200"
         )
         if not payload:
-            return []
+            try:
+                CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                fail_marker.write_text(str(time.time()), encoding="utf-8")
+            except Exception:
+                pass
+            # Same-date stale cache beats nothing.
+            try:
+                if cache.exists():
+                    events = json.loads(cache.read_text(encoding="utf-8"))
+            except Exception:
+                events = None
+            if not events:
+                return []
         events = payload.get("results") or []
         try:
             CACHE_DIR.mkdir(parents=True, exist_ok=True)

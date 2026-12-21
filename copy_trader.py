@@ -213,19 +213,47 @@ class CopyTrader:
         raise RuntimeError(f"placement failed: {type(last_exc).__name__}: {last_exc}")
 
     def filled_shares(self, order_id: str, fallback: float) -> float:
-        try:
-            time.sleep(1.0)
-            resp = self.client().get_order(order_id)
-            if isinstance(resp, dict):
-                matched = resp.get("size_matched", resp.get("sizeMatched"))
-                if matched is not None:
-                    return float(matched)
-        except Exception as exc:
-            log(f"get_order failed for {order_id}: {exc}")
+        for _ in range(3):
+            try:
+                time.sleep(1.0)
+                resp = self.client().get_order(order_id)
+                if isinstance(resp, dict):
+                    matched = resp.get("size_matched", resp.get("sizeMatched"))
+                    if matched is not None:
+                        return float(matched)
+            except Exception as exc:
+                log(f"get_order failed for {order_id}: {exc}")
+        log(f"get_order unknown for {order_id}; assuming full fill {fallback}")
         return fallback
 
 
 # -- signal handling ----------------------------------------------------------
+
+MODEL_LEDGERS = ("signals/live_orders.jsonl", "signals_nba/live_orders.jsonl",
+                 "signals_nba_away_shadow/live_orders.jsonl",
+                 "esports/signals_live/live_orders.jsonl")
+DEAD_STATUSES = {"invalid", "cancelled", "canceled", "expired"}
+
+
+def model_line_holds(token: str) -> bool:
+    """True when a model line already has an unsettled real order on token."""
+    for rel in MODEL_LEDGERS:
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        try:
+            for line in path.read_text().splitlines():
+                if token not in line:
+                    continue
+                row = json.loads(line)
+                if (str(row.get("token_id")) == token and row.get("order_id")
+                        and row.get("realized_pnl_usdc") is None
+                        and str(row.get("order_status") or "").lower() not in DEAD_STATUSES):
+                    return True
+        except Exception:
+            continue
+    return False
+
 
 def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     token = str(row["token_id"])
@@ -244,6 +272,12 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
         return entry
     if token in state["positions"]:
         entry["result"] = "skipped_already_copied"
+        return entry
+    if model_line_holds(token):
+        # Same token already bought by a model line: copying would stack
+        # exposure, and a later copy-sell would sell the model position too
+        # (tokens are fungible). Cross-line dedupe, 2026-12-21.
+        entry["result"] = "skipped_cross_line_duplicate"
         return entry
     if realized_today(state) <= -MAX_DAILY_LOSS_USDC:
         entry["result"] = "skipped_daily_loss_cap"
@@ -290,6 +324,9 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
              "outcome": row.get("outcome"), "slug": row.get("slug"),
              "token_id": token, "his_price": his, "his_size": row.get("size"),
              "signal_age_s": round(time.time() - float(row["timestamp"]), 1)}
+    if entry["signal_age_s"] > MAX_SIGNAL_AGE_S:
+        entry["result"] = "skipped_stale_signal"
+        return entry
     pos = state["positions"].get(token)
     if not pos or pos["shares"] <= 0:
         entry["result"] = "skipped_no_position"
@@ -327,7 +364,7 @@ def settle_check(http: Http, state: dict) -> bool:
         if not slug:
             continue
         try:
-            payload = http.get_json(f"{GAMMA_API}/markets", {"slug": slug})
+            payload = http.get_json(f"{GAMMA_API}/markets", {"slug": slug, "closed": "true"})
             market = payload[0] if isinstance(payload, list) and payload else {}
         except Exception:
             continue

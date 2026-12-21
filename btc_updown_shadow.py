@@ -35,6 +35,7 @@ FEE_RATE = 0.05
 def phi(x): return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 def log(rec):
+    rec.setdefault("v", 3)
     rec["ts"] = time.time()
     with LOG.open("a") as f: f.write(json.dumps(rec) + "\n")
 
@@ -203,7 +204,7 @@ def main():
                 for side, tok in (("Up", w["tokens"][0]), ("Down", w["tokens"][1])):
                     bids, asks = f.book(tok)
                     books[side] = (bids, asks)
-                if now - w["last_snap"] >= 15:
+                if now - w["last_snap"] >= 30:
                     w["last_snap"] = now
                     snap = {"type": "snapshot", "tf": tf, "slug": w["slug"],
                             "t_rem": round(t_rem), "price": price,
@@ -278,7 +279,10 @@ def main():
                                     "pnl_ps" + name: round((1 - sig["ask"] if won else -sig["ask"])
                                                 - sig.get("fee_ps", FEE_RATE*sig["ask"]*(1-sig["ask"])), 4)})
                 log(rec)
-                if rec.get("est_err") is not None: basis_errs.append(rec["est_err"])
+                if rec.get("est_err") is not None:
+                    med = statistics.median(basis_errs[-20:]) if len(basis_errs) >= 5 else rec["est_err"]
+                    if abs(rec["est_err"] - med) <= 15:  # reject sampling outliers
+                        basis_errs.append(rec["est_err"])
                 del pending[slug]
         except Exception as e:
             log({"type": "error", "err": str(e)[:200]})

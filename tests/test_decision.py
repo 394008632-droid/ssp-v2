@@ -224,3 +224,20 @@ def test_min_edge_filters_a_hairline_edge(open_settings: Settings) -> None:
     fat = compute_edge(better, {"home": make_market(0.43)}, floored)
     assert fat.side == "home"
     assert fat.edge > 0.02
+
+
+def test_prefer_sides_does_not_override_a_bigger_edge(open_settings: Settings) -> None:
+    """Regression 2026-12-21: preference was lexicographic, NBA always picked home."""
+    consensus = _consensus(open_settings, home=0.50, draw=0.0, away=0.50)
+    markets = {"home": make_market(0.45), "away": make_market(0.35)}
+    pref = open_settings.model_copy(update={"decision": open_settings.decision.model_copy(
+        update={"prefer_sides": ["home", "away"]})})
+    assert compute_edge(consensus, markets, pref).side == "away"
+
+
+def test_model_shrinkage_pulls_prob_toward_market(open_settings: Settings) -> None:
+    consensus = _consensus(open_settings, home=0.70, draw=0.15, away=0.15)
+    shrunk = open_settings.model_copy(update={"decision": open_settings.decision.model_copy(
+        update={"model_shrinkage": 0.25})})
+    result = compute_edge(consensus, {"home": make_market(0.50)}, shrunk)
+    assert result.model_prob == pytest.approx(0.50 + 0.25 * 0.20)

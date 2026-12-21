@@ -9,8 +9,8 @@ import copy_trader as ct
 
 
 def test_buy_cap_slippage():
-    assert ct.buy_cap(0.02) == 0.05
-    assert ct.buy_cap(0.50) == 0.53
+    assert ct.buy_cap(0.02) == 0.04  # +0.02 protection (2026-12-20 spec)
+    assert ct.buy_cap(0.50) == 0.52
     assert ct.buy_cap(0.97) == 0.98  # tighter for high-price buys
     assert ct.buy_cap(0.99) == 0.99
 

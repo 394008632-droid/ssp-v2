@@ -1377,10 +1377,10 @@ def test_convert_skipped_outside_window(tmp_path: Path) -> None:
 
 
 def test_convert_skipped_after_kickoff(tmp_path: Path) -> None:
-    """No in-play buying on a pre-match signal."""
+    """No in-play buying; resting maker is cancelled at kickoff (2026-12-21)."""
     fake, trader, now = _convert_setup(tmp_path, kickoff_minutes=-10)
     assert trader.convert_due_makers(now=now)["converted"] == 0
-    assert fake.cancelled == []
+    assert fake.cancelled == ["fake-order-0"]
     assert fake.posted == []
 
 

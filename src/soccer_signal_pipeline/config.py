@@ -227,6 +227,12 @@ class DecisionCfg(BaseModel):
     # band above it was positive (+26.8%, +62.3%, +48.6%). A hair above zero is not
     # a real edge - it is inside the noise of an unmodelled cost.
     min_edge: float = Field(default=0.0, ge=0, lt=1)
+    # Market-anchored shrinkage (2026-12-21 calibration audit): settled
+    # predictions showed raw LLM probs systematically overconfident
+    # (118 settled: model mean 0.472 vs realised 0.373, entry mean 0.356;
+    # Brier optimal shrinkage k~0.1-0.2). Calibrated prob =
+    # mid + k*(raw-mid); edge/Kelly use the calibrated number.
+    model_shrinkage: float = Field(default=1.0, gt=0, le=1)
 
     @field_validator("max_spread", mode="before")
     @classmethod

@@ -516,21 +516,34 @@ class LiveTrader:
                     if status is not None:
                         row["order_status"] = str(status)
                     if matched is not None:
-                        row["filled_shares"] = round(float(matched), 4)
-                        row["filled_basis"] = "actual"
+                        # Converted rows: new order matched is only the
+                        # remainder; add the pre-conversion fill back.
+                        pre = float(row.get("pre_convert_filled") or 0.0)
+                        total_filled = pre + float(matched)
+                        if total_filled > 0 or str(status or "").lower() in self.DEAD_ORDER_STATUSES:
+                            row["filled_shares"] = round(total_filled, 4)
+                            row["filled_basis"] = "actual"
                 prediction = ledger.get(row.get("slug", ""))
                 if (
                     prediction is not None
                     and prediction.resolved
                     and not prediction.void
-                    and row.get("realized_pnl_usdc") is None
                 ):
-                    row["realized_pnl_usdc"] = round(
-                        self._pnl_for_row(row, prediction), 4
-                    )
-                    if row.get("filled_shares") is None:
+                    status_l = str(row.get("order_status") or "").strip().lower()
+                    filled = row.get("filled_shares")
+                    if filled is None and status_l == "matched":
                         row["filled_shares"] = float(row.get("shares", 0.0))
                         row["filled_basis"] = "assumed_full"
+                        filled = row["filled_shares"]
+                    # Never write a 0-fill P&L for a matched/unknown order:
+                    # get_order returns null/0 for settled V2 orders, which
+                    # wrote realized=-0.0 permanently (Kings 2026-12-21).
+                    # Leave realized unset until fill is known; recompute
+                    # whenever filled_shares changes.
+                    if filled is not None and (float(filled) > 0 or status_l in self.DEAD_ORDER_STATUSES):
+                        row["realized_pnl_usdc"] = round(
+                            self._pnl_for_row(row, prediction), 4
+                        )
                 changed = True
                 summary["updated"] += 1
             except Exception as exc:
@@ -619,7 +632,21 @@ class LiveTrader:
             if kickoff is None:
                 continue
             to_kickoff = kickoff - now
-            if to_kickoff <= timedelta(0) or to_kickoff > window:
+            if to_kickoff > window:
+                continue
+            if to_kickoff <= timedelta(0):
+                # Expired maker: cancel any resting remainder so it cannot
+                # fill in-play at a stale pre-match price.
+                if str(row.get("order_status") or "").strip().lower() not in self.DEAD_ORDER_STATUSES \
+                        and str(row.get("order_status") or "").strip().lower() != "matched":
+                    try:
+                        from py_clob_client_v2.clob_types import OrderPayload
+                        client.cancel_order(OrderPayload(orderID=row["order_id"]))
+                        row["order_status"] = "canceled"
+                        changed = True
+                        summary["skipped"].append(f"{slug}: cancelled resting maker at kickoff")
+                    except Exception as exc:
+                        summary["errors"].append(f"{slug}: kickoff cancel failed: {exc}")
                 continue
             token_id = row.get("token_id")
             if not token_id:
@@ -629,6 +656,12 @@ class LiveTrader:
                 resp = client.get_order(row["order_id"])
             except Exception as exc:
                 summary["errors"].append(f"{slug}: get_order failed: {exc}")
+                continue
+            if not isinstance(resp, dict) or not resp:
+                # Fill state unknown (get_order returns null for some V2
+                # orders). Converting blind can double-buy a filled maker
+                # (Kings: 8 maker + 8 conversion + 8 reverse = 24 shares).
+                summary["skipped"].append(f"{slug}: get_order unknown; not converting")
                 continue
             status = ""
             matched: Any = None
@@ -707,7 +740,13 @@ class LiveTrader:
                     remaining = round(shares - filled, 4)
                     cost = round(remaining * best_ask, 4)
             except Exception:
-                pass
+                summary["skipped"].append(
+                    f"{slug}: post-cancel fill check failed; not re-buying")
+                continue
+            if not isinstance(resp2, dict) or not resp2:
+                summary["skipped"].append(
+                    f"{slug}: post-cancel fill unknown; not re-buying")
+                continue
             if remaining <= 0:
                 continue
             try:
@@ -753,6 +792,7 @@ class LiveTrader:
             else:
                 row["order_status"] = "live"
             row["limit_price"] = round(best_ask, 2)
+            row["pre_convert_filled"] = filled
             row["filled_shares"] = filled
             row["filled_basis"] = "actual"
             row["note"] = (
@@ -871,6 +911,13 @@ class LiveTrader:
             return blocked(
                 "already_log_only",
                 "slug already has a log_only intent; live applies to new signals only",
+            )
+        cross = self._cross_line_holder(token_id) if token_id else None
+        if cross is not None:
+            return blocked(
+                "cross_line_duplicate",
+                f"token already held by {cross}; skipping to avoid stacked "
+                "exposure (cross-line dedupe 2026-12-21)",
             )
         if token_id is None:
             return blocked(
@@ -1268,6 +1315,13 @@ class LiveTrader:
             seen.add(row["slug"])
             prediction = ledger.get(row["slug"])
             if prediction is None or not prediction.resolved or prediction.void:
+                # Reverse-away ledger has no Prediction rows; its live rows
+                # carry realized_pnl_usdc + settled_at directly.
+                stored = row.get("realized_pnl_usdc")
+                settled_at = _parse_dt(row.get("settled_at"))
+                if stored is not None and settled_at is not None \
+                        and settled_at.astimezone(CST).date() == day:
+                    total += float(stored)
                 continue
             settled_at = _parse_dt(prediction.settled_at)
             if settled_at is None or settled_at.astimezone(CST).date() != day:
@@ -1431,7 +1485,44 @@ class LiveTrader:
     # filled ("matched") order still blocks, to prevent duplicates. Learned
     # 2026-12-08: an NBA Nets limit order went INVALID (never filled, likely
     # invalidated at kickoff) and the old check blocked its V2 retry.
-    DEAD_ORDER_STATUSES = frozenset({"invalid", "cancelled", "expired"})
+    DEAD_ORDER_STATUSES = frozenset({"invalid", "cancelled", "canceled", "expired"})
+
+    # Ledger dirs of every live line sharing this account. A token bought
+    # by one line must not be bought again by another: Kings 2026-12-21
+    # stacked main 8 + reverse-away 8 (+8 conversion race = 24 shares).
+    CROSS_LINE_DIRS = ("signals", "signals_nba", "signals_nba_away_shadow",
+                       "esports/signals_live")
+
+    def _cross_line_holder(self, token_id: str | None) -> str | None:
+        """Name of another line holding an unsettled real order on token."""
+        if not token_id:
+            return None
+        root = self.out_dir.parent
+        # copy-trade positions (state.json keyed by token)
+        try:
+            state = json.loads((root / "copytrade_dolphin" / "state.json").read_text())
+            if str(token_id) in (state.get("positions") or {}):
+                return "copytrade"
+        except Exception:
+            pass
+        for rel in self.CROSS_LINE_DIRS:
+            path = root / rel / LIVE_ORDERS_NAME
+            if path.parent == self.out_dir or not path.is_file():
+                continue
+            try:
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if str(token_id) not in line:
+                        continue
+                    row = json.loads(line)
+                    if (str(row.get("token_id")) == str(token_id)
+                            and row.get("order_id")
+                            and row.get("realized_pnl_usdc") is None
+                            and str(row.get("order_status") or "").strip().lower()
+                            not in self.DEAD_ORDER_STATUSES):
+                        return rel
+            except Exception:
+                continue
+        return None
 
     def _placed_row(self, slug: str) -> dict[str, Any] | None:
         """First row for ``slug`` whose order is still live or filled, if any.
@@ -1476,6 +1567,10 @@ class LiveTrader:
                 if slug in seen:
                     continue
                 seen.add(slug)
+                if str(row.get("order_status") or "").strip().lower() in self.DEAD_ORDER_STATUSES:
+                    continue
+                if row.get("realized_pnl_usdc") is not None:
+                    continue
                 if slug not in settled:
                     total += float(row.get("size_usdc", 0.0))
             return round(total, 2)
