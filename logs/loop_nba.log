@@ -3357,3 +3357,59 @@
 [32m01:35:07[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 31 order(s)[0m
 [32m01:35:08[0m | [1mINFO   [0m | [1mcycle 3: 10 match(es) in window, 0 due for analysis (discovery+settle took 22s)[0m
 [32m01:35:08[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m02:05:11[0m | [1mINFO   [0m | [1mfound 10 match(es) within 24h (swept 1 tags)[0m
+[32m02:05:29[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 31 order(s)[0m
+[32m02:05:29[0m | [1mINFO   [0m | [1mcycle 4: 10 match(es) in window, 3 due for analysis (discovery+settle took 22s)[0m
+[32m02:05:32[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-cha-2026-12-21 -> {'home': 'nba-phi-cha-2026-12-21', 'away': 'nba-phi-cha-2026-12-21'}[0m
+[32m02:05:34[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:05:42[0m | [1mINFO   [0m | [1mstats ok in 7906 ms[0m
+[32m02:05:48[0m | [1mINFO   [0m | [1minjury ok in 6154 ms[0m
+[32m02:05:54[0m | [1mINFO   [0m | [1mtactics ok in 5200 ms[0m
+[32m02:05:56[0m | [1mINFO   [0m | [1mverify ok in 2908 ms[0m
+[32m02:05:56[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.080); mean used[0m
+[32m02:06:09[0m | [1mINFO   [0m | [1mreconciled in 12415 ms: confidence medium (capped at medium), max gap 0.018[0m
+[32m02:06:11[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-cha-2026-12-21 -> {'home': 'nba-phi-cha-2026-12-21', 'away': 'nba-phi-cha-2026-12-21'}[0m
+[32m02:06:13[0m | [1mINFO   [0m | [1mbook home: bid 0.4600 x12967 | ask 0.4700 x15765 | mid 0.4650 | spread 0.0100[0m
+[32m02:06:13[0m | [1mINFO   [0m | [1mbook away: bid 0.5300 x15765 | ask 0.5400 x12967 | mid 0.5350 | spread 0.0100[0m
+[32m02:06:13[0m | [1mINFO   [0m | [1mchose home: model 0.496 vs entry costs, edge +0.0115 (fee 0.010 + slip 0.005), kelly 0.0250 (cap 0.030)[0m
+[32m02:06:13[0m | [1mINFO   [0m | [1msignal side=home edge=+0.0115 kelly=0.0250 confidence=medium[0m
+[32m02:06:13[0m | [1mINFO   [0m | [1mrecorded prediction: Hornets vs 76ers -> home @ 0.470 (edge +0.0115, conf medium)[0m
+[32m02:06:13[0m | [1mINFO   [0m | [1mHornets vs 76ers -> home edge +0.0115 (kicks off in 5.9h)[0m
+[32m02:06:15[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-cha-2026-12-21 -> {'home': 'nba-phi-cha-2026-12-21', 'away': 'nba-phi-cha-2026-12-21'}[0m
+[32m02:06:19[0m | [1mINFO   [0m | [1mlive order placed for nba-phi-cha-2026-12-21: 0x4f0d4cc3c68604f32972e5f1cc0167e474aa64eb8a26afc92e3ebc2098859370 @ 0.460 x 5.00 shares ($2.30)[0m
+[32m02:06:19[0m | [1mINFO   [0m | [1mlive intent (live): Hornets vs 76ers -> home @ 0.460 x 5.00 shares ($2.30)[0m
+[32m02:06:20[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-cle-2026-12-21 -> {'home': 'nba-nyk-cle-2026-12-21', 'away': 'nba-nyk-cle-2026-12-21'}[0m
+[32m02:06:22[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:06:26[0m | [1mINFO   [0m | [1mstats ok in 3371 ms[0m
+[32m02:06:32[0m | [1mINFO   [0m | [1minjury ok in 5905 ms[0m
+[32m02:06:37[0m | [1mINFO   [0m | [1mtactics ok in 5067 ms[0m
+[32m02:06:40[0m | [1mINFO   [0m | [1mverify ok in 3188 ms[0m
+[32m02:06:40[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.026)[0m
+[32m02:06:42[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-cle-2026-12-21 -> {'home': 'nba-nyk-cle-2026-12-21', 'away': 'nba-nyk-cle-2026-12-21'}[0m
+[32m02:06:44[0m | [1mINFO   [0m | [1mbook home: bid 0.5200 x4185 | ask 0.5300 x8570 | mid 0.5250 | spread 0.0100[0m
+[32m02:06:44[0m | [1mINFO   [0m | [1mbook away: bid 0.4700 x8570 | ask 0.4800 x4185 | mid 0.4750 | spread 0.0100[0m
+[32m02:06:44[0m | [1mINFO   [0m | [1mchose home: model 0.575 vs entry costs, edge +0.0295 (fee 0.010 + slip 0.005), kelly 0.0300 (cap 0.030)[0m
+[32m02:06:44[0m | [1mINFO   [0m | [1msignal side=home edge=+0.0295 kelly=0.0300 confidence=high[0m
+[32m02:06:44[0m | [1mINFO   [0m | [1mrecorded prediction: Cavaliers vs Knicks -> home @ 0.530 (edge +0.0295, conf high)[0m
+[32m02:06:44[0m | [1mINFO   [0m | [1mCavaliers vs Knicks -> home edge +0.0295 (kicks off in 5.9h)[0m
+[32m02:06:46[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-cle-2026-12-21 -> {'home': 'nba-nyk-cle-2026-12-21', 'away': 'nba-nyk-cle-2026-12-21'}[0m
+[32m02:06:51[0m | [1mINFO   [0m | [1mlive order placed for nba-nyk-cle-2026-12-21: 0x5ee5bbcb983a81a622b1dbfed1112b04632c63847994ffcb2d55869b383ac258 @ 0.520 x 5.00 shares ($2.60)[0m
+[32m02:06:51[0m | [1mINFO   [0m | [1mlive intent (live): Cavaliers vs Knicks -> home @ 0.520 x 5.00 shares ($2.60)[0m
+[32m02:06:51[0m | [1mINFO   [0m | [1mresolved NBA event nba-sac-orl-2026-12-21 -> {'home': 'nba-sac-orl-2026-12-21', 'away': 'nba-sac-orl-2026-12-21'}[0m
+[32m02:06:54[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:06:56[0m | [1mINFO   [0m | [1mstats ok in 2736 ms[0m
+[32m02:07:02[0m | [1mINFO   [0m | [1minjury ok in 5250 ms[0m
+[32m02:07:09[0m | [1mINFO   [0m | [1mtactics ok in 7040 ms[0m
+[32m02:07:12[0m | [1mINFO   [0m | [1mverify ok in 3477 ms[0m
+[32m02:07:12[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.000)[0m
+[32m02:07:14[0m | [1mINFO   [0m | [1mresolved NBA event nba-sac-orl-2026-12-21 -> {'home': 'nba-sac-orl-2026-12-21', 'away': 'nba-sac-orl-2026-12-21'}[0m
+[32m02:07:16[0m | [1mINFO   [0m | [1mbook home: bid 0.8100 x12399 | ask 0.8200 x10146 | mid 0.8150 | spread 0.0100[0m
+[32m02:07:16[0m | [1mINFO   [0m | [1mbook away: bid 0.1800 x10146 | ask 0.1900 x12399 | mid 0.1850 | spread 0.0100[0m
+[32m02:07:16[0m | [1mINFO   [0m | [1mchose away: model 0.249 vs entry costs, edge +0.0437 (fee 0.010 + slip 0.005), kelly 0.0300 (cap 0.030)[0m
+[32m02:07:16[0m | [1mINFO   [0m | [1msignal side=away edge=+0.0437 kelly=0.0300 confidence=high[0m
+[32m02:07:16[0m | [1mINFO   [0m | [1mrecorded prediction: Magic vs Kings -> away @ 0.190 (edge +0.0437, conf high)[0m
+[32m02:07:16[0m | [1mINFO   [0m | [1mMagic vs Kings -> away edge +0.0437 (kicks off in 5.9h)[0m
+[32m02:07:18[0m | [1mINFO   [0m | [1mresolved NBA event nba-sac-orl-2026-12-21 -> {'home': 'nba-sac-orl-2026-12-21', 'away': 'nba-sac-orl-2026-12-21'}[0m
+[32m02:07:23[0m | [1mINFO   [0m | [1mlive order placed for nba-sac-orl-2026-12-21: 0x30442d20d9a7d8f47df9c2a1df9f336a906e4ecca29e6f55028bedc1badf0093 @ 0.180 x 6.00 shares ($1.08)[0m
+[32m02:07:23[0m | [1mINFO   [0m | [1mlive intent (live): Magic vs Kings -> away @ 0.180 x 6.00 shares ($1.08)[0m
+[32m02:07:23[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
