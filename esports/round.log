@@ -4405,3 +4405,58 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
 19:33:58 | INFO    | [1/12] DOTA2 [real] | Yellow Submarine vs MODUS | 市價=0.000
 19:34:05 | INFO    | [2/12] DOTA2 [partial] | Troll Division vs V | 市價=1.000
 19:34:13 | WARNING | AI 呼叫失敗 (attempt 1/3): Unterminated string starting at: line 1 column 174 (char 173)
+19:34:24 | WARNING | AI 呼叫失敗 (attempt 2/3): Expecting value: line 1 column 1 (char 0)
+19:34:34 | WARNING | AI 呼叫失敗 (attempt 3/3): Expecting value: line 1 column 1 (char 0)
+19:34:34 | ERROR   | 達到最大重試, 跳過該場 (不記錄假預測): Troll Division vs V
+19:34:34 | INFO    | [3/12] DOTA2 [partial] | Zero Tenacity vs Spirit Academy | 市價=1.000
+19:34:41 | INFO    | [4/12] VALORANT [real] | Eternal Fire vs Pcific Esports | 市價=1.000
+19:34:47 | INFO    | [5/12] DOTA2 [nodata] | Stariy bog Team vs Lizok_ssk Team | 市價=0.000
+19:34:53 | INFO    | [6/12] DOTA2 [nodata] | Stray Team vs gpk Team | 市價=1.000
+19:35:01 | INFO    | [7/12] CS2 [nodata] | DNK vs ENCELADE | 市價=0.615
+19:35:08 | INFO    | [8/12] DOTA2 [nodata] | Daxak Club vs Rostik999 Club | 市價=1.000
+19:35:14 | INFO    | [9/12] CS2 [nodata] | Team buster vs Team Shadowkek | 市價=0.295
+19:35:22 | INFO    | [10/12] CS2 [nodata] | VOIT vs Passion Academy | 市價=0.625
+19:35:28 | INFO    | [11/12] CS2 [nodata] | alienn academy vs DNK | 市價=0.520
+19:35:36 | INFO    | [12/12] CS2 [nodata] | ENCELADE vs POOHANK | 市價=1.000
+19:35:42 | INFO    | ========================================================================
+19:35:42 | INFO    | 預測摘要
+19:35:42 | INFO    | ========================================================================
+19:35:42 | INFO    |   [DOTA2 BO3 real] Yellow Submarine vs MODUS | 市價 0.000 → 模型 0.590 (edge +0.590) | conf 0.50 | AVOID
+19:35:42 | INFO    |      Yellow Submarine 近10場 7勝3負，且在最近三次直接交手中取得 2勝1負，狀態與對位都略佔上風，因此 Game 1 給 0.56 的微幅優勢。但缺乏地圖池、版本與選角資訊，且 BO3 首局的隨機性高，市...
+19:35:42 | INFO    |   [DOTA2 BO3 partial] Zero Tenacity vs Spirit Academy | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+19:35:42 | INFO    |      Zero Tenacity 有真實且強勢的近況，且近期兩度擊敗 Spirit Academy，市場系列賽價格也極端偏向 A。惟 B 隊完全缺少可驗證數據，加上單圖變異較大，因此將 A 單圖勝率校準在 0.90，並限制信心...
+19:35:42 | INFO    |   [VALORANT BO3 real] Eternal Fire vs Pcific Esports | 市價 1.000 → 模型 0.809 (edge -0.191) | conf 0.62 | AVOID
+19:35:42 | INFO    |      Eternal Fire 近期直接以 2:0 擊敗 Pcific Esports，且整體近況與對手強度略優，因此單圖勝率應高於五五波。但兩隊近10場同為6勝4負，且缺少地圖層級數據，不能過度拉高。綜合校準後給 Etern...
+19:35:42 | INFO    |   [DOTA2 BO3 nodata] Stariy bog Team vs Lizok_ssk Team | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.33 | AVOID
+19:35:42 | INFO    |      本場無任何真實近期戰績或地圖數據可佐證，唯一可用訊號是 Polymarket 對 A 的系列賽價格接近 0.000，顯示市場認為 A 處於極大劣勢。考量 BO3 單圖的隨機性高於系列賽，將 A 的單圖勝率上調至 0.12...
+19:35:42 | INFO    |   [DOTA2 BO3 nodata] Stray Team vs gpk Team | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+19:35:42 | INFO    |      市場以 1.000 定價 Stray Team 勝出系列賽，且成交量充足，顯示這是壓倒性對位；但賽制為 BO3，單圖勝率須低於系列賽確定性，故校準至 0.87。雙方皆無真實近期戰績或地圖數據可佐證，僅能以市場價格與名氣推...
+19:35:42 | INFO    |   [CS2 BO3 nodata] DNK vs ENCELADE | 市價 0.615 → 模型 0.604 (edge -0.011) | conf 0.35 | AVOID
+19:35:42 | INFO    |      本場沒有任何真實近期戰績或地圖數據，因此只能以 Polymarket 系列賽價格反推：0.615 的 BO3 勝率約等於單圖 0.57-0.58。由於資料品質為 nodata，我對這個數值只做輕微回歸處理，最終取 0.5...
+19:35:42 | INFO    |   [DOTA2 BO3 nodata] Daxak Club vs Rostik999 Club | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.55 | AVOID
+19:35:42 | INFO    |      本場缺乏可驗證的近期戰績與地圖數據，只能以市場價格作為主要依據。Polymarket 對 A 勝系列賽給出 1.000，顯示市場近乎認定 A 佔絕對優勢，因此首圖勝率應明顯偏高。但資料品質為 nodata，且首圖波動較大...
+19:35:42 | INFO    |   [CS2 BO3 nodata] Team buster vs Team Shadowkek | 市價 0.295 → 模型 0.295 (edge +0.001) | conf 0.45 | AVOID
+19:35:42 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以 Polymarket 系列賽價格作為主要錨點。將 A 勝系列賽 0.295 在 BO3 獨立單圖假設下反推，單圖勝率約 0.36。由於資料品質為 nodata，信心偏低，且不應編...
+19:35:42 | INFO    |   [CS2 BO3 nodata] VOIT vs Passion Academy | 市價 0.625 → 模型 0.604 (edge -0.021) | conf 0.33 | AVOID
+19:35:42 | INFO    |      本場資料品質為 nodata，兩隊皆查無真實近期戰績，唯一可用訊號是 Polymarket 系列賽價格 0.625。以 BO3 獨立地圖模型換算，單圖勝率約 0.58，但因缺乏任何狀態與地圖資訊，應向 0.5 適度回歸至...
+19:35:42 | INFO    |   [CS2 BO1 nodata] alienn academy vs DNK | 市價 0.520 → 模型 0.520 (edge +0.000) | conf 0.30 | AVOID
+19:35:42 | INFO    |      本場完全缺乏兩隊真實近期戰績與地圖數據，唯一可參考訊號是 Polymarket 的 0.520 定價，代表市場認為雙方接近五五開。BO1 賽制本身放大隨機性，在無資訊情況下應將勝率錨定於 0.5 附近，僅微幅跟隨市場。因...
+19:35:42 | INFO    |   [CS2 BO3 nodata] ENCELADE vs POOHANK | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.40 | AVOID
+19:35:42 | INFO    |      唯一可用訊號是市場價格，其隱含 ENCELADE 系列賽勝率接近確定，換算單圖勝率應偏高但受 0.92 上限約束。由於完全缺乏真實戰績與地圖數據，無法驗證市場定價是否合理，故僅給中等偏低信心，並保留單圖爆冷空間。 [已鎖...
+19:35:42 | INFO    | ------------------------------------------------------------------------
+19:35:42 | INFO    | 總場次: 11 | 價值單: 0
+19:35:42 | INFO    | 平均 |edge|: 0.0965 | 最大 |edge|: 0.5896
+19:35:42 | INFO    | JSON → outputs/predictions_20261221_193326.json
+19:35:42 | INFO    | CSV  → outputs/predictions_20261221_193326.csv
+19:35:42 | INFO    | 完成 | run_id=20261221_193326 | 預測 11 場, 跳過 1 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 7,
+  "wins": 3,
+  "losses": 4,
+  "win_rate": 0.429,
+  "total_pnl_per_unit": 20.36,
+  "roi": 2.909
+}
+=== round done ===
