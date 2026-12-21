@@ -5,6 +5,11 @@ Wants=network-online.target
 [Service]
 Type=simple
 Environment=HOME=/home/hatch
+# Clear any stray loop-started ssh holding port 1080 before binding, or this
+# unit crash-loops on ExitOnForwardFailure (three times on 2026-12-21). The
+# [s]sh bracket keeps pkill from matching this shell's own command line; the
+# unit's previous ssh is already dead when ExecStartPre runs.
+ExecStartPre=/bin/sh -c 'pkill -f "[s]sh.*-D 1080.*Administrator@43.161.248.2" || true; sleep 1'
 ExecStart=/usr/bin/ssh -N -D 1080 -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/home/hatch/.ssh/known_hosts_ssp -i /home/hatch/.ssh/ssp_proxy -p 443 -o ProxyCommand="nc -X connect -x hatch-egress-proxy:3128 %%h %%p" Administrator@43.161.248.2
 Restart=always
 RestartSec=5

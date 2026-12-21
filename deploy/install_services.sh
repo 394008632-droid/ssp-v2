@@ -18,6 +18,15 @@ if [ -n "$https_proxy" ]; then
   chmod 600 /home/hatch/workspace/openclaw/proxy.env
 fi
 systemctl daemon-reload
+# A loop may have started a detached ssh tunnel in the window before units
+# were reinstalled; it holds port 1080 and would crash-loop ssp-tunnel.
+# Kill it first so the unit binds cleanly (2026-12-21, three incidents).
+# Only when the unit is not already the listener: if ssp-tunnel is active,
+# the ssh on 1080 is its own and must not be killed here.
+if ! systemctl is-active --quiet ssp-tunnel; then
+  pkill -f "[s]sh.*-D 1080.*Administrator@43.161.248.2" 2>/dev/null || true
+  sleep 1
+fi
 systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-wechat-notify openclaw-gateway
 # Stopped lines must stay stopped even if a previous enable state survived:
 # explicitly disable, then assert both lists (2026-12-21 audit).
