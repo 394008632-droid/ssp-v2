@@ -248,31 +248,6 @@ def main():
                             w[sig_type] = rec
                             log(rec)
                             break
-                # v4 parallel track: fair shrunk to 0.5 (x0.6), edge>=0.08,
-                # skip ask 0.45-0.55 (efficient zone, negative both tracks)
-                v4_type = "signal_v4" if w["ptb"] is not None else "signal_v4_est"
-                if not w[v4_type] and t_rem >= TAIL_S:
-                    for side, fair in (("Up", fair_up), ("Down", 1-fair_up)):
-                        bids, asks = books[side]
-                        if not asks: continue
-                        ask, ask_sz = asks[0]; bid = bids[0][0] if bids else 0
-                        fair4 = 0.5 + 0.6 * (fair - 0.5)
-                        edge4 = fair4 - ask
-                        fee = FEE_RATE * ask * (1 - ask)
-                        if edge4 >= 0.08 and P_LO <= ask <= P_HI and not (0.45 <= ask < 0.55):
-                            rec = {"type": v4_type, "tf": tf, "slug": w["slug"],
-                                   "side": side, "ask": ask, "bid": bid,
-                                   "fair": round(fair4, 4), "fair_raw": round(fair, 4),
-                                   "edge": round(edge4, 4), "fee_ps": round(fee, 4),
-                                   "net_edge": round(edge4 - fee, 4),
-                                   "t_rem": round(t_rem), "price": price,
-                                   "strike": strike, "ptb": w["ptb"],
-                                   "strike_source": strike_source, "est": w["est"],
-                                   "sigma_1m": f.sigma_1m, "basis": round(basis(), 2),
-                                   "ask_sz": ask_sz, "bucket": int(ask*10)/10}
-                            w[v4_type] = rec
-                            log(rec)
-                            break
             # move finished windows to pending, settle from Gamma
             for key in [k for k in windows if k[1]+k[0] <= now]:
                 tf, start = key; w = windows.pop(key)
