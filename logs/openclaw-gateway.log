@@ -14034,3 +14034,6 @@ Run `openclaw plugins update --all` to retry.
 2026-12-22T09:38:24.224+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-22T09:38:26.229+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-22T09:38:26.230+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-22T09:40:00.013+08:00 [event-loop] main-thread stall: elapsedMs=1090 task="scheduler:diagnostic-memory-pressure" taskMs=966 stallStartMs=1797903598426 stallEndMs=1797903599516 reportedAtMs=1797903600010
+2026-12-22T09:40:00.055+08:00 [event-loop] main-thread stall profile: windowMs=1090 windowStartMs=1797903598426 windowEndMs=1797903599516 reportedAtMs=1797903600055 cpuProfile=unavailable task="scheduler:diagnostic-memory-pressure" truncated=true kernel=[{"at":931,"state":"R","wchan":"0","syscall":"running","stack":"?EACCES","io":[80368717,590469,59061,14238,287723520,1150976,0],"ctxt":[35832,4436],"rssKb":[780112],"psi":[[106579799,92172747],[6160009,5350203],[74567893,0]],"sched":[27365911691,17247749435]}] inclusive=[] reportTruncated=false self=[] deepest=[]
+2026-12-22T09:42:10.396+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
