@@ -3866,3 +3866,28 @@
 [32m05:22:17[0m | [1mINFO   [0m | [1mcycle 5: 3 match(es) in window, 1 due for analysis (discovery+settle took 28s)[0m
 [32m05:22:17[0m | [1mINFO   [0m | [1mThunder vs Pistons skipped: already has a prediction (no model calls)[0m
 [32m05:22:17[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m05:48:58[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m05:49:02[0m | [1mINFO   [0m | [1mfound 3 match(es) within 24h (swept 1 tags)[0m
+[32m05:49:36[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 40 order(s)[0m
+[32m05:49:37[0m | [1mINFO   [0m | [1mcycle 1: 3 match(es) in window, 1 due for analysis (discovery+settle took 39s)[0m
+[32m05:49:38[0m | [1mINFO   [0m | [1mresolved NBA event nba-dal-gsw-2026-12-22 -> {'home': 'nba-dal-gsw-2026-12-22', 'away': 'nba-dal-gsw-2026-12-22'}[0m
+[32m05:49:41[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m05:49:48[0m | [33m[1mWARNING[0m | [33m[1mstats attempt 1 produced invalid output: 1 validation error for BasketballStatsResult type   Extra inputs are not permitted [type=extra_forbidden, input_value='json_object', input_type=str]     For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden[0m
+[32m05:49:51[0m | [1mINFO   [0m | [1mstats ok in 10353 ms[0m
+[32m05:49:51[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Tunnel connection failed: 407 Proxy Authentication Required>[0m
+[32m05:49:51[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries: using stale cache (3.6h old, 29 teams)[0m
+[32m05:49:58[0m | [1mINFO   [0m | [1minjury ok in 6679 ms[0m
+[32m05:50:04[0m | [1mINFO   [0m | [1mtactics ok in 6595 ms[0m
+[32m05:50:09[0m | [1mINFO   [0m | [1mverify ok in 5059 ms[0m
+[32m05:50:09[0m | [1mINFO   [0m | [1mconsensus high (max gap 0.010)[0m
+[32m05:50:11[0m | [1mINFO   [0m | [1mresolved NBA event nba-dal-gsw-2026-12-22 -> {'home': 'nba-dal-gsw-2026-12-22', 'away': 'nba-dal-gsw-2026-12-22'}[0m
+[32m05:50:14[0m | [1mINFO   [0m | [1mbook home: bid 0.4300 x10008 | ask 0.4400 x41976 | mid 0.4350 | spread 0.0100[0m
+[32m05:50:14[0m | [1mINFO   [0m | [1mbook away: bid 0.5600 x41976 | ask 0.5700 x9995 | mid 0.5650 | spread 0.0100[0m
+[32m05:50:14[0m | [1mINFO   [0m | [1mchose home: model 0.470 vs entry costs, edge +0.0150 (fee 0.010 + slip 0.005), kelly 0.0268 (cap 0.030)[0m
+[32m05:50:14[0m | [1mINFO   [0m | [1msignal side=home edge=+0.0150 kelly=0.0268 confidence=high[0m
+[32m05:50:14[0m | [1mINFO   [0m | [1mrecorded prediction: Warriors vs Mavericks -> home @ 0.440 (edge +0.0150, conf high)[0m
+[32m05:50:14[0m | [1mINFO   [0m | [1mWarriors vs Mavericks -> home edge +0.0150 (kicks off in 5.7h)[0m
+[32m05:50:15[0m | [1mINFO   [0m | [1mresolved NBA event nba-dal-gsw-2026-12-22 -> {'home': 'nba-dal-gsw-2026-12-22', 'away': 'nba-dal-gsw-2026-12-22'}[0m
+[32m05:50:20[0m | [1mINFO   [0m | [1mlive order placed for nba-dal-gsw-2026-12-22: 0xf69c084f00fb68519346f83c5bcd21cc5a8778a0d29d27612293d0ece8dd1b06 @ 0.430 x 5.00 shares ($2.15)[0m
+[32m05:50:20[0m | [1mINFO   [0m | [1mlive intent (live): Warriors vs Mavericks -> home @ 0.430 x 5.00 shares ($2.15)[0m
+[32m05:50:20[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
