@@ -20,7 +20,7 @@ Snapshots every ~15s per window so thresholds/buckets can be re-cut
 offline; bucket is floor(ask*10)/10. Fields borrowed from bi_9527zx
 terminal: factor scores, threshold state, probability trace, book tilt,
 multi-timeframe forecasts, price buckets."""
-import json, math, os, statistics, time
+import asyncio, json, math, os, statistics, threading, time
 from pathlib import Path
 import httpx
 
@@ -115,7 +115,47 @@ class Feed:
         asks = sorted((float(x["price"]), float(x["size"])) for x in b.get("asks", []))
         return bids, asks
 
+
+# --- PolyBolt Pyth BTC/USD spot (free with CLOB creds): measure its basis
+# vs the Chainlink TWAP strike/final to see if it beats BTCUSDC spot.
+PYTH = {}  # epoch second -> value
+def _pyth_thread():
+    async def run():
+        import websockets
+        from dotenv import load_dotenv
+        load_dotenv(Path(__file__).parent / ".env")
+        while True:
+            try:
+                async with websockets.connect("wss://ws-live-v2.polymarket.com/ws",
+                        proxy="socks5h://127.0.0.1:1080", open_timeout=30) as ws:
+                    await ws.send(json.dumps({"op": "auth", "rid": "a1", "auth": {
+                        "apiKey": os.environ["CLOB_API_KEY"],
+                        "secret": os.environ["CLOB_API_SECRET"],
+                        "passphrase": os.environ["CLOB_API_PASSPHRASE"]}}))
+                    await ws.send(json.dumps({"op": "subscribe", "rid": "s1",
+                        "channel": "price.crypto",
+                        "filter": {"symbol": "btcusd", "provider": "pyth"}}))
+                    async for m in ws:
+                        d = json.loads(m)
+                        pl = d.get("payload") or {}
+                        for pt in pl.get("data") or [pl]:
+                            if pt.get("timestamp") and pt.get("value"):
+                                PYTH[int(pt["timestamp"]) // 1000] = float(pt["value"])
+                        if len(PYTH) > 3600:
+                            cut = int(time.time()) - 1800
+                            for k in [k for k in PYTH if k < cut]:
+                                del PYTH[k]
+            except Exception:
+                time.sleep(10)
+    asyncio.run(run())
+
+def pyth_twap60(end_ts):
+    """Mean of Pyth 1s values over [end-60, end); None if <30 samples."""
+    vals = [PYTH[t] for t in range(int(end_ts) - 60, int(end_ts)) if t in PYTH]
+    return round(sum(vals) / len(vals), 2) if len(vals) >= 30 else None
+
 def main():
+    threading.Thread(target=_pyth_thread, daemon=True).start()
     f = Feed(); f.refresh_sigma(); last_sigma = time.time()
     seen_signals = prior_signals()
     windows = {}   # (tf,start) -> dict
@@ -269,7 +309,14 @@ def main():
                 if p["ptb"] is None:
                     e = f.event(slug)
                     if e: p["ptb"] = (e.get("eventMetadata") or {}).get("priceToBeat")
+                _ps = pyth_twap60(p["end"] - p["tf"]); _pe = pyth_twap60(p["end"])
+                _fin = None
+                _e = f.event(slug)
+                if _e: _fin = (_e.get("eventMetadata") or {}).get("finalPrice")
                 rec = {"type": "settle", "tf": p["tf"], "slug": slug,
+                       "pyth_twap_start": _ps, "pyth_twap_end": _pe, "final": _fin,
+                       "pyth_basis_start": round(_ps - p["ptb"], 2) if _ps and p["ptb"] else None,
+                       "pyth_basis_end": round(_pe - _fin, 2) if _pe and _fin else None,
                        "ptb": p["ptb"], "est": p.get("est"),
                        "est_err": round(p["est"] - p["ptb"], 2)
                                   if p.get("est") is not None and p["ptb"] is not None else None,
