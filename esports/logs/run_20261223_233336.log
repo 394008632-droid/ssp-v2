@@ -1,0 +1,53 @@
+2026-12-23 23:33:36,914 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261223_233336 ===
+2026-12-23 23:33:36,914 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+2026-12-23 23:33:36,914 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+2026-12-23 23:33:38,808 | INFO    | [CS2] API 返回 6 個事件
+2026-12-23 23:33:40,796 | INFO    | [LOL] API 返回 0 個事件
+2026-12-23 23:33:43,049 | INFO    | [DOTA2] API 返回 6 個事件
+2026-12-23 23:33:45,309 | INFO    | [VALORANT] API 返回 0 個事件
+2026-12-23 23:33:45,309 | INFO    | 流動性過濾後: 12/12 場
+2026-12-23 23:33:58,392 | INFO    | [1/12] DOTA2 [nodata] | Rostikfacekid Club vs Stray Club | 市價=0.000
+2026-12-23 23:34:03,588 | INFO    | [2/12] CS2 [nodata] | WW Team vs LUNTIKI | 市價=0.280
+2026-12-23 23:34:08,833 | INFO    | [3/12] CS2 [nodata] | LUNTIKI vs Young27 | 市價=0.700
+2026-12-23 23:34:14,145 | INFO    | [4/12] DOTA2 [partial] | HULIGANI vs Team Synapse | 市價=0.595
+2026-12-23 23:34:20,285 | INFO    | [5/12] DOTA2 [nodata] | Koma Club vs Cooman Club | 市價=0.360
+2026-12-23 23:34:27,834 | INFO    | [6/12] DOTA2 [nodata] | Team Lynx vs Spirit Academy | 市價=0.630
+2026-12-23 23:34:34,326 | INFO    | [7/12] DOTA2 [real] | Froglings vs Kalmychata | 市價=0.465
+2026-12-23 23:34:40,731 | INFO    | [8/12] CS2 [nodata] | Team Nemesis vs Young27 | 市價=0.795
+2026-12-23 23:34:45,834 | INFO    | [9/12] CS2 [nodata] | The Huns Esports vs Wept Xyloid Melancholy | 市價=0.485
+2026-12-23 23:34:51,823 | INFO    | [10/12] DOTA2 [nodata] | Cooman Club vs NS Club | 市價=0.435
+2026-12-23 23:34:57,154 | INFO    | [11/12] CS2 [nodata] | Elimai Esports vs WW Team | 市價=0.180
+2026-12-23 23:35:03,934 | INFO    | [12/12] CS2 [nodata] | Team Solo vs Team OverDrive | 市價=0.540
+2026-12-23 23:35:09,311 | INFO    | ========================================================================
+2026-12-23 23:35:09,312 | INFO    | 預測摘要
+2026-12-23 23:35:09,312 | INFO    | ========================================================================
+2026-12-23 23:35:09,312 | INFO    |   [DOTA2 BO3 nodata] Rostikfacekid Club vs Stray Club | 市價 0.000 → 模型 0.050 (edge +0.050) | conf 0.32 | AVOID
+2026-12-23 23:35:09,312 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，唯一有效訊號是市場價格：A 勝系列賽報價接近 0，顯示市場極度看好 Stray Club。因此把 A 的單圖勝率壓在接近下限的位置，但不設為 0，以保留 BO3 單圖的隨機性。由於缺...
+2026-12-23 23:35:09,312 | INFO    |   [CS2 BO3 nodata] WW Team vs LUNTIKI | 市價 0.280 → 模型 0.309 (edge +0.029) | conf 0.35 | AVOID
+2026-12-23 23:35:09,312 | INFO    |      本場完全沒有可用的真實近期戰績或地圖數據，只能以市場價格為主要錨點。系列賽 0.28 隱含單圖勝率約 0.35，考量 BO3 單圖高變異與資料不足，將數值微調回歸至 0.37。整體信心偏低，任何真實戰績揭露都可能顯著改變...
+2026-12-23 23:35:09,312 | INFO    |   [CS2 BO3 nodata] LUNTIKI vs Young27 | 市價 0.700 → 模型 0.648 (edge -0.052) | conf 0.30 | AVOID
+2026-12-23 23:35:09,313 | INFO    |      本場完全缺乏真實近期戰績與地圖數據，唯一可用訊號是 Polymarket 對 A 隊系列賽 0.70 的定價，換算單圖約 0.63。考量資料品質為 nodata 且成交量偏低，對市場隱含值做向 0.5 的收縮，得出約 0...
+2026-12-23 23:35:09,313 | INFO    |   [DOTA2 BO3 partial] HULIGANI vs Team Synapse | 市價 0.595 → 模型 0.590 (edge -0.005) | conf 0.40 | AVOID
+2026-12-23 23:35:09,313 | INFO    |      HULIGANI有真實近10場5勝5負，但Team Synapse完全缺少近期數據，無法做雙向校準。以市場系列賽價0.595回推，BO3單圖勝率約落在0.56附近，因此給出略高於五成的校準值。由於缺失方資訊不足且單圖波動...
+2026-12-23 23:35:09,313 | INFO    |   [DOTA2 BO3 nodata] Koma Club vs Cooman Club | 市價 0.360 → 模型 0.352 (edge -0.008) | conf 0.33 | AVOID
+2026-12-23 23:35:09,313 | INFO    |      本場完全沒有可驗證的近期戰績與地圖數據，唯一可依據的訊號是 Polymarket 對 Koma Club 的系列賽勝率 0.36。以 BO3 固定單圖勝率的模型反推，單圖勝率約為 0.40，因此採用貼近市場的校準值，而非...
+2026-12-23 23:35:09,313 | INFO    |   [DOTA2 BO3 nodata] Team Lynx vs Spirit Academy | 市價 0.630 → 模型 0.633 (edge +0.004) | conf 0.40 | AVOID
+2026-12-23 23:35:09,313 | INFO    |      在缺乏真實戰績與地圖數據下，僅能以 Polymarket 系列賽價格 0.630 作為主要依據。依 BO3 獨立單圖模型粗略換算，A 隊單圖勝率約落在 0.59，略低於系列賽勝率。由於資料品質為 nodata 且成交量偏...
+2026-12-23 23:35:09,313 | INFO    |   [DOTA2 BO3 real] Froglings vs Kalmychata | 市價 0.465 → 模型 0.466 (edge +0.001) | conf 0.35 | AVOID
+2026-12-23 23:35:09,313 | INFO    |      兩隊近期戰績接近，Kalmychata 的7勝3負略優，但 Froglings 也有連勝且對手包含 Inner Circle x Insanity 與 Team Resilience。市場系列價 A=0.465 隱含單圖...
+2026-12-23 23:35:09,313 | INFO    |   [CS2 BO3 nodata] Team Nemesis vs Young27 | 市價 0.795 → 模型 0.758 (edge -0.037) | conf 0.35 | AVOID
+2026-12-23 23:35:09,313 | INFO    |      本場無任何真實戰績或地圖數據，唯一可信訊號是市場對 Nemesis 勝系列賽的 0.795 定價。以 BO3 公式反推，單圖勝率約在 0.70 附近，但考量成交量偏低與資料完全缺失，向 0.5 方向收縮至 0.68。信心...
+2026-12-23 23:35:09,313 | INFO    |   [CS2 BO3 nodata] The Huns Esports vs Wept Xyloid Melancholy | 市價 0.485 → 模型 0.485 (edge +0.000) | conf 0.35 | AVOID
+2026-12-23 23:35:09,314 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，只能以Polymarket系列賽價格反推單圖勝率。A的系列賽勝率約0.485，在BO3且無其他資訊下，對應單圖勝率約0.49。因資料嚴重不足，信心度壓低至0.35，並保留市場流動性與...
+2026-12-23 23:35:09,314 | INFO    |   [DOTA2 BO3 nodata] Cooman Club vs NS Club | 市價 0.435 → 模型 0.440 (edge +0.005) | conf 0.35 | AVOID
+2026-12-23 23:35:09,314 | INFO    |      本場完全缺乏兩隊真實近期戰績、地圖池與選手資訊，唯一可參考訊號為 Polymarket 系列賽價格 0.435，略微看好 NS Club。將系列賽機率向 0.5 回歸後，推得 Cooman Club 單圖勝率約 0.46...
+2026-12-23 23:35:09,314 | INFO    |   [CS2 BO3 nodata] Elimai Esports vs WW Team | 市價 0.180 → 模型 0.179 (edge -0.001) | conf 0.35 | AVOID
+2026-12-23 23:35:09,314 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場系列賽價格 0.18 反推 BO3 單圖勝率約 0.27。由於資料品質為 nodata 且成交量偏低，校準信心有限，不宜過度偏離市場隱含值。
+2026-12-23 23:35:09,314 | INFO    |   [CS2 BO3 nodata] Team Solo vs Team OverDrive | 市價 0.540 → 模型 0.545 (edge +0.005) | conf 0.35 | AVOID
+2026-12-23 23:35:09,314 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用的客觀訊號是 Polymarket 系列賽價格 0.540，隱含 A 隊略占上風。以 BO3 公式回推，單圖勝率約落在 0.52~0.53，故取 0.53。由於缺乏狀態與地圖資訊...
+2026-12-23 23:35:09,314 | INFO    | ------------------------------------------------------------------------
+2026-12-23 23:35:09,314 | INFO    | 總場次: 12 | 價值單: 0
+2026-12-23 23:35:09,314 | INFO    | 平均 |edge|: 0.0163 | 最大 |edge|: 0.0520
+2026-12-23 23:35:09,317 | INFO    | JSON → outputs/predictions_20261223_233336.json
+2026-12-23 23:35:09,320 | INFO    | CSV  → outputs/predictions_20261223_233336.csv
+2026-12-23 23:35:09,321 | INFO    | 完成 | run_id=20261223_233336 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
