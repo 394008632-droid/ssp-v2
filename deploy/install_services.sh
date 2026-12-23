@@ -27,16 +27,18 @@ if ! systemctl is-active --quiet ssp-tunnel; then
   pkill -f "[s]sh.*-D 1080.*Administrator@43.161.248.2" 2>/dev/null || true
   sleep 1
 fi
-systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-wechat-notify openclaw-gateway
+# ssp-copytrade runs again since 2026-12-23 15:44 CST user decision:
+# Ronaldinfung 5-share trial only (former targets stay shadow-only).
+systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-wechat-notify openclaw-gateway
 # Stopped lines must stay stopped even if a previous enable state survived:
 # explicitly disable, then assert both lists (2026-12-21 audit).
-systemctl disable --now ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim ssp-copytrade 2>/dev/null || true
+systemctl disable --now ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim 2>/dev/null || true
 sleep 2
 fail=0
-for u in ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-wechat-notify openclaw-gateway; do
+for u in ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-wechat-notify openclaw-gateway; do
   systemctl is-active --quiet "$u" || { echo "INSTALL FAIL: $u not active"; fail=1; }
 done
-for u in ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim ssp-copytrade; do
+for u in ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim; do
   if systemctl is-active --quiet "$u"; then echo "INSTALL FAIL: stopped line $u is active"; fail=1; fi
   if systemctl is-enabled --quiet "$u" 2>/dev/null; then echo "INSTALL FAIL: stopped line $u is enabled"; fail=1; fi
 done

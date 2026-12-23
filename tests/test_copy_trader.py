@@ -105,9 +105,10 @@ def test_daily_loss_cap_excludes_legacy_wallets():
     state = {"seen": [], "positions": {},
              "realized_by_day": {day: -9.48},
              "realized_by_day_by_wallet": {day: {"legacy": -5.88,
-                                                 "0x45f15151": -3.60}}}
+                                                 "0x45f15151": -3.60,
+                                                 "Ronaldinfung": -3.60}}}
     assert ct.realized_today(state) == -3.60
-    ct.add_realized(state, -1.0, "0x71e04ffee")
+    ct.add_realized(state, -1.0, "Ronaldinfung")
     assert ct.realized_today(state) == -4.60
     ct.add_realized(state, -2.0, None)
     assert ct.realized_today(state) == -4.60

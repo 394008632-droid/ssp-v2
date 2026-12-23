@@ -34,10 +34,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-TARGETS = {}  # live copy stopped by user 2026-12-21
-# per-wallet spec: shares, max his price
-TARGET_SPEC = {"0x45f15151": {"shares": 10.0, "max_his_price": 0.65},
-               "0x71e04ffee": {"shares": 5.0, "max_his_price": 0.85}}
+# Live copy: Ronaldinfung only, user decision 2026-12-23 15:44 CST.
+# 5-share trial, main positions only (his cumulative buys on the token
+# >= $500; small opposite-side hedges are not copied), ask <= his + 0.02,
+# exposure cap $20, daily-loss cap $10, stop after 20 placed trial trades.
+# Former targets 0x45f15151 / 0x71e04ffee stay shadow-only (report
+# 2026-12-23 20:00 CST); do not add them back without user decision.
+TARGETS = {"Ronaldinfung": "0x5091f69b787e121e036d865cd1c4d55ad61e215c"}
+# per-wallet spec: shares, max his price, min his cumulative buy USDC
+TARGET_SPEC = {"Ronaldinfung": {"shares": 5.0, "max_his_price": 0.85,
+                                "min_his_usdc": 500.0, "max_trial_trades": 20}}
 TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
@@ -52,7 +58,7 @@ BUY_SLIPPAGE = 0.02          # max ask above his buy price
 BUY_SLIPPAGE_HIGH = 0.01     # when his buy price >= 0.90
 SELL_SLIPPAGE = 0.05         # max bid below his sell price
 MAX_SIGNAL_AGE_S = 600       # ignore buy signals older than this (downtime)
-MAX_OPEN_EXPOSURE_USDC = 50.0
+MAX_OPEN_EXPOSURE_USDC = 20.0
 MAX_DAILY_LOSS_USDC = 10.0
 MAX_HIS_PRICE = 0.65  # poor risk/reward above this, do not copy
 SETTLE_CHECK_SECONDS = 600
@@ -323,6 +329,17 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     if his > spec["max_his_price"]:
         entry["result"] = "skipped_poor_risk_reward"
         return entry
+    # Main-position filter: only copy once his cumulative buys on this
+    # token reach min_his_usdc (his small opposite-side hedges stay out).
+    cum = state.setdefault("his_cum_usdc", {})
+    cum[token] = round(float(cum.get(token, 0.0)) + float(row.get("usdc_size") or 0.0), 4)
+    entry["his_cum_usdc"] = cum[token]
+    if cum[token] < float(spec.get("min_his_usdc", 0.0)):
+        entry["result"] = "skipped_below_main_size"
+        return entry
+    if int(state.get("trial_placed", 0)) >= int(spec.get("max_trial_trades", 10**9)):
+        entry["result"] = "skipped_trial_complete"
+        return entry
     if token in state["positions"]:
         entry["result"] = "skipped_already_copied"
         return entry
@@ -357,6 +374,8 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
                   "limit": limit, "shares": shares, "filled_shares": filled,
                   "est_cost": round(filled * ask, 4)})
     if filled > 0:
+        state["trial_placed"] = int(state.get("trial_placed", 0)) + 1
+        entry["trial_seq"] = state["trial_placed"]
         pos = state["positions"].get(token)
         if pos:
             total = pos["shares"] + filled
