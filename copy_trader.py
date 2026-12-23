@@ -66,6 +66,7 @@ SETTLE_CHECK_SECONDS = 600
 OUT_DIR = ROOT / "copytrade_dolphin"
 STATE_PATH = OUT_DIR / "state.json"
 LEDGER_PATH = OUT_DIR / "ledger.jsonl"
+HEARTBEAT_PATH = OUT_DIR / "heartbeat"  # touched each successful poll; watchdog liveness
 CST = timezone(timedelta(hours=8))
 
 
@@ -532,6 +533,7 @@ def main() -> int:
                 last_settle = time.time()
                 if settle_check(http, state):
                     save_state(state)
+            HEARTBEAT_PATH.touch()
         except Exception as exc:
             log(f"poll error: {type(exc).__name__}: {exc}")
         if once:
