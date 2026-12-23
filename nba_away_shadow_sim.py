@@ -13,6 +13,13 @@ import json, subprocess, sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+# User 2026-12-23: low-price live trial -- unfilled makers convert at the
+# ask before tip (maker fills were adversely selected: 6 filled all lost,
+# 3 winners never filled), minimum size, 20 signals then stop and report.
+ASK_TRIAL_LIMIT = 20
+CONVERT_WINDOW_MINUTES = 45.0  # hourly cron at :55; catches :00/:30 tips
+CONVERT_CAP_USDC = 0.02        # ask <= maker entry + 0.02 (signal ask + 0.01)
+
 ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "signals_nba_away_shadow"
 OUT = OUT_DIR / "predictions.jsonl"
@@ -64,7 +71,11 @@ def maintain_live_orders(rows, now):
         from soccer_signal_pipeline.config import load_settings
         from soccer_signal_pipeline.live_trading import LiveTrader
         settings = load_settings(ROOT / "config" / "nba.yaml")
-        trader = LiveTrader(settings.live, OUT_DIR)
+        cfg = settings.live.model_copy(update={
+            "maker_mode": True,
+            "convert_to_market_minutes_before_kickoff": CONVERT_WINDOW_MINUTES,
+            "convert_price_cap_usdc": CONVERT_CAP_USDC})
+        trader = LiveTrader(cfg, OUT_DIR)
         client = trader._get_client()
     except Exception as exc:
         print(f"live maintenance unavailable: {exc}")
@@ -120,13 +131,30 @@ def maintain_live_orders(rows, now):
         filled = row.get("filled_shares")
         if sim and sim.get("outcome") and filled is not None:
             win = sim["outcome"] == "win"
+            pre = float(row.get("pre_convert_filled") or 0.0)
+            pre_price = float(row.get("pre_convert_price")
+                              or row.get("limit_price", 0.0))
+            cost = (pre * pre_price
+                    + (float(filled) - pre) * float(row.get("limit_price", 0.0)))
             row["realized_pnl_usdc"] = round(
-                float(filled) * ((1.0 if win else 0.0) - float(row.get("limit_price", 0.0))), 4)
+                float(filled) * (1.0 if win else 0.0) - cost, 4)
             row["settled_at"] = now.isoformat()
             changed = True
             print(f"live settled {row.get('slug')} filled={filled} pnl={row['realized_pnl_usdc']}")
     if changed:
         live_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in live) + "\n")
+    # Ask conversion for unfilled low-price makers near tip. Reuses the
+    # main line's guarded path: explicit live status only, unknown fill
+    # never converts, post-cancel fill rechecked, ask capped, no
+    # conversion after tip.
+    try:
+        summary = trader.convert_due_makers(now)
+        if summary["converted"] or summary["errors"]:
+            print(f"ask conversion: {summary}")
+        for note in summary["skipped"]:
+            print(f"ask conversion skipped: {note}")
+    except Exception as exc:
+        print(f"ask conversion failed: {exc}")
 
 
 def main():
@@ -198,6 +226,9 @@ def main():
             "entry_price": entry,
             "shares": 5.0,
             "bet": bet,
+            "side": "away",
+            "model_prob": round(entry + 0.06, 4),
+            "confidence": "low",
             "mode": "simulate",
             "strategy": "reversed_away_shadow",
         }
@@ -205,35 +236,45 @@ def main():
         # LIVE at minimum size (max(5, ceil(1/entry)) shares, ~$1 risk).
         # The 0.35-0.65 band stays sim-only for the sample.
         if 0.10 <= entry < 0.35:
-            try:
-                import math
-                from soccer_signal_pipeline.config import load_settings
-                from soccer_signal_pipeline.live_trading import LiveTrader
-                from soccer_signal_pipeline.results import Prediction
-                settings = load_settings(ROOT / "config" / "nba.yaml")
-                shares = max(5.0, float(math.ceil(1.0 / entry)))
-                cfg = settings.live.model_copy(update={
-                    "shares_per_order": shares, "maker_mode": True,
-                    "tiered_sizing": False, "max_daily_loss_usdc": 10.0,
-                    "max_open_exposure_usdc": 20.0})
-                trader = LiveTrader(cfg, OUT_DIR)
-                tokens = json.loads(m.get("clobTokenIds") or "[]")
-                pred = Prediction(
-                    slug=slug, match=rec["match"], side="away",
-                    model_prob=round(entry + 0.06, 4), entry_price=away_ask,
-                    confidence="low", made_at=now.isoformat(), mode="live",
-                    edge=0.06, kickoff=kickoff.isoformat())
-                intent = trader.on_signal(
-                    pred, None, tokens[0] if tokens else None, is_position=True)
+            trial_seq = 1 + sum(1 for r in rows if r.get("ask_trial_seq"))
+            rec["ask_trial_seq"] = trial_seq
+            rec["edge_basis"] = "hardcoded_0.06"
+            if trial_seq > ASK_TRIAL_LIMIT:
                 rec["live_longshot"] = True
-                rec["live_order_id"] = intent.order_id if intent else None
-                rec["live_blocked"] = intent.blocked_reason if intent else "no intent"
-                print(f"LIVE LONGSHOT {rec['match']}: away {shares:g} @ {entry} "
-                      f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
-            except Exception as exc:
-                rec["live_longshot"] = True
-                rec["live_blocked"] = f"error: {exc}"
-                print(f"live longshot failed {slug}: {exc}")
+                rec["live_order_id"] = None
+                rec["live_blocked"] = "ask_trial_complete_20"
+                print(f"ASK TRIAL COMPLETE ({ASK_TRIAL_LIMIT} signals): "
+                      f"{rec['match']} recorded sim-only, awaiting user decision")
+            else:
+                try:
+                    import math
+                    from soccer_signal_pipeline.config import load_settings
+                    from soccer_signal_pipeline.live_trading import LiveTrader
+                    from soccer_signal_pipeline.results import Prediction
+                    settings = load_settings(ROOT / "config" / "nba.yaml")
+                    shares = max(5.0, float(math.ceil(1.0 / entry)))
+                    cfg = settings.live.model_copy(update={
+                        "shares_per_order": shares, "maker_mode": True,
+                        "tiered_sizing": False, "max_daily_loss_usdc": 10.0,
+                        "max_open_exposure_usdc": 20.0})
+                    trader = LiveTrader(cfg, OUT_DIR)
+                    tokens = json.loads(m.get("clobTokenIds") or "[]")
+                    pred = Prediction(
+                        slug=slug, match=rec["match"], side="away",
+                        model_prob=round(entry + 0.06, 4), entry_price=away_ask,
+                        confidence="low", made_at=now.isoformat(), mode="live",
+                        edge=0.06, kickoff=kickoff.isoformat())
+                    intent = trader.on_signal(
+                        pred, None, tokens[0] if tokens else None, is_position=True)
+                    rec["live_longshot"] = True
+                    rec["live_order_id"] = intent.order_id if intent else None
+                    rec["live_blocked"] = intent.blocked_reason if intent else "no intent"
+                    print(f"LIVE LONGSHOT {rec['match']}: away {shares:g} @ {entry} "
+                          f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
+                except Exception as exc:
+                    rec["live_longshot"] = True
+                    rec["live_blocked"] = f"error: {exc}"
+                    print(f"live longshot failed {slug}: {exc}")
         rows.append(rec)
         done.add(slug)
         changed = True

@@ -790,6 +790,7 @@ class LiveTrader:
                 row["order_status"] = str(response["status"])
             else:
                 row["order_status"] = "live"
+            row["pre_convert_price"] = float(row.get("limit_price") or 0.0)
             row["limit_price"] = round(best_ask, 2)
             row["pre_convert_filled"] = filled
             row["filled_shares"] = filled
