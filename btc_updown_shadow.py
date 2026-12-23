@@ -29,13 +29,14 @@ OUT = ROOT / "btc"; OUT.mkdir(exist_ok=True)
 LOG = Path(os.environ.get("BTC_SHADOW_LOG") or OUT / "shadow.jsonl")
 PROXY = "socks5://127.0.0.1:1080"
 SYMBOL = "BTCUSDC"
-EDGE_MIN, P_LO, P_HI, TAIL_S = 0.05, 0.30, 0.70, 60
+# v5 (2026-12-23): 15m only, edge>=0.10; v3 stopped (524 settled ROI -4.8%, 5m Up -15.9%)
+EDGE_MIN, P_LO, P_HI, TAIL_S = 0.10, 0.30, 0.70, 60
 FEE_RATE = 0.05
 
 def phi(x): return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 def log(rec):
-    rec.setdefault("v", 3)
+    rec.setdefault("v", 5)
     rec["ts"] = time.time()
     with LOG.open("a") as f: f.write(json.dumps(rec) + "\n")
 
@@ -188,7 +189,7 @@ def main():
     except FileNotFoundError:
         pass
     basis = lambda: statistics.median(basis_errs[-20:]) if len(basis_errs) >= 3 else 0.0
-    log({"type": "start", "v": 3, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
+    log({"type": "start", "v": 5, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
          "basis": round(basis(), 2), "basis_n": len(basis_errs),
          "prior_signals": len(seen_signals)})
     last_hb = 0.0
@@ -200,7 +201,7 @@ def main():
                 last_hb = now
                 log({"type": "heartbeat", "price": price, "sigma_1m": f.sigma_1m,
                      "windows": len(windows), "pending_settle": len(pending)})
-            for tf in (300, 900):
+            for tf in (900,):
                 start = int(now)//tf*tf; key = (tf, start)
                 if key not in windows:
                     mk = f.market(tf, start)
