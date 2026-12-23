@@ -24599,3 +24599,6 @@ Run `openclaw plugins update --all` to retry.
 2026-12-24T04:38:23.988+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
 2026-12-24T04:39:30.035+08:00 [event-loop] main-thread stall: elapsedMs=413 task="scheduler:diagnostic-memory-pressure" taskMs=290 stallStartMs=1798058368707 stallEndMs=1798058369120 reportedAtMs=1798058370035
 2026-12-24T04:42:10.304+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
+2026-12-24T04:58:27.457+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=460.48 outcome=ok threadId=8 isMainThread=false
+2026-12-24T04:58:27.578+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=100.72 outcome=ok threadId=8 isMainThread=false
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-24.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
