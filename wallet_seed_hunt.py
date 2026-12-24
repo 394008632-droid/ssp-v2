@@ -69,7 +69,7 @@ def leaderboard(period: str, max_rank: int) -> list[dict]:
 
 def activity(user: str) -> list[dict]:
     rows, cursor = [], None
-    for _ in range(40):
+    for _ in range(6):  # >3000 activity rows = not seed-like, stop paging
         url = f"https://data-api.polymarket.com/v2/activity?user={user}&limit=500"
         if cursor:
             url += "&cursor=" + urllib.parse.quote(cursor)
@@ -79,6 +79,9 @@ def activity(user: str) -> list[dict]:
         cursor = d.get("pagination", {}).get("next_cursor")
         if not cursor or not data:
             break
+    else:
+        if cursor:
+            rows.append({"type": "_TRUNCATED"})
     return rows
 
 def gamma_closed(slug: str, outcome: str):
@@ -97,6 +100,8 @@ def gamma_closed(slug: str, outcome: str):
 
 def audit(user: str, gamma_verify: bool = False) -> dict | None:
     rows = activity(user)
+    if any(r.get("type") == "_TRUNCATED" for r in rows):
+        return {"early_reject": "活动量过大(>3000行,非种子型)"}
     trades = [r for r in rows if r.get("type") == "TRADE"]
     if not trades:
         return None
