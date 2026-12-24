@@ -482,7 +482,11 @@ def run_pipeline_full(
     providers, client = _runtime_inputs(settings, mode, providers, client, live_book)
     pairs = _pairs(settings, providers, req.label)
     log.info("pipeline start (fail_fast={}, mode={}, sport={})", settings.runtime.fail_fast, mode, settings.sport)
-    state = _run_data_layer(req, settings, pairs, fetch_real_stats=(mode == "live"))
+    # live_book runs analyse real fixtures at live prices (the loops use
+    # simulate+live_book), so they need the real stats feed too; gating on
+    # mode == "live" alone left every loop prediction stats-less.
+    state = _run_data_layer(
+        req, settings, pairs, fetch_real_stats=(mode == "live" or live_book))
     _run_analysis_layer(req, settings, pairs, state)
     consensus = _build_consensus(req, settings, pairs, state)
     markets = _fetch_markets(req, client)
