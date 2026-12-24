@@ -34,16 +34,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-# Live copy: Ronaldinfung only, user decision 2026-12-23 15:44 CST.
-# 5-share trial, main positions only (his cumulative buys on the token
-# >= $500; small opposite-side hedges are not copied), ask <= his + 0.02,
-# exposure cap $20, daily-loss cap $10, stop after 20 placed trial trades.
+# Live copy: Ronaldinfung (user decision 2026-12-23 15:44 CST) and
+# bouncyotter3565 (user decision 2026-12-24 17:55 CST, after full-history
+# audit: 144 settled 81W-63L +$9,461 ROI +15.6%, profit only in the
+# >=$500-cost tier +$9,998, below that net -$575).
+# Both: 5-share trial, main positions only (his cumulative buys on the
+# token >= $500; small hedges are not copied), ask <= his + 0.02,
+# shared exposure cap $20, shared daily-loss cap $10, stop after 20
+# placed trial trades per wallet.
 # Former targets 0x45f15151 / 0x71e04ffee stay shadow-only (report
 # 2026-12-23 20:00 CST); do not add them back without user decision.
-TARGETS = {"Ronaldinfung": "0x5091f69b787e121e036d865cd1c4d55ad61e215c"}
+TARGETS = {"Ronaldinfung": "0x5091f69b787e121e036d865cd1c4d55ad61e215c",
+           "bouncyotter3565": "0xe46c0743f750c11a6c95e9472ffdbea825232080"}
 # per-wallet spec: shares, max his price, min his cumulative buy USDC
 TARGET_SPEC = {"Ronaldinfung": {"shares": 5.0, "max_his_price": 0.85,
-                                "min_his_usdc": 500.0, "max_trial_trades": 20}}
+                                "min_his_usdc": 500.0, "max_trial_trades": 20},
+               "bouncyotter3565": {"shares": 5.0, "max_his_price": 0.85,
+                                    "min_his_usdc": 500.0,
+                                    "max_trial_trades": 20}}
 TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
@@ -315,6 +323,16 @@ def model_line_holds(token: str) -> bool:
     return False
 
 
+def trial_placed(state: dict, wallet: str | None) -> int:
+    counts = state.get("trial_placed_by_wallet") or {}
+    if wallet in counts:
+        return int(counts[wallet])
+    # legacy global counter belonged to Ronaldinfung's trial
+    if wallet == "Ronaldinfung":
+        return int(state.get("trial_placed", 0))
+    return 0
+
+
 def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     token = str(row["token_id"])
     his = float(row["price"])
@@ -333,12 +351,16 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     # Main-position filter: only copy once his cumulative buys on this
     # token reach min_his_usdc (his small opposite-side hedges stay out).
     cum = state.setdefault("his_cum_usdc", {})
-    cum[token] = round(float(cum.get(token, 0.0)) + float(row.get("usdc_size") or 0.0), 4)
-    entry["his_cum_usdc"] = cum[token]
-    if cum[token] < float(spec.get("min_his_usdc", 0.0)):
+    cum_key = f"{row.get('_wallet')}:{token}"
+    # legacy keys were token-only (Ronaldinfung era); carry them over
+    prior = float(cum.get(cum_key, cum.get(token, 0.0)
+                          if row.get("_wallet") == "Ronaldinfung" else 0.0))
+    cum[cum_key] = round(prior + float(row.get("usdc_size") or 0.0), 4)
+    entry["his_cum_usdc"] = cum[cum_key]
+    if cum[cum_key] < float(spec.get("min_his_usdc", 0.0)):
         entry["result"] = "skipped_below_main_size"
         return entry
-    if int(state.get("trial_placed", 0)) >= int(spec.get("max_trial_trades", 10**9)):
+    if trial_placed(state, row.get("_wallet")) >= int(spec.get("max_trial_trades", 10**9)):
         entry["result"] = "skipped_trial_complete"
         return entry
     if token in state["positions"]:
@@ -375,8 +397,11 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
                   "limit": limit, "shares": shares, "filled_shares": filled,
                   "est_cost": round(filled * ask, 4)})
     if filled > 0:
-        state["trial_placed"] = int(state.get("trial_placed", 0)) + 1
-        entry["trial_seq"] = state["trial_placed"]
+        counts = state.setdefault("trial_placed_by_wallet", {})
+        if "Ronaldinfung" not in counts and state.get("trial_placed"):
+            counts["Ronaldinfung"] = int(state["trial_placed"])
+        counts[row.get("_wallet")] = int(counts.get(row.get("_wallet"), 0)) + 1
+        entry["trial_seq"] = counts[row.get("_wallet")]
         pos = state["positions"].get(token)
         if pos:
             total = pos["shares"] + filled
