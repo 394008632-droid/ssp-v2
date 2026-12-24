@@ -26003,3 +26003,8 @@ Run `openclaw plugins update --all` to retry.
 2026-12-24T10:48:35.537+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-24T10:48:37.543+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-24T10:48:37.544+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T10:50:50.002+08:00 [event-loop] main-thread stall: elapsedMs=954 task="scheduler:cron-maintenance" taskMs=954 stallStartMs=1798080648984 stallEndMs=1798080649938 reportedAtMs=1798080650002
+2026-12-24T10:50:50.041+08:00 [event-loop] main-thread stall profile: windowMs=954 windowStartMs=1798080648984 windowEndMs=1798080649938 reportedAtMs=1798080650041 cpuProfile=unavailable task="scheduler:cron-maintenance" truncated=true kernel=[{"at":932,"state":"D","wchan":"folio_wait_bit_common","syscall":"-1","stack":"?EACCES","io":[81021769,612702,58786,12979,243097600,1224704,0],"ctxt":[35737,5385],"rssKb":[796472],"psi":[[106875492,87356217],[5607548,5053059],[94145968,0]],"sched":[28915284930,22494980099]}] inclusive=[] reportTruncated=false self=[] deepest=[]
+2026-12-24T10:52:30.387+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
+2026-12-24T10:54:06.494+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=503.38 outcome=ok threadId=8 isMainThread=false
+2026-12-24T10:54:06.624+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=117.24 outcome=ok threadId=8 isMainThread=false
