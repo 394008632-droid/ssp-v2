@@ -213,6 +213,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-rank", type=int, default=3000)
     ap.add_argument("--audit-limit", type=int, default=220)
+    ap.add_argument("--audit-offset", type=int, default=0)
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     today = datetime.datetime.now(TZ).strftime("%Y%m%d")
@@ -231,7 +232,7 @@ def main() -> int:
             and 0.03 <= r["pnl"] / r["volume"] <= 0.6]
     # prefilter by pnl/volume (seed-like ROI), audit the most promising first
     cand.sort(key=lambda r: -(r["pnl"] / max(r["volume"], 1)))
-    print(f"pool {len(pool)}, pnl/vol filtered {len(cand)}, auditing {min(len(cand), args.audit_limit)}", flush=True)
+    print(f"pool {len(pool)}, pnl/vol filtered {len(cand)}, auditing {min(len(cand)-args.audit_offset, args.audit_limit)} from offset {args.audit_offset}", flush=True)
 
     passed, rejects = [], collections.Counter()
     from concurrent.futures import ThreadPoolExecutor
@@ -241,7 +242,7 @@ def main() -> int:
         except Exception as e:
             return r, None, e
     with ThreadPoolExecutor(max_workers=10) as ex:
-        results = list(ex.map(_audit, cand[:args.audit_limit]))
+        results = list(ex.map(_audit, cand[args.audit_offset:args.audit_offset+args.audit_limit]))
     for i, (r, a, err) in enumerate(results):
         if err is not None:
             rejects[f"审计失败:{type(err).__name__}"] += 1; continue
@@ -273,7 +274,7 @@ def main() -> int:
     lines = [f"# 种子钱包猎取 {today}（Ronaldinfung/bouncyotter 指纹）", "",
              f"SPORTS WEEK+MONTH 榜各深翻 {args.max_rank} 名，合并池 {len(pool)}，"
              f"pnl $1k–80k 且 volume<$2M 且非已知钱包 {len(cand)} 个，"
-             f"按 pnl/volume 预筛审计前 {min(len(cand), args.audit_limit)} 个，合格 {len(passed)} 个。", "",
+             f"按 pnl/volume 预筛审计第 {args.audit_offset+1}–{args.audit_offset+min(len(cand)-args.audit_offset, args.audit_limit)} 个，合格 {len(passed)} 个。", "",
              "| 排名 | 名字 | 地址 | 年龄(天) | 首仓$ | 已结算 | 胜率 | 净盈亏$ | ROI | 负日 | 主仓占比 | 品类 | 相似度 | 判断 |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, a in enumerate(passed, 1):
