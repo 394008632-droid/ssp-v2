@@ -285,6 +285,9 @@ def main():
                                    "sigma_1m": f.sigma_1m, "basis": round(basis(), 2), "tilt": round(tilt, 3),
                                    "ask_sz": ask_sz,
                                    "factors": {k: round(v, 6) for k, v in factors.items()},
+                                   "trend_aligned": (side == "Up") == (factors["mom_5m"] > 0),
+                                   "pullback": (side == "Up" and factors["mom_5m"] > 0 and factors["mom_1m"] < 0)
+                                               or (side == "Down" and factors["mom_5m"] < 0 and factors["mom_1m"] > 0),
                                    "bucket": int(ask*10)/10, "trace": w["trace"][-30:]}
                             w[sig_type] = rec
                             log(rec)
