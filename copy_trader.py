@@ -38,20 +38,22 @@ sys.path.insert(0, str(ROOT / "src"))
 # bouncyotter3565 (user decision 2026-12-24 17:55 CST, after full-history
 # audit: 144 settled 81W-63L +$9,461 ROI +15.6%, profit only in the
 # >=$500-cost tier +$9,998, below that net -$575).
-# Both: 5-share trial, main positions only (his cumulative buys on the
-# token >= $500; small hedges are not copied), ask <= his + 0.02,
-# shared exposure cap $20, shared daily-loss cap $10, stop after 20
-# placed trial trades per wallet.
+# Ronaldinfung 15 shares / bouncyotter3565 5 shares (user decision
+# 2026-12-24 18:07 CST, sized to ~$90 cash and low daily signal count),
+# main positions only (his cumulative buys on the token >= $500; small
+# hedges are not copied), ask <= his + 0.02, shared exposure cap $35,
+# shared daily-loss cap $15, stop after 60 placed trial trades per
+# wallet; report at 20 placed for a keep/stop decision.
 # Former targets 0x45f15151 / 0x71e04ffee stay shadow-only (report
 # 2026-12-23 20:00 CST); do not add them back without user decision.
 TARGETS = {"Ronaldinfung": "0x5091f69b787e121e036d865cd1c4d55ad61e215c",
            "bouncyotter3565": "0xe46c0743f750c11a6c95e9472ffdbea825232080"}
 # per-wallet spec: shares, max his price, min his cumulative buy USDC
-TARGET_SPEC = {"Ronaldinfung": {"shares": 5.0, "max_his_price": 0.85,
-                                "min_his_usdc": 500.0, "max_trial_trades": 20},
+TARGET_SPEC = {"Ronaldinfung": {"shares": 15.0, "max_his_price": 0.85,
+                                "min_his_usdc": 500.0, "max_trial_trades": 60},
                "bouncyotter3565": {"shares": 5.0, "max_his_price": 0.85,
                                     "min_his_usdc": 500.0,
-                                    "max_trial_trades": 20}}
+                                    "max_trial_trades": 60}}
 TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
@@ -66,8 +68,8 @@ BUY_SLIPPAGE = 0.02          # max ask above his buy price
 BUY_SLIPPAGE_HIGH = 0.01     # when his buy price >= 0.90
 SELL_SLIPPAGE = 0.05         # max bid below his sell price
 MAX_SIGNAL_AGE_S = 600       # ignore buy signals older than this (downtime)
-MAX_OPEN_EXPOSURE_USDC = 20.0
-MAX_DAILY_LOSS_USDC = 10.0
+MAX_OPEN_EXPOSURE_USDC = 35.0
+MAX_DAILY_LOSS_USDC = 15.0
 MAX_HIS_PRICE = 0.65  # poor risk/reward above this, do not copy
 SETTLE_CHECK_SECONDS = 600
 
