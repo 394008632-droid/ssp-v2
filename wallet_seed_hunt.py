@@ -95,7 +95,7 @@ def gamma_closed(slug: str, outcome: str):
                 return bool(m.get("closed")), None
     return None, None
 
-def audit(user: str) -> dict | None:
+def audit(user: str, gamma_verify: bool = False) -> dict | None:
     rows = activity(user)
     trades = [r for r in rows if r.get("type") == "TRADE"]
     if not trades:
@@ -132,7 +132,7 @@ def audit(user: str) -> dict | None:
         return {"early_reject": "已结算<15笔"}
     settled, open_value_cost = [], 0.0
     for p in plist:
-        if p["size"] - p["sellsize"] > 0.01 and p["redeem"] == 0:
+        if gamma_verify and p["size"] - p["sellsize"] > 0.01 and p["redeem"] == 0:
             closed, sp = gamma_closed(p["slug"], p["outcome"])
             if closed is False:
                 open_value_cost += p["cost"] - p["sell"]
@@ -251,6 +251,18 @@ def main() -> int:
             a.update(name=r.get("user_name") or r["user_id"][:10],
                      addr=r["user_id"], score=similarity(a))
             passed.append(a)
+    verified = []
+    for a in passed:
+        try:
+            v = audit(a["addr"], gamma_verify=True)
+        except Exception:
+            v = None
+        if v and "early_reject" not in v and reject_reason(v) is None:
+            v.update(name=a["name"], addr=a["addr"], score=similarity(v))
+            verified.append(v)
+        else:
+            rejects["Gamma复核后淘汰"] += 1
+    passed = verified
     passed.sort(key=lambda x: -x["score"])
 
     lines = [f"# 种子钱包猎取 {today}（Ronaldinfung/bouncyotter 指纹）", "",
