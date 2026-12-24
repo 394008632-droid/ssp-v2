@@ -338,6 +338,11 @@ class LiveCfg(BaseModel):
     # Live placement is skipped; the prediction still records as simulation.
     # None = no cap (shadow/sim configs keep recording every signal).
     max_edge_live: float | None = Field(default=None, gt=0, lt=1)
+    # Low-price live floor (user 2026-12-24): below this order price the
+    # model systematically overclaims (12-22..24 live <0.25 went 0W/7,
+    # -$7.40 across NBA main + reverse-away). Live placement is skipped;
+    # the signal still records as simulation. None = no floor.
+    min_entry_price_live: float | None = Field(default=None, gt=0, lt=1)
     # Maker mode (Ryan decided 2026-12-10, "maker"): place the limit 1
     # tick below the best ask so the order rests on the book (maker, 0 fee)
     # instead of crossing the ask (taker, 0.05 fee, ~$0.12/order, ~3.2% of

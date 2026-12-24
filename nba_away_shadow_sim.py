@@ -235,7 +235,15 @@ def main():
         # User 2026-12-17: low-price away longshots (0.10-0.35) also go
         # LIVE at minimum size (max(5, ceil(1/entry)) shares, ~$1 risk).
         # The 0.35-0.65 band stays sim-only for the sample.
-        if 0.10 <= entry < 0.35:
+        # User 2026-12-24: below 0.25 live is stopped everywhere (sim
+        # record only, does not consume an ask-trial slot); the ask trial
+        # continues on the 0.25-0.35 band only.
+        if 0.10 <= entry < 0.25:
+            rec["live_longshot"] = False
+            rec["live_order_id"] = None
+            rec["live_blocked"] = "price_below_live_floor"
+            print(f"SIM ONLY (<0.25 live floor) {rec['match']}: away @ {entry}")
+        elif 0.25 <= entry < 0.35:
             trial_seq = 1 + sum(1 for r in rows if r.get("ask_trial_seq"))
             rec["ask_trial_seq"] = trial_seq
             rec["edge_basis"] = "hardcoded_0.06"

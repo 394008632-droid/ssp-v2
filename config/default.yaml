@@ -206,6 +206,7 @@ live:
   tiered_sizing: true  # Ryan 2026-12-13: edge x confidence table, 5-40 shares
   max_order_usdc: 7.0  # user 2026-12-19: single soccer order premium cap $7 (Bristol City 40sh/$14 lesson)
   max_edge_live: 0.15  # user 2026-12-21: edge>0.15 skip live, sim only (large edge = defect signal)
+  min_entry_price_live: 0.25  # user 2026-12-24: below 0.25 no live anywhere, sim only (0W/7, -$7.40)
   # maker_mode: Ryan decided 2026-12-10 ("maker") - place the limit 1 tick
   # below the best ask (maker, 0 fee) instead of crossing the ask (taker,
   # ~$0.12/order). Limit = min(entry, best_ask - 0.01); a resting order may

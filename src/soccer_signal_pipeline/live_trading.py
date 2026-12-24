@@ -413,8 +413,25 @@ class LiveTrader:
                 f"edge {float(prediction.edge):+.3f} > live cap "
                 f"{float(self.cfg.max_edge_live):.2f}: skipped live, sim only"
             )
+        # Low-price live floor (user 2026-12-24): order price below the
+        # floor never trades live; record as simulation only.
+        price_below_floor = (
+            self.cfg.mode == "live"
+            and self.cfg.min_entry_price_live is not None
+            and limit < float(self.cfg.min_entry_price_live)
+        )
+        if price_below_floor:
+            notes.append(
+                f"limit {limit:.2f} < live floor "
+                f"{float(self.cfg.min_entry_price_live):.2f}: skipped live, sim only"
+            )
+        blocked_reason = (
+            "edge_above_live_cap" if edge_over_cap
+            else "price_below_live_floor" if price_below_floor
+            else None
+        )
         note = "; ".join(notes)
-        if self.cfg.mode == "log_only" or edge_over_cap:
+        if self.cfg.mode == "log_only" or blocked_reason:
             intent = LiveOrderIntent(
                 slug=prediction.slug,
                 match=prediction.match,
@@ -434,10 +451,10 @@ class LiveTrader:
                 would_fill_fully=would_fill,
                 below_min_shares=below_min_shares,
                 below_min_value=below_min_value,
-                mode="log_only" if edge_over_cap else self.cfg.mode,
+                mode="log_only" if blocked_reason else self.cfg.mode,
                 open_exposure_usdc=self._open_exposure(),
                 note=note,
-                blocked_reason="edge_above_live_cap" if edge_over_cap else None,
+                blocked_reason=blocked_reason,
             )
             self._append(intent)
             return intent
