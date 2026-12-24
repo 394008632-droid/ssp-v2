@@ -26491,3 +26491,42 @@ Run `openclaw plugins update --all` to retry.
  | 1
 2026-12-24T13:23:15.675+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=452.97 outcome=ok threadId=8 isMainThread=false
 2026-12-24T13:53:16.401+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=482.47 outcome=ok threadId=8 isMainThread=false
+2026-12-24T13:54:39.715+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=tls description=TLS handshake error code=UND_ERR_SOCKET
+[gateway] startup phase: entry.run-main-import starting total=5249.2ms
+[gateway] startup phase: entry.run-main-import 634.9ms total=5884.1ms start=5249.2ms rssMb=107.4 heapUsedMb=20.2 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-select-environment starting total=9954.5ms
+[gateway] startup phase: cli.main.gateway-run-select-environment-imports starting total=9954.7ms
+[gateway] startup phase: cli.main.gateway-run-select-environment-imports 497.1ms total=10451.8ms start=9954.7ms rssMb=183.2 heapUsedMb=55.4 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-guard starting total=10452.7ms
+[gateway] startup phase: cli.environment.imports starting total=10453.2ms
+[gateway] startup phase: cli.environment.imports 11.5ms total=10464.7ms start=10453.2ms rssMb=183.2 heapUsedMb=58.0 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-import starting total=10467.2ms
+[gateway] startup phase: cli.environment.config-import 1597.2ms total=12064.4ms start=10467.2ms rssMb=199.6 heapUsedMb=86.4 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-read starting total=12065.2ms
+[gateway] startup phase: cli.environment.config-read 94.8ms total=12160.0ms start=12065.2ms rssMb=200.6 heapUsedMb=90.4 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery starting total=12161.6ms
+[gateway] startup phase: cli.environment.config.recovery.health-read starting total=12182.8ms
+[gateway] startup phase: cli.environment.config.recovery.health-read 2780.8ms total=14963.7ms start=12182.8ms rssMb=265.3 heapUsedMb=54.5 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery 2810.7ms total=14972.3ms start=12161.6ms rssMb=265.3 heapUsedMb=54.8 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-guard 4521.6ms total=14974.2ms start=10452.7ms rssMb=265.3 heapUsedMb=54.6 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.pin-runtime-paths starting total=14975.8ms
+[gateway] startup phase: cli.environment.pin-runtime-paths 0.6ms total=14976.4ms start=14975.8ms rssMb=265.3 heapUsedMb=54.6 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-select-environment 5022.3ms total=14976.8ms start=9954.5ms rssMb=265.3 heapUsedMb=54.7 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-imports starting total=15877.1ms
+[gateway] startup phase: cli.main.gateway-run-imports 84.8ms total=15962.0ms start=15877.1ms rssMb=266.3 heapUsedMb=70.0 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-pre-bootstrap starting total=16173.0ms
+[gateway] startup phase: cli.environment.imports starting total=16174.6ms
+[gateway] startup phase: cli.environment.imports 0.4ms total=16175.0ms start=16174.6ms rssMb=266.8 heapUsedMb=74.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-import starting total=16176.4ms
+[gateway] startup phase: cli.environment.config-import 0.2ms total=16176.7ms start=16176.4ms rssMb=266.8 heapUsedMb=74.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-read starting total=16177.0ms
+[gateway] startup phase: cli.environment.config-read 65.8ms total=16242.8ms start=16177.0ms rssMb=266.8 heapUsedMb=74.6 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery starting total=16243.4ms
+[gateway] startup phase: cli.environment.config.recovery.health-read starting total=16250.0ms
+[gateway] startup phase: cli.environment.config.recovery.health-read 10.3ms total=16260.2ms start=16250.0ms rssMb=267.0 heapUsedMb=74.9 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery 17.2ms total=16260.6ms start=16243.4ms rssMb=267.0 heapUsedMb=74.9 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-pre-bootstrap 88.6ms total=16261.6ms start=16173.0ms rssMb=267.0 heapUsedMb=75.0 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-bootstrap starting total=16261.9ms
+[gateway] startup phase: cli.command.config-ready starting total=16269.4ms
+[gateway] startup phase: cli.command.config-guard-import starting total=16269.8ms
+[gateway] startup phase: cli.command.config-guard-import 178.1ms total=16447.9ms start=16269.8ms rssMb=268.1 heapUsedMb=80.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.0 workerHeapSource=cached
