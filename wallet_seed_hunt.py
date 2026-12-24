@@ -32,10 +32,16 @@ KNOWN = {
 }
 
 def get(url: str):
-    out = subprocess.run(
-        ["curl", "-s", "--socks5-hostname", "127.0.0.1:1080",
-         "--max-time", "30", url], capture_output=True, text=True).stdout
-    return json.loads(out)
+    last = None
+    for _ in range(3):
+        out = subprocess.run(
+            ["curl", "-s", "--socks5-hostname", "127.0.0.1:1080",
+             "--max-time", "30", url], capture_output=True, text=True).stdout
+        try:
+            return json.loads(out)
+        except Exception as e:
+            last = e; time.sleep(2)
+    raise last
 
 def known_wallets() -> set[str]:
     s = set(KNOWN)
@@ -215,17 +221,25 @@ def main() -> int:
             pool[r["user_id"].lower()] = r
     known = known_wallets()
     cand = [r for uid, r in pool.items()
-            if uid not in known and 1000 <= r["pnl"] <= 80000 and r["volume"] < 2_000_000]
+            if uid not in known and 2000 <= r["pnl"] <= 80000
+            and 20000 <= r["volume"] < 2_000_000
+            and 0.03 <= r["pnl"] / r["volume"] <= 0.6]
     # prefilter by pnl/volume (seed-like ROI), audit the most promising first
     cand.sort(key=lambda r: -(r["pnl"] / max(r["volume"], 1)))
     print(f"pool {len(pool)}, pnl/vol filtered {len(cand)}, auditing {min(len(cand), args.audit_limit)}", flush=True)
 
     passed, rejects = [], collections.Counter()
-    for i, r in enumerate(cand[:args.audit_limit]):
+    from concurrent.futures import ThreadPoolExecutor
+    def _audit(r):
         try:
-            a = audit(r["user_id"])
+            return r, audit(r["user_id"]), None
         except Exception as e:
-            rejects[f"审计失败:{type(e).__name__}"] += 1; continue
+            return r, None, e
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        results = list(ex.map(_audit, cand[:args.audit_limit]))
+    for i, (r, a, err) in enumerate(results):
+        if err is not None:
+            rejects[f"审计失败:{type(err).__name__}"] += 1; continue
         if a is None:
             rejects["无成交记录"] += 1; continue
         if "early_reject" in a:
@@ -237,8 +251,6 @@ def main() -> int:
             a.update(name=r.get("user_name") or r["user_id"][:10],
                      addr=r["user_id"], score=similarity(a))
             passed.append(a)
-        if (i + 1) % 25 == 0:
-            print(f"  audited {i+1}, passed {len(passed)}", flush=True)
     passed.sort(key=lambda x: -x["score"])
 
     lines = [f"# 种子钱包猎取 {today}（Ronaldinfung/bouncyotter 指纹）", "",
