@@ -27632,3 +27632,86 @@ Run `openclaw plugins update --all` to retry.
 2026-12-24T18:39:37.780+08:00 [gateway] starting channels and sidecars...
 2026-12-24T18:39:37.781+08:00 [gateway] startup phase: sidecars.internal-hooks starting total=70436.4ms
 2026-12-24T18:39:37.795+08:00 [gateway] startup phase: sidecars.model-runtime starting total=70450.2ms
+2026-12-24T18:39:38.143+08:00 [gateway] startup phase: sidecars.internal-hooks 357.1ms total=70793.5ms rssMb=931.7 heapUsedMb=278.9 workers=11 workerHeapSamples=9/11 workerHeapMb=327.4 workerHeapSource=cached
+2026-12-24T18:39:38.163+08:00 [gateway] startup phase: sidecars.model-runtime 367.8ms total=70818.0ms rssMb=931.7 heapUsedMb=279.3 workers=11 workerHeapSamples=9/11 workerHeapMb=327.4 workerHeapSource=cached
+2026-12-24T18:39:38.165+08:00 [gateway] startup phase: sidecars.chat-metadata starting total=70820.2ms
+2026-12-24T18:39:38.167+08:00 [gateway] startup phase: sidecars.chat-metadata 1.1ms total=70821.2ms rssMb=931.7 heapUsedMb=279.4 workers=11 workerHeapSamples=9/11 workerHeapMb=327.4 workerHeapSource=cached
+2026-12-24T18:39:38.167+08:00 [gateway] startup phase: sidecars.plugin-services starting total=70823.1ms
+2026-12-24T18:39:38.323+08:00 [gateway] startup phase: sidecars.channels starting total=70972.8ms
+2026-12-24T18:39:38.838+08:00 [gateway] startup phase: sidecars.channels 520.7ms total=71493.5ms rssMb=933.5 heapUsedMb=289.9 workers=11 workerHeapSamples=9/11 workerHeapMb=327.4 workerHeapSource=cached
+2026-12-24T18:39:39.088+08:00 [gateway] startup phase: sidecars.worker-environments.active 1315.3ms total=71742.9ms rssMb=943.7 heapUsedMb=246.8 workers=11 workerHeapSamples=9/11 workerHeapMb=327.4 workerHeapSource=cached
+2026-12-24T18:39:39.464+08:00 [gateway] startup trace: sidecars.plugin-services.deep-research.deep-research-jobs 489.8ms total=72119.4ms eventLoopMax=0.0ms outcome=success rssMb=947.0 heapUsedMb=254.1 workers=11 workerHeapSamples=9/11 workerHeapMb=327.4 workerHeapSource=cached
+2026-12-24T18:39:40.606+08:00 [gateway] startup trace: sidecars.plugin-services.memory-core.memory-core-dreaming 1111.8ms total=73260.9ms eventLoopMax=0.0ms outcome=success rssMb=950.0 heapUsedMb=294.7 workers=11 workerHeapSamples=8/11 workerHeapMb=309.6 workerHeapSource=cached
+2026-12-24T18:39:40.688+08:00 [gateway] startup phase: sidecars.plugin-services 2520.2ms total=73343.3ms rssMb=950.9 heapUsedMb=300.4 workers=11 workerHeapSamples=8/11 workerHeapMb=309.6 workerHeapSource=cached
+2026-12-24T18:39:40.694+08:00 [gateway] startup outcomes: internal-hooks=skipped (not-configured); internal-startup-hook=skipped (no-handlers-loaded); gateway-start-hooks=scheduled; gmail-watcher=skipped (hooks-disabled); gmail-model=skipped (not-configured)
+2026-12-24T18:39:40.703+08:00 [gateway] startup phase: runtime.post-attach 25065.7ms total=73358.4ms rssMb=951.0 heapUsedMb=301.8 workers=11 workerHeapSamples=8/11 workerHeapMb=309.6 workerHeapSource=cached
+2026-12-24T18:39:40.704+08:00 [gateway] startup phase: runtime.worker-pool-metrics starting total=73359.8ms
+2026-12-24T18:39:40.736+08:00 [gateway] startup phase: runtime.worker-pool-metrics 31.3ms total=73391.1ms rssMb=953.8 heapUsedMb=256.6 workers=11 workerHeapSamples=8/11 workerHeapMb=309.6 workerHeapSource=cached
+2026-12-24T18:39:41.128+08:00 [event-loop] main-thread stall: elapsedMs=295 task="sidecars.connection-runtime" taskMs=279 stallStartMs=1798108777780 stallEndMs=1798108778075 reportedAtMs=1798108781128
+2026-12-24T18:39:41.128+08:00 [event-loop] main-thread stall: elapsedMs=470 task="channels.openclaw-weixin.runtime" taskMs=470 stallStartMs=1798108778366 stallEndMs=1798108778836 reportedAtMs=1798108781128
+2026-12-24T18:39:41.129+08:00 [event-loop] main-thread stall profile: windowMs=470 windowStartMs=1798108778366 windowEndMs=1798108778836 reportedAtMs=1798108781129 cpuProfile=unavailable task="channels.openclaw-weixin.runtime" truncated=true kernel=[{"at":446,"state":"R","wchan":"0","syscall":"332","stack":"?EACCES","io":[55845275,211275,13074,1473,109371392,741376,0],"ctxt":[6415,1760],"rssKb":[956012],"psi":[[22605562,14745711],[825291,779449],[30511212,0]],"sched":[13971640990,6178098558]}] inclusive=[] reportTruncated=false self=[] deepest=[]
+2026-12-24T18:39:41.137+08:00 [gateway] startup phase: sidecars.worker-environments.publications starting total=73792.2ms
+2026-12-24T18:39:41.139+08:00 [gateway] startup phase: sidecars.worker-environments.publications 2.0ms total=73794.2ms rssMb=964.4 heapUsedMb=309.7 workers=11 workerHeapSamples=8/11 workerHeapMb=312.5 workerHeapSource=cached
+2026-12-24T18:39:41.776+08:00 [state/agent-admission] agent database reads ready while writable inspection continues
+2026-12-24T18:39:42.800+08:00 [gateway] Agent main resume deferred: agent database unavailable (agent-database-inspection-pending)
+2026-12-24T18:39:42.865+08:00 [openclaw-weixin] [f2cdd539ced7-im-bot] starting account (reason: startup)
+2026-12-24T18:39:42.916+08:00 [openclaw-weixin] [f2cdd539ced7-im-bot] starting weixin provider (https://ilinkai.weixin.qq.com)
+2026-12-24T18:39:43.004+08:00 [openclaw-weixin] [f2cdd539ced7-im-bot] weixin logs: /tmp/openclaw/openclaw-2026-12-24.log
+2026-12-24T18:39:43.089+08:00 [openclaw-weixin] weixin monitor started (https://ilinkai.weixin.qq.com, account=f2cdd539ced7-im-bot)
+2026-12-24T18:39:43.090+08:00 [openclaw-weixin] [weixin] resuming from previous sync buf (104 bytes)
+2026-12-24T18:39:43.108+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:39:44.572+08:00 [gateway] previous Gateway run ended unexpectedly: cause unknown (systemd invocation aa7f6acadd5746a48291d8adf0ec64b5), last heartbeat after 2h28m, version 2026.12.15 (5a832c2)
+2026-12-24T18:39:45.116+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:39:46.091+08:00 [state/agent-db] agent database stale lease: owner-pid-dead; previous release not observed
+2026-12-24T18:39:46.375+08:00 [state/agent-db] agent database integrity gate for main: reason=no-proof, mode=deferred, outcome=pending, elapsedMs=259
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-24.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
+2026-12-24T18:39:47.189+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:39:47.189+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:39:48.663+08:00 [state/agent-db] agent database clean-close receipt: verification-missing; agent=main
+2026-12-24T18:39:48.776+08:00 [state/agent-admission] agent database recovered after background inspection and preparation
+2026-12-24T18:39:48.798+08:00 [restart-resume] startup restart resume: []
+2026-12-24T18:39:51.602+08:00 [event-loop] main-thread stall: elapsedMs=1601 task=unattributed stallStartMs=1798108790001 stallEndMs=1798108791602 reportedAtMs=1798108791602
+2026-12-24T18:39:51.602+08:00 [event-loop] main-thread stall profile: windowMs=1601 windowStartMs=1798108790001 windowEndMs=1798108791602 reportedAtMs=1798108791602 samples=1 sampleMode=interrupt truncated=true kernel=[{"at":962,"state":"D","wchan":"read_extent_buffer_pages","syscall":"332","stack":"?EACCES","io":[61450613,229305,14838,1895,118718464,811008,0],"ctxt":[7378,2390],"rssKb":[1239236],"psi":[[25145428,16462844],[826829,780389],[34863979,0]],"sched":[16241485293,8924204080]}] inclusive=[["validateAttributes@node:internal/modules/esm/assert:75",1],["defaultLoadSync@node:internal/modules/esm/load:163",1],["#loadAndMaybeBlockOnLoaderThread@node:internal/modules/esm/loader:806",1],["#loadSync@node:internal/modules/esm/loader:838",1],["load@node:internal/modules/esm/loader:787",1],["loadAndTranslate@node:internal/modules/esm/loader:498",1],["#getOrCreateModuleJobAfterResolve@node:internal/modules/esm/loader:564",1],["afterResolve@node:internal/modules/esm/loader:611",1]] reportTruncated=false self=[["validateAttributes@node:internal/modules/esm/assert:75",1,null,null]] deepest=[[1,["syncLink@node:internal/modules/esm/module_job:276","getOrCreateModuleJob@node:internal/modules/esm/loader:617","afterResolve@node:internal/modules/esm/loader:611","#getOrCreateModuleJobAfterResolve@node:internal/modules/esm/loader:576","ModuleJob@node:internal/modules/esm/module_job:360","link@node:internal/modules/esm/module_job:381","syncLink@node:internal/modules/esm/module_job:276","getOrCreateModuleJob@node:internal/modules/esm/loader:617","afterResolve@node:internal/modules/esm/loader:611","#getOrCreateModuleJobAfterResolve@node:internal/modules/esm/loader:564","loadAndTranslate@node:internal/modules/esm/loader:498","load@node:internal/modules/esm/loader:787","#loadSync@node:internal/modules/esm/loader:838","#loadAndMaybeBlockOnLoaderThread@node:internal/modules/esm/loader:806","defaultLoadSync@node:internal/modules/esm/load:163","validateAttributes@node:internal/modules/esm/assert:75"]]]
+2026-12-24T18:39:51.763+08:00 [gateway] startup phase: ready 194.9ms total=84417.7ms rssMb=1225.9 heapUsedMb=325.2 workers=13 workerHeapSamples=11/13 workerHeapMb=496.0 workerHeapSource=cached
+2026-12-24T18:39:51.764+08:00 [gateway] ready
+2026-12-24T18:39:52.370+08:00 [state/agent-admission] agent database background integrity verification complete
+2026-12-24T18:39:53.103+08:00 [database] slow database statement engine=sqlite id=174b50015efecec3 operation=PRAGMA durationMs=111.33 rows=1 outcome=ok threadId=8 isMainThread=false
+2026-12-24T18:39:53.399+08:00 [gateway] session: transcript facts backfill discovered 1 active session(s)
+2026-12-24T18:39:54.577+08:00 [health] Managed worktree cleanup completed: removed 0; deleted 0 orphans; retired 0 orphan records; pruned 0 snapshots; scratch (24 h): removed 0 entries / 0 bytes, skipped-live 0, deferred 0; eligible 0; deferred 0; failed 0; protected 0; limits satisfied.
+2026-12-24T18:40:00.380+08:00 [gateway] session: transcript facts backfill pass complete: 0 rows filled, 0 rows skipped, 1/1 sessions completed (1 already covered), 0 payload bytes, 0 lock-contention pauses; since last report: 0 batches, 0.0 ms maximum batch, 0.0 ms maximum and 0 ms total admitted execution
+2026-12-24T18:40:08.921+08:00 [update-run] Command failed during launch or output capture (ENOENT)
+Run `openclaw plugins update --all` to retry.
+2026-12-24T18:40:17.200+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:40:19.206+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:40:21.212+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:40:21.213+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:40:51.218+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:40:53.226+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:40:55.231+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:40:55.232+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:41:25.238+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:41:27.242+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:41:29.249+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:41:29.250+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:41:59.256+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:42:00.565+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
+ | 1
+2026-12-24T18:42:01.262+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:42:03.266+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:42:03.267+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:42:33.272+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:42:35.278+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:42:37.286+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:42:37.286+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:43:07.291+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:43:09.297+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:43:11.302+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:43:11.303+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:43:41.308+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:43:43.472+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:43:45.481+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:43:45.483+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-24T18:44:15.489+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:44:17.493+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:44:19.500+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-24T18:44:19.503+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
