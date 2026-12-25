@@ -4915,3 +4915,23 @@
 [32m18:59:51[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 48 order(s)[0m
 [32m18:59:51[0m | [1mINFO   [0m | [1mcycle 2: 5 match(es) in window, 0 due for analysis (discovery+settle took 31s)[0m
 [32m18:59:51[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m19:29:53[0m | [1mINFO   [0m | [1mfound 5 match(es) within 24h (swept 1 tags)[0m
+[32m19:30:21[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 48 order(s)[0m
+[32m19:30:21[0m | [1mINFO   [0m | [1mcycle 3: 5 match(es) in window, 1 due for analysis (discovery+settle took 30s)[0m
+[32m19:30:23[0m | [1mINFO   [0m | [1mresolved NBA event nba-sas-nyk-2026-12-25 -> {'home': 'nba-sas-nyk-2026-12-25', 'away': 'nba-sas-nyk-2026-12-25'}[0m
+[32m19:30:25[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m19:30:26[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m19:30:31[0m | [1mINFO   [0m | [1mstats ok in 5536 ms[0m
+[32m19:30:36[0m | [33m[1mWARNING[0m | [33m[1minjury attempt 1 produced invalid output: 2 validation errors for InjuryResult out.4.position   String should have at least 1 character [type=string_too_short, input_value='', input_type=str]     For further information visit https://errors.pydantic.dev/2.14/v/string_too_short out.5.position   String should have at least 1 character [type=string_too_short, input_value='', input_type=str]     For further information visit https://errors.pydantic.dev/2.14/v/string_too_short[0m
+[32m19:30:41[0m | [1mINFO   [0m | [1minjury ok in 9764 ms[0m
+[32m19:30:48[0m | [1mINFO   [0m | [1mtactics ok in 6962 ms[0m
+[32m19:30:51[0m | [1mINFO   [0m | [1mverify ok in 3345 ms[0m
+[32m19:30:51[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.099); mean used[0m
+[32m19:31:11[0m | [1mINFO   [0m | [1mreconciled in 19897 ms: confidence medium (capped at medium), max gap 0.039[0m
+[32m19:31:13[0m | [1mINFO   [0m | [1mresolved NBA event nba-sas-nyk-2026-12-25 -> {'home': 'nba-sas-nyk-2026-12-25', 'away': 'nba-sas-nyk-2026-12-25'}[0m
+[32m19:31:16[0m | [1mINFO   [0m | [1mbook home: bid 0.3400 x168311 | ask 0.3500 x37530 | mid 0.3450 | spread 0.0100[0m
+[32m19:31:16[0m | [1mINFO   [0m | [1mbook away: bid 0.6500 x37530 | ask 0.6600 x168311 | mid 0.6550 | spread 0.0100[0m
+[32m19:31:16[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m19:31:16[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0161 kelly=0.0000 confidence=medium[0m
+[32m19:31:16[0m | [1mINFO   [0m | [1mKnicks vs Spurs -> no trade[0m
+[32m19:31:16[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
