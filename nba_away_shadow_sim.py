@@ -17,6 +17,14 @@ from pathlib import Path
 # ask before tip (maker fills were adversely selected: 6 filled all lost,
 # 3 winners never filled), minimum size, 20 signals then stop and report.
 ASK_TRIAL_LIMIT = 20
+# User 2026-12-25 20:00 CST: 0.35-0.65 main band goes LIVE as a trial --
+# 5 shares, maker ask-0.01, unfilled converts at ask before tip (same
+# guarded path/cap as low-price), $10 daily-loss / $20 exposure caps,
+# 20 signals then auto-stop live (sim continues) pending user decision.
+# Sim record at decision: 34 settled 20W-14L +$15.15, edge is the
+# hard-coded 0.06 assumption, not model-derived.
+MAIN_TRIAL_LIMIT = 20
+MAIN_TRIAL_SHARES = 5.0
 CONVERT_WINDOW_MINUTES = 45.0  # hourly cron at :55; catches :00/:30 tips
 CONVERT_CAP_USDC = 0.02        # ask <= maker entry + 0.02 (signal ask + 0.01)
 
@@ -234,10 +242,11 @@ def main():
         }
         # User 2026-12-17: low-price away longshots (0.10-0.35) also go
         # LIVE at minimum size (max(5, ceil(1/entry)) shares, ~$1 risk).
-        # The 0.35-0.65 band stays sim-only for the sample.
         # User 2026-12-24: below 0.25 live is stopped everywhere (sim
         # record only, does not consume an ask-trial slot); the ask trial
         # continues on the 0.25-0.35 band only.
+        # User 2026-12-25: 0.35-0.65 main band LIVE trial, 5 shares,
+        # 20 signals then auto-stop (see MAIN_TRIAL_LIMIT).
         if 0.10 <= entry < 0.25:
             rec["live_longshot"] = False
             rec["live_order_id"] = None
@@ -283,6 +292,50 @@ def main():
                     rec["live_longshot"] = True
                     rec["live_blocked"] = f"error: {exc}"
                     print(f"live longshot failed {slug}: {exc}")
+        elif bet:
+            # 0.35-0.65 main-band live trial (user 2026-12-25, see
+            # MAIN_TRIAL_LIMIT above). Denominator = signals generated,
+            # incl. dedupe/cap-blocked, same as the ask trial.
+            trial_seq = 1 + sum(1 for r in rows if r.get("main_trial_seq"))
+            rec["main_trial_seq"] = trial_seq
+            rec["edge_basis"] = "hardcoded_0.06"
+            if trial_seq > MAIN_TRIAL_LIMIT:
+                rec["live_main"] = True
+                rec["live_order_id"] = None
+                rec["live_blocked"] = "main_trial_complete_20"
+                print(f"MAIN TRIAL COMPLETE ({MAIN_TRIAL_LIMIT} signals): "
+                      f"{rec['match']} recorded sim-only, awaiting user decision")
+            else:
+                try:
+                    from soccer_signal_pipeline.config import load_settings
+                    from soccer_signal_pipeline.live_trading import LiveTrader
+                    from soccer_signal_pipeline.results import Prediction
+                    settings = load_settings(ROOT / "config" / "nba.yaml")
+                    cfg = settings.live.model_copy(update={
+                        "shares_per_order": MAIN_TRIAL_SHARES,
+                        "maker_mode": True, "tiered_sizing": False,
+                        "max_daily_loss_usdc": 10.0,
+                        "max_open_exposure_usdc": 20.0,
+                        "convert_price_cap_usdc": CONVERT_CAP_USDC})
+                    trader = LiveTrader(cfg, OUT_DIR)
+                    tokens = json.loads(m.get("clobTokenIds") or "[]")
+                    pred = Prediction(
+                        slug=slug, match=rec["match"], side="away",
+                        model_prob=round(entry + 0.06, 4), entry_price=away_ask,
+                        confidence="low", made_at=now.isoformat(), mode="live",
+                        edge=0.06, kickoff=kickoff.isoformat())
+                    intent = trader.on_signal(
+                        pred, None, tokens[0] if tokens else None, is_position=True)
+                    rec["live_main"] = True
+                    rec["live_order_id"] = intent.order_id if intent else None
+                    rec["live_blocked"] = intent.blocked_reason if intent else "no intent"
+                    print(f"LIVE MAIN {rec['match']}: away {MAIN_TRIAL_SHARES:g} "
+                          f"@ {entry} trial {trial_seq}/{MAIN_TRIAL_LIMIT} "
+                          f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
+                except Exception as exc:
+                    rec["live_main"] = True
+                    rec["live_blocked"] = f"error: {exc}"
+                    print(f"live main failed {slug}: {exc}")
         rows.append(rec)
         done.add(slug)
         changed = True
