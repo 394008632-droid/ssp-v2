@@ -6949,3 +6949,57 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
 01:33:34 | INFO    | 流動性過濾後: 14/14 場
 01:34:19 | INFO    | [1/12] CS2 [nodata] | The Huns Esports vs Wept Xyloid Melancholy | 市價=0.495
 01:34:29 | INFO    | [2/12] CS2 [nodata] | Team Nemesis vs Young27 | 市價=0.835
+01:34:34 | INFO    | [3/12] DOTA2 [real] | RISE vs LEGION | 市價=0.460
+01:34:41 | INFO    | [4/12] CS2 [nodata] | Lynn Vision vs DQZS | 市價=0.885
+01:34:48 | INFO    | [5/12] CS2 [nodata] | WW Team vs LUNTIKI | 市價=0.275
+01:34:56 | INFO    | [6/12] DOTA2 [nodata] | Spirit Academy vs ggsel | 市價=0.700
+01:35:01 | INFO    | [7/12] DOTA2 [partial] | Yellow Submarine vs 4Pirates | 市價=0.795
+01:35:07 | INFO    | [8/12] DOTA2 [real] | Froglings vs CyberHero | 市價=0.450
+01:35:13 | INFO    | [9/12] DOTA2 [real] | Kalmychata vs Natus Vincere | 市價=0.235
+01:35:24 | INFO    | [10/12] VALORANT [real] | FUT Esports vs Eternal Fire | 市價=0.730
+01:35:32 | INFO    | [11/12] DOTA2 [partial] | Zero Tenacity vs Monaspa | 市價=0.540
+01:35:43 | INFO    | [12/12] VALORANT [real] | Pcific Esports vs Trigon Titans | 市價=0.625
+01:35:49 | INFO    | ========================================================================
+01:35:49 | INFO    | 預測摘要
+01:35:49 | INFO    | ========================================================================
+01:35:49 | INFO    |   [CS2 BO3 nodata] The Huns Esports vs Wept Xyloid Melancholy | 市價 0.495 → 模型 0.500 (edge +0.005) | conf 0.35 | AVOID
+01:35:49 | INFO    |      本場無任何真實近期戰績或地圖數據可佐證，唯一可用訊號是市場價格 0.495，換算 BO3 後的單圖勝率約為 0.50。在資訊真空下，維持與市場一致的校準值最為合理，不宜因隊名或名氣做出無根據的偏移。因此給出 0.50 並...
+01:35:49 | INFO    |   [CS2 BO3 nodata] Team Nemesis vs Young27 | 市價 0.835 → 模型 0.821 (edge -0.014) | conf 0.35 | AVOID
+01:35:49 | INFO    |      本場完全沒有可用的真實戰績或地圖數據，唯一訊號是 Polymarket 系列賽價格 0.835。以 BO3 公式反推，單圖勝率約在 0.74 附近，但考量流動性偏低與資料全缺，向下微調至 0.73 以反映不確定性。信心度...
+01:35:49 | INFO    |   [DOTA2 BO3 real] RISE vs LEGION | 市價 0.460 → 模型 0.530 (edge +0.070) | conf 0.34 | AVOID
+01:35:49 | INFO    |      RISE 近期拉出5連勝，整體近10場也優於 LEGION 的5勝5負，因此單圖略給 RISE 優勢。但資料僅有近期勝負、沒有地圖池、選邊與交手數據，且市場系列賽價格反而略偏 LEGION，所以不能過度偏離五五波。綜合校...
+01:35:49 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs DQZS | 市價 0.885 → 模型 0.855 (edge -0.030) | conf 0.45 | AVOID
+01:35:49 | INFO    |      本場完全缺乏真實近期戰績，只能以市場價格與隊伍名氣作為主要依據。市場給 Lynn Vision 的系列賽勝率為 0.885，換算成單圖勝率約 0.79；但由於 DQZS 的資訊極少、不確定性高，因此把單圖勝率下調至 0....
+01:35:49 | INFO    |   [CS2 BO3 nodata] WW Team vs LUNTIKI | 市價 0.275 → 模型 0.268 (edge -0.007) | conf 0.40 | AVOID
+01:35:49 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，只能以市場系列賽價格為主要錨點。依 BO3 獨立地圖模型，系列賽 0.275 約對應單圖 0.34-0.35。因資料品質為 nodata，對校準後單圖勝率僅能給低至中等信心，並保留選圖...
+01:35:49 | INFO    |   [DOTA2 BO3 nodata] Spirit Academy vs ggsel | 市價 0.700 → 模型 0.705 (edge +0.004) | conf 0.35 | AVOID
+01:35:49 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格 0.70 作間接推算。依 BO3 獨立單圖模型反推，單圖勝率約落在 0.64 附近。由於資料嚴重不足，僅能做低信心校準，不宜過度偏離市場定價。
+01:35:49 | INFO    |   [DOTA2 BO3 partial] Yellow Submarine vs 4Pirates | 市價 0.795 → 模型 0.796 (edge +0.002) | conf 0.55 | HOLD
+01:35:49 | INFO    |      Yellow Submarine 有真實且強勢的近10場8勝2負戰績，而4Pirates完全缺乏近期數據，因此只能以A隊狀態與市場系列賽價格作校準。系列賽0.795約對應單圖0.71，故給出0.71但不過度上調。由於B隊...
+01:35:49 | INFO    |   [DOTA2 BO3 real] Froglings vs CyberHero | 市價 0.450 → 模型 0.455 (edge +0.005) | conf 0.35 | AVOID
+01:35:49 | INFO    |      雙方近10場勝率接近，Froglings略好但CyberHero近期對手包含NaVi，強度資訊不足以大幅偏移。市場系列賽價格0.450換算單圖約0.47，因此給出略低於五成的A單圖勝率，並因資料有限壓低信心。
+01:35:49 | INFO    |   [DOTA2 BO3 real] Kalmychata vs Natus Vincere | 市價 0.235 → 模型 0.255 (edge +0.020) | conf 0.55 | HOLD
+01:35:49 | INFO    |      Kalmychata 近期戰績較好，且 NaVi 近況不穩，因此不應完全照搬系列賽價格；但市場仍明顯偏向 NaVi，且缺少地圖與交手數據，單圖勝率僅適度上調至約0.33。此判斷對選角與首圖地圖池高度敏感，信心中等偏低。
+01:35:49 | INFO    |   [VALORANT BO5 real] FUT Esports vs Eternal Fire | 市價 0.730 → 模型 0.733 (edge +0.003) | conf 0.60 | HOLD
+01:35:49 | INFO    |      FUT 在近期直接交手以 2:1 擊敗 Eternal Fire，且雙方近 10 場戰績同為 6 勝 4 負，整體實力接近但 FUT 略佔上風。以 Polymarket 的 BO5 系列賽價格 0.730 反推，單圖勝率...
+01:35:49 | INFO    |   [DOTA2 BO3 partial] Zero Tenacity vs Monaspa | 市價 0.540 → 模型 0.590 (edge +0.050) | conf 0.45 | AVOID
+01:35:49 | INFO    |      Zero Tenacity 有可驗證的強勢近期戰績，而 Monaspa 完全缺少真實近期數據，因此只能給予小幅優勢而非高勝率。以系列賽價格0.540反推，首圖勝率大致在五五偏A區間。因缺失一方資料，confidence ...
+01:35:49 | INFO    |   [VALORANT BO5 real] Pcific Esports vs Trigon Titans | 市價 0.625 → 模型 0.629 (edge +0.004) | conf 0.55 | HOLD
+01:35:49 | INFO    |      雙方近10場戰績完全相同，但 Pcific Esports 在近期直接交手以2:1取勝，因此給予輕微優勢。以系列賽價0.625反推BO5單圖勝率約0.56至0.57，故校準在0.57。資料僅有近期賽果，缺少地圖與回合層級...
+01:35:49 | INFO    | ------------------------------------------------------------------------
+01:35:49 | INFO    | 總場次: 12 | 價值單: 0
+01:35:49 | INFO    | 平均 |edge|: 0.0179 | 最大 |edge|: 0.0700
+01:35:49 | INFO    | JSON → outputs/predictions_20261225_013326.json
+01:35:49 | INFO    | CSV  → outputs/predictions_20261225_013326.csv
+01:35:49 | INFO    | 完成 | run_id=20261225_013326 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 8,
+  "wins": 3,
+  "losses": 5,
+  "win_rate": 0.375,
+  "total_pnl_per_unit": 19.36,
+  "roi": 2.42
+}
+=== round done ===
