@@ -31145,3 +31145,17 @@ Run `openclaw plugins update --all` to retry.
 2026-12-25T09:42:17.082+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=695.92 outcome=ok threadId=8 isMainThread=false
 2026-12-25T09:42:17.195+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=103.89 outcome=ok threadId=8 isMainThread=false
 2026-12-25T09:47:21.583+08:00 [database] slow database statement engine=sqlite id=8f501ad33c477965 operation=PRAGMA durationMs=130.54 rows=1 outcome=ok threadId=9 isMainThread=false
+2026-12-25T09:55:11.446+08:00 [security] blocked URL fetch (remote-model-catalog) targetOrigin=https://catalog.openclaw.ai reason=Blocked: resolves to private/internal/special-use IP address
+2026-12-25T09:55:11.463+08:00 [gateway] remote model catalog refresh failed; next check in 6 hours, or run openclaw models refresh
+2026-12-25T09:55:11.621+08:00 [gateway] update available (latest): v2026.12.20 (current v2026.12.15). Run: openclaw update
+2026-12-25T09:55:18.099+08:00 [cron/maintenance] Session registry maintenance completed
+2026-12-25T09:55:19.117+08:00 [gateway] startup phase: post-ready.startup-maintenance starting total=6084691.0ms
+2026-12-25T09:55:19.118+08:00 [gateway] startup phase: startup.maintenance.plugin-registry starting total=6084692.7ms
+2026-12-25T09:55:19.118+08:00 [gateway] startup phase: startup.maintenance.channels starting total=6084693.1ms
+2026-12-25T09:55:19.120+08:00 [gateway] startup phase: startup.maintenance.sessions starting total=6084694.7ms
+2026-12-25T09:55:19.162+08:00 [gateway] startup phase: startup.maintenance.pairing starting total=6084736.5ms
+2026-12-25T09:55:19.177+08:00 [gateway] startup phase: startup.maintenance.plugin-registry 56.1ms total=6084748.8ms rssMb=881.6 heapUsedMb=236.4 workers=11 workerHeapSamples=11/11 workerHeapMb=384.9 workerHeapSource=cached
+2026-12-25T09:55:19.179+08:00 [gateway] startup phase: startup.maintenance.sessions 58.3ms total=6084753.0ms rssMb=881.6 heapUsedMb=235.7 workers=11 workerHeapSamples=11/11 workerHeapMb=384.9 workerHeapSource=cached
+2026-12-25T09:55:19.181+08:00 [gateway] startup phase: startup.maintenance.channels 62.6ms total=6084755.7ms rssMb=881.6 heapUsedMb=235.9 workers=11 workerHeapSamples=11/11 workerHeapMb=384.9 workerHeapSource=cached
+2026-12-25T09:55:19.182+08:00 [gateway] startup phase: startup.maintenance.pairing 20.1ms total=6084756.6ms rssMb=881.6 heapUsedMb=235.9 workers=11 workerHeapSamples=11/11 workerHeapMb=384.9 workerHeapSource=cached
+2026-12-25T09:55:19.188+08:00 [gateway] startup phase: post-ready.startup-maintenance 71.6ms total=6084762.7ms rssMb=881.7 heapUsedMb=236.1 workers=11 workerHeapSamples=11/11 workerHeapMb=384.9 workerHeapSource=cached
