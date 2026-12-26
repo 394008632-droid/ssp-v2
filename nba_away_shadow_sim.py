@@ -16,7 +16,10 @@ from pathlib import Path
 # User 2026-12-23: low-price live trial -- unfilled makers convert at the
 # ask before tip (maker fills were adversely selected: 6 filled all lost,
 # 3 winners never filled), minimum size, 20 signals then stop and report.
-ASK_TRIAL_LIMIT = 20
+# User 2026-12-26 11:07 CST stopped that trial early at signal 5/20:
+# low-price (<0.35) is sim-only; filled live record was 1W-9L, -$7.49,
+# and none of the first five trial signals actually used ask conversion.
+ASK_TRIAL_LIMIT = 20  # historical only; low-price live is stopped
 # User 2026-12-25 20:00 CST: 0.35-0.65 main band goes LIVE as a trial --
 # 5 shares, maker ask-0.01, unfilled converts at ask before tip (same
 # guarded path/cap as low-price), $10 daily-loss / $20 exposure caps,
@@ -151,7 +154,7 @@ def maintain_live_orders(rows, now):
             print(f"live settled {row.get('slug')} filled={filled} pnl={row['realized_pnl_usdc']}")
     if changed:
         live_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in live) + "\n")
-    # Ask conversion for unfilled low-price makers near tip. Reuses the
+    # Ask conversion for unfilled main-band makers near tip. Reuses the
     # main line's guarded path: explicit live status only, unknown fill
     # never converts, post-cancel fill rechecked, ask capped, no
     # conversion after tip.
@@ -183,9 +186,11 @@ def main():
             if len(prices) == 2:
                 win = float(prices[0]) > 0.5
                 r["outcome"] = "win" if win else "loss"
-                # Settle every recorded row (incl. low-price live band and
-                # >0.65) so thresholds can be validated; P&L only for bets.
-                r["pnl_usdc"] = round(5 * ((1 if win else 0) - r["entry_price"]), 2) if r.get("bet") else None
+                # Settle every recorded row so thresholds can be validated.
+                # Main-band P&L feeds the summary below; low-price rows are
+                # sim-only since 2026-12-26 and carry sim P&L for analysis,
+                # but bet=False keeps them out of the main-band summary.
+                r["pnl_usdc"] = round(5 * ((1 if win else 0) - r["entry_price"]), 2) if (r.get("bet") or r["entry_price"] < 0.35) else None
                 r["settled_at"] = now.isoformat()
                 changed = True
                 print(f"settled {r['match']} away -> {r['outcome']} pnl {r['pnl_usdc']}")
@@ -240,58 +245,19 @@ def main():
             "mode": "simulate",
             "strategy": "reversed_away_shadow",
         }
-        # User 2026-12-17: low-price away longshots (0.10-0.35) also go
-        # LIVE at minimum size (max(5, ceil(1/entry)) shares, ~$1 risk).
-        # User 2026-12-24: below 0.25 live is stopped everywhere (sim
-        # record only, does not consume an ask-trial slot); the ask trial
-        # continues on the 0.25-0.35 band only.
+        # User 2026-12-17 originally put low-price away longshots
+        # (0.10-0.35) live at minimum size. User 2026-12-24 stopped
+        # below-0.25 live; user 2026-12-26 stopped the remaining
+        # 0.25-0.35 ask trial at 5/20. All <0.35 is now sim-only and
+        # must not place or convert live orders.
         # User 2026-12-25: 0.35-0.65 main band LIVE trial, 5 shares,
         # 20 signals then auto-stop (see MAIN_TRIAL_LIMIT).
-        if 0.10 <= entry < 0.25:
+        if entry < 0.35:
             rec["live_longshot"] = False
             rec["live_order_id"] = None
-            rec["live_blocked"] = "price_below_live_floor"
-            print(f"SIM ONLY (<0.25 live floor) {rec['match']}: away @ {entry}")
-        elif 0.25 <= entry < 0.35:
-            trial_seq = 1 + sum(1 for r in rows if r.get("ask_trial_seq"))
-            rec["ask_trial_seq"] = trial_seq
+            rec["live_blocked"] = "low_price_live_stopped_user_20261226"
             rec["edge_basis"] = "hardcoded_0.06"
-            if trial_seq > ASK_TRIAL_LIMIT:
-                rec["live_longshot"] = True
-                rec["live_order_id"] = None
-                rec["live_blocked"] = "ask_trial_complete_20"
-                print(f"ASK TRIAL COMPLETE ({ASK_TRIAL_LIMIT} signals): "
-                      f"{rec['match']} recorded sim-only, awaiting user decision")
-            else:
-                try:
-                    import math
-                    from soccer_signal_pipeline.config import load_settings
-                    from soccer_signal_pipeline.live_trading import LiveTrader
-                    from soccer_signal_pipeline.results import Prediction
-                    settings = load_settings(ROOT / "config" / "nba.yaml")
-                    shares = max(5.0, float(math.ceil(1.0 / entry)))
-                    cfg = settings.live.model_copy(update={
-                        "shares_per_order": shares, "maker_mode": True,
-                        "tiered_sizing": False, "max_daily_loss_usdc": 10.0,
-                        "max_open_exposure_usdc": 20.0})
-                    trader = LiveTrader(cfg, OUT_DIR)
-                    tokens = json.loads(m.get("clobTokenIds") or "[]")
-                    pred = Prediction(
-                        slug=slug, match=rec["match"], side="away",
-                        model_prob=round(entry + 0.06, 4), entry_price=away_ask,
-                        confidence="low", made_at=now.isoformat(), mode="live",
-                        edge=0.06, kickoff=kickoff.isoformat())
-                    intent = trader.on_signal(
-                        pred, None, tokens[0] if tokens else None, is_position=True)
-                    rec["live_longshot"] = True
-                    rec["live_order_id"] = intent.order_id if intent else None
-                    rec["live_blocked"] = intent.blocked_reason if intent else "no intent"
-                    print(f"LIVE LONGSHOT {rec['match']}: away {shares:g} @ {entry} "
-                          f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
-                except Exception as exc:
-                    rec["live_longshot"] = True
-                    rec["live_blocked"] = f"error: {exc}"
-                    print(f"live longshot failed {slug}: {exc}")
+            print(f"SIM ONLY (low-price live stopped) {rec['match']}: away @ {entry}")
         elif bet:
             # 0.35-0.65 main-band live trial (user 2026-12-25, see
             # MAIN_TRIAL_LIMIT above). Denominator = signals generated,
