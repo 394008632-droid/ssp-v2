@@ -36294,3 +36294,256 @@ Run `openclaw plugins update --all` to retry.
 2026-12-26T08:27:20.743+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
  | 1
 2026-12-26T08:45:21.014+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=459.53 outcome=ok threadId=8 isMainThread=false
+2026-12-26T09:15:21.697+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=477.34 outcome=ok threadId=8 isMainThread=false
+2026-12-26T09:18:17.655+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=tls description=TLS handshake error code=UND_ERR_SOCKET
+[gateway] startup phase: entry.run-main-import starting total=5170.9ms
+[gateway] startup phase: entry.run-main-import 638.7ms total=5809.6ms start=5170.9ms rssMb=102.7 heapUsedMb=22.4 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-select-environment starting total=11426.9ms
+[gateway] startup phase: cli.main.gateway-run-select-environment-imports starting total=11427.1ms
+[gateway] startup phase: cli.main.gateway-run-select-environment-imports 1114.3ms total=12541.4ms start=11427.1ms rssMb=158.0 heapUsedMb=61.1 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-guard starting total=12543.7ms
+[gateway] startup phase: cli.environment.imports starting total=12544.4ms
+[gateway] startup phase: cli.environment.imports 89.3ms total=12633.7ms start=12544.4ms rssMb=158.0 heapUsedMb=63.9 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-import starting total=12645.6ms
+[gateway] startup phase: cli.environment.config-import 2109.8ms total=14755.4ms start=12645.6ms rssMb=190.7 heapUsedMb=70.4 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-read starting total=14756.2ms
+[gateway] startup phase: cli.environment.config-read 75.6ms total=14831.9ms start=14756.2ms rssMb=191.4 heapUsedMb=74.3 workers=0 workerHeapSamples=0/0 workerHeapMb=0.0 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery starting total=14833.5ms
+[gateway] startup phase: cli.environment.config.recovery.health-read starting total=14850.6ms
+[gateway] startup phase: cli.environment.config.recovery.health-read 2734.1ms total=17584.7ms start=14850.6ms rssMb=256.3 heapUsedMb=76.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery 2753.9ms total=17587.3ms start=14833.5ms rssMb=256.3 heapUsedMb=76.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-guard 5045.4ms total=17589.1ms start=12543.7ms rssMb=256.3 heapUsedMb=76.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.pin-runtime-paths starting total=17589.7ms
+[gateway] startup phase: cli.environment.pin-runtime-paths 10.8ms total=17600.4ms start=17589.7ms rssMb=256.3 heapUsedMb=76.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-select-environment 6173.9ms total=17600.8ms start=11426.9ms rssMb=256.3 heapUsedMb=76.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-imports starting total=18488.4ms
+[gateway] startup phase: cli.main.gateway-run-imports 100.2ms total=18588.5ms start=18488.4ms rssMb=262.6 heapUsedMb=91.2 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-pre-bootstrap starting total=18833.6ms
+[gateway] startup phase: cli.environment.imports starting total=18834.7ms
+[gateway] startup phase: cli.environment.imports 0.7ms total=18835.4ms start=18834.7ms rssMb=267.4 heapUsedMb=95.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-import starting total=18836.8ms
+[gateway] startup phase: cli.environment.config-import 0.2ms total=18837.0ms start=18836.8ms rssMb=267.5 heapUsedMb=95.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-read starting total=18837.3ms
+[gateway] startup phase: cli.environment.config-read 3.5ms total=18840.9ms start=18837.3ms rssMb=267.8 heapUsedMb=95.7 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery starting total=18841.3ms
+[gateway] startup phase: cli.environment.config.recovery.health-read starting total=18842.4ms
+[gateway] startup phase: cli.environment.config.recovery.health-read 6.3ms total=18848.7ms start=18842.4ms rssMb=268.3 heapUsedMb=96.0 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.environment.config-recovery 7.8ms total=18849.1ms start=18841.3ms rssMb=268.3 heapUsedMb=96.0 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-pre-bootstrap 16.6ms total=18850.2ms start=18833.6ms rssMb=268.3 heapUsedMb=96.0 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-bootstrap starting total=18850.4ms
+[gateway] startup phase: cli.command.config-ready starting total=18879.3ms
+[gateway] startup phase: cli.command.config-guard-import starting total=18879.7ms
+[gateway] startup phase: cli.command.config-guard-import 101.8ms total=18981.5ms start=18879.7ms rssMb=273.5 heapUsedMb=101.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.live-owner starting total=19423.0ms
+[gateway] startup phase: cli.bootstrap.admission.live-owner 33.0ms total=19456.0ms start=19423.0ms rssMb=293.2 heapUsedMb=73.8 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.core-config starting total=19456.3ms
+[gateway] startup phase: cli.bootstrap.admission.core-config 3.8ms total=19460.1ms start=19456.3ms rssMb=293.2 heapUsedMb=74.1 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.state-snapshot starting total=19510.4ms
+[gateway] startup phase: cli.bootstrap.admission.core-recovery starting total=19514.5ms
+[gateway] startup phase: cli.bootstrap.admission.core-recovery 9.5ms total=19524.0ms start=19514.5ms rssMb=293.4 heapUsedMb=75.8 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.plugin-config starting total=19524.7ms
+[gateway] startup phase: cli.bootstrap.admission.plugin-metadata-completion starting total=21914.1ms
+[gateway] startup phase: cli.bootstrap.admission.plugin-metadata-completion 300.7ms total=22214.8ms start=21914.1ms rssMb=332.7 heapUsedMb=132.7 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.plugin-config 2690.7ms total=22215.4ms start=19524.7ms registrySnapshotMs=967.2894610000003 manifestRegistryMs=218.32579199999964 ownerMapsMs=65.83635100000174 totalMs=2386.307488000002 indexPluginCount=81 manifestPluginCount=81 rssMb=332.7 heapUsedMb=132.7 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.config-recovery starting total=22216.1ms
+[gateway] startup phase: cli.bootstrap.admission.config-recovery 97.9ms total=22314.0ms start=22216.1ms rssMb=341.4 heapUsedMb=82.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.config-guard starting total=22314.4ms
+[gateway] startup phase: cli.bootstrap.admission.config-guard 3.0ms total=22317.4ms start=22314.4ms rssMb=341.5 heapUsedMb=82.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.state-snapshot 2809.1ms total=22319.4ms start=19510.4ms rssMb=341.5 heapUsedMb=82.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade starting total=26089.2ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.replay starting total=26089.7ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.replay 0.6ms total=26090.3ms start=26089.7ms rssMb=359.8 heapUsedMb=146.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.acquire starting total=26091.0ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.acquire 243.9ms total=26334.9ms start=26091.0ms rssMb=383.3 heapUsedMb=108.6 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.config-read starting total=26340.5ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.config-read 5.5ms total=26346.0ms start=26340.5ms rssMb=384.3 heapUsedMb=109.1 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.database-inventory starting total=26346.4ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.database-inventory 211.0ms total=26557.3ms start=26346.4ms rssMb=394.3 heapUsedMb=112.2 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.receipt-read starting total=26557.7ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.receipt-read 6.1ms total=26563.8ms start=26557.7ms rssMb=394.3 heapUsedMb=112.5 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.recovery-read starting total=26565.3ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.recovery-read 0.6ms total=26566.0ms start=26565.3ms rssMb=394.3 heapUsedMb=112.6 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.legacy-sources starting total=26566.2ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.legacy-sources 43.8ms total=26610.0ms start=26566.2ms rssMb=394.7 heapUsedMb=114.7 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.recovery-prune starting total=26610.5ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.recovery-prune 0.9ms total=26611.4ms start=26610.5ms rssMb=394.7 heapUsedMb=115.3 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.recovery-publish starting total=26611.6ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.recovery-publish 0.5ms total=26612.1ms start=26611.6ms rssMb=394.7 heapUsedMb=114.7 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade.release starting total=26612.5ms
+[gateway] startup phase: cli.bootstrap.state-upgrade.release 1.8ms total=26614.3ms start=26612.5ms rssMb=394.7 heapUsedMb=114.8 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.state-upgrade 525.4ms total=26614.5ms start=26089.2ms rssMb=394.7 heapUsedMb=114.8 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.database-runtime-import starting total=26615.0ms
+[gateway] startup phase: cli.bootstrap.admission.database-runtime-import 11.5ms total=26626.4ms start=26615.0ms rssMb=387.8 heapUsedMb=117.3 workers=3 workerHeapSamples=2/3 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.database-readiness starting total=26626.8ms
+[state/agent-admission] Agent main has not completed startup inspection and preparation. Inspection and writable admission continue after the Gateway listener binds.
+[gateway] startup phase: cli.bootstrap.admission.database-readiness 5677.8ms total=32304.5ms start=26626.8ms agentCount=1 schemaProcessCount=1 schemaInspectionCount=1 schemaSnapshotCount=0 stateIntegrityCheckCount=1 stateIntegrityMs=553.5765060000003 stateSealCount=0 stateIntegrityReason=no-proof statePreflightMs=1088.5376849999993 agentPreflightMs=4576.210059000001 rssMb=391.6 heapUsedMb=118.6 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.session-runtime-import starting total=32305.0ms
+[gateway] startup phase: cli.bootstrap.admission.session-runtime-import 2.2ms total=32307.2ms start=32305.0ms rssMb=391.6 heapUsedMb=120.3 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.session-targets starting total=32307.5ms
+[gateway] startup phase: cli.bootstrap.admission.session-targets 2.6ms total=32310.2ms start=32307.5ms agentCount=1 registeredDatabaseCount=1 rssMb=391.6 heapUsedMb=120.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.session-readiness starting total=32310.4ms
+[gateway] startup phase: cli.bootstrap.admission.session-readiness 0.2ms total=32310.6ms start=32310.4ms targetCount=0 rssMb=391.6 heapUsedMb=120.4 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.workspace-runtime-import starting total=32310.8ms
+[gateway] startup phase: cli.bootstrap.admission.workspace-runtime-import 1.6ms total=32312.4ms start=32310.8ms rssMb=391.6 heapUsedMb=121.9 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.admission.workspace-readiness starting total=32312.6ms
+[gateway] startup phase: cli.bootstrap.admission.workspace-readiness 1.2ms total=32313.8ms start=32312.6ms agentCount=1 rssMb=391.6 heapUsedMb=122.0 workers=2 workerHeapSamples=2/2 workerHeapMb=53.2 workerHeapSource=cached
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-26.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
+[gateway] startup phase: cli.bootstrap.admission.device-identity starting total=33957.9ms
+[gateway] startup phase: cli.bootstrap.admission.device-identity 66.3ms total=34024.2ms start=33957.9ms rssMb=484.4 heapUsedMb=132.7 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.plugin-plan-import starting total=34106.6ms
+[gateway] startup phase: cli.bootstrap.plugin-plan-import 33.1ms total=34139.7ms start=34106.6ms rssMb=484.5 heapUsedMb=142.6 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.plugin-plan starting total=34140.1ms
+[gateway] startup phase: cli.bootstrap.plugin-plan 0.4ms total=34140.5ms start=34140.1ms rssMb=484.5 heapUsedMb=142.7 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.plugin-payload-verification-import starting total=34312.5ms
+[gateway] startup phase: cli.bootstrap.plugin-payload-verification-import 18.1ms total=34330.6ms start=34312.5ms rssMb=500.1 heapUsedMb=112.5 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.plugin-payload-verification starting total=34331.1ms
+[gateway] startup phase: cli.bootstrap.plugin-payload-verification 33.9ms total=34365.0ms start=34331.1ms rssMb=499.9 heapUsedMb=85.9 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.command.config-ready 15493.7ms total=34373.0ms start=18879.3ms rssMb=499.9 heapUsedMb=86.5 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-reload-environment starting total=34373.5ms
+[gateway] startup phase: cli.main.gateway-run-reload-environment 7.3ms total=34380.8ms start=34373.5ms rssMb=499.9 heapUsedMb=86.7 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.main.gateway-run-bootstrap 15530.8ms total=34381.2ms start=18850.4ms rssMb=499.9 heapUsedMb=86.7 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+2026-12-26T09:19:52.748+08:00 [gateway] loading configuration…
+2026-12-26T09:19:52.784+08:00 [gateway] resolving authentication…
+2026-12-26T09:19:52.788+08:00 [gateway] starting...
+[gateway] startup phase: cli.bootstrap.lifecycle-runtime starting total=36265.7ms
+[gateway] startup phase: cli.bootstrap.lifecycle-runtime 594.4ms total=36860.1ms start=36265.7ms rssMb=509.2 heapUsedMb=110.9 workers=4 workerHeapSamples=4/4 workerHeapMb=193.7 workerHeapSource=cached
+[gateway] startup phase: cli.bootstrap.gateway-lock starting total=36917.4ms
+[gateway] startup phase: cli.bootstrap.gateway-lock 1446.6ms total=38364.1ms start=36917.4ms rssMb=549.7 heapUsedMb=113.3 workers=6 workerHeapSamples=5/6 workerHeapMb=225.0 workerHeapSource=cached
+2026-12-26T09:19:54.892+08:00 [gateway] shutdown budget at startup: drain=75000ms shutdown=85000ms reserve=10000ms exitMargin=5000ms; source=systemd system openclaw-gateway.service TimeoutStopUSec=90000ms
+[gateway] startup phase: cli.bootstrap.boot-lifecycle starting total=38462.2ms
+[gateway] startup phase: cli.bootstrap.boot-lifecycle 1485.7ms total=39947.9ms start=38462.2ms rssMb=619.0 heapUsedMb=114.6 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:19:56.494+08:00 [gateway] Agent exec isolation unavailable: Error: requires Delegate=yes and DelegateSubgroup=gateway (systemd 254+). Continuing with shared sampled memory protection. Check Gateway service delegation with openclaw doctor.
+[gateway] startup phase: gateway.server-start-import starting total=39976.2ms
+[gateway] startup phase: gateway.server-start-import 4637.4ms total=44613.6ms start=39976.2ms rssMb=659.6 heapUsedMb=205.2 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:20:01.202+08:00 [gateway] startup phase: process.bootstrap 44675.2ms total=44675.2ms rssMb=673.1 heapUsedMb=166.6 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:20:01.211+08:00 [gateway] startup phase: state.schema-preflight starting total=44685.1ms
+2026-12-26T09:20:01.224+08:00 [gateway] startup phase: state.schema-preflight 13.1ms total=44698.2ms rssMb=673.1 heapUsedMb=167.3 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:20:01.753+08:00 [gateway] startup phase: config.auth starting total=45227.1ms
+2026-12-26T09:20:02.623+08:00 [gateway] startup phase: config.auth 869.1ms total=46096.2ms rssMb=674.4 heapUsedMb=205.7 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:20:02.627+08:00 [resources] Lean worker memory budget: 3199 MiB (host-40) of 7998 MiB host; growth beyond each worker floor waits when it would exceed the budget.
+2026-12-26T09:20:02.808+08:00 [gateway] startup phase: state.desktop-approval-admission starting total=46282.6ms
+2026-12-26T09:20:02.987+08:00 [gateway] startup phase: state.desktop-approval-admission 178.8ms total=46461.5ms rssMb=682.6 heapUsedMb=188.0 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:20:02.988+08:00 [gateway] startup phase: sessions.admission starting total=46462.5ms
+2026-12-26T09:20:02.989+08:00 [gateway] startup phase: sessions.admission-import starting total=46463.6ms
+2026-12-26T09:20:03.037+08:00 [gateway] startup phase: sessions.admission-import 47.9ms total=46511.5ms rssMb=683.3 heapUsedMb=193.0 workers=7 workerHeapSamples=6/7 workerHeapMb=266.5 workerHeapSource=cached
+2026-12-26T09:20:03.401+08:00 [gateway] startup phase: sessions.admission 412.9ms total=46875.4ms rssMb=707.2 heapUsedMb=207.8 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:03.969+08:00 [gateway] startup phase: gateway.subagent-registry starting total=47443.8ms
+2026-12-26T09:20:05.207+08:00 [gateway] startup phase: gateway.subagent-registry 1237.1ms total=48681.0ms rssMb=741.3 heapUsedMb=194.9 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:05.207+08:00 [gateway] startup phase: plugins.bootstrap starting total=48681.9ms
+2026-12-26T09:20:05.236+08:00 [gateway] startup phase: plugins.bootstrap 28.4ms total=48710.2ms rssMb=741.8 heapUsedMb=198.9 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:05.236+08:00 [gateway] startup phase: plugins.config-publish starting total=48711.0ms
+2026-12-26T09:20:05.238+08:00 [gateway] startup phase: plugins.config-publish 1.2ms total=48712.2ms rssMb=741.8 heapUsedMb=199.2 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:05.243+08:00 [gateway] startup phase: gateway.kernel-state starting total=48718.0ms
+2026-12-26T09:20:07.103+08:00 [gateway] starting HTTP server...
+2026-12-26T09:20:07.157+08:00 [gateway] startup phase: gateway.kernel-state 1913.0ms total=50631.0ms rssMb=791.2 heapUsedMb=241.3 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:07.159+08:00 [gateway] startup phase: gateway.shutdown-runtime-import starting total=50633.3ms
+2026-12-26T09:20:07.794+08:00 [gateway] startup phase: gateway.shutdown-runtime-import 634.1ms total=51267.3ms rssMb=804.9 heapUsedMb=260.4 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:07.794+08:00 [gateway] startup phase: gateway.lifecycle starting total=51268.6ms
+2026-12-26T09:20:08.001+08:00 [gateway] startup phase: gateway.lifecycle 206.5ms total=51475.1ms rssMb=805.3 heapUsedMb=220.3 workers=8 workerHeapSamples=7/8 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:08.005+08:00 [gateway] startup phase: gateway.core-runtime starting total=51479.2ms
+2026-12-26T09:20:08.107+08:00 [health-monitor] started (interval: 300s, startup-grace: 60s, channel-connect-grace: 120s)
+2026-12-26T09:20:08.728+08:00 [gateway] startup phase: gateway.core-runtime 722.9ms total=52202.1ms rssMb=817.4 heapUsedMb=223.3 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:08.729+08:00 [gateway] startup phase: gateway.request-runtime starting total=52203.4ms
+2026-12-26T09:20:08.964+08:00 [gateway] startup phase: gateway.request-runtime 233.8ms total=52437.2ms rssMb=821.1 heapUsedMb=260.3 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.071+08:00 [gateway] startup phase: http.bound 0.0ms total=52545.3ms rssMb=821.8 heapUsedMb=272.8 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.072+08:00 [gateway] startup phase: sessions.projection starting total=52547.1ms
+2026-12-26T09:20:09.073+08:00 [gateway] startup phase: sessions.projection-import starting total=52547.5ms
+2026-12-26T09:20:09.104+08:00 [gateway] startup phase: runtime.early starting total=52578.3ms
+2026-12-26T09:20:09.145+08:00 [gateway] startup phase: runtime.early.discovery starting total=52619.5ms
+2026-12-26T09:20:09.149+08:00 [gateway] startup phase: sessions.projection-import 76.0ms total=52623.5ms rssMb=827.6 heapUsedMb=232.8 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.173+08:00 [gateway] startup phase: runtime.early.discovery 28.2ms total=52647.6ms rssMb=827.7 heapUsedMb=234.9 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.174+08:00 [gateway] startup phase: runtime.early.lazy-runtime-imports starting total=52648.4ms
+2026-12-26T09:20:09.178+08:00 [gateway] startup phase: runtime.early.lazy-runtime-imports 3.5ms total=52652.0ms rssMb=827.7 heapUsedMb=236.9 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.179+08:00 [gateway] startup phase: runtime.early.skills-listener starting total=52653.6ms
+2026-12-26T09:20:09.184+08:00 [gateway] startup phase: runtime.early.skills-listener 4.3ms total=52657.9ms rssMb=827.8 heapUsedMb=238.7 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.184+08:00 [gateway] startup phase: runtime.early 80.5ms total=52658.8ms rssMb=827.8 heapUsedMb=238.8 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.853+08:00 [gateway] startup phase: sessions.projection 780.1ms total=53327.1ms rssMb=848.3 heapUsedMb=255.4 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.854+08:00 [gateway] startup phase: gateway.owner-profile starting total=53328.4ms
+2026-12-26T09:20:09.887+08:00 [gateway] startup phase: gateway.owner-profile 33.1ms total=53361.5ms rssMb=848.6 heapUsedMb=259.0 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.888+08:00 [gateway] startup phase: sessions.materialize starting total=53362.3ms
+2026-12-26T09:20:09.888+08:00 [gateway] startup phase: sessions.materialize 0.6ms total=53362.9ms rssMb=848.6 heapUsedMb=259.1 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.889+08:00 [gateway] startup phase: gateway.lifetime-sidecars starting total=53363.7ms
+2026-12-26T09:20:09.944+08:00 [gateway] startup phase: gateway.lifetime-sidecars 54.4ms total=53418.1ms rssMb=848.8 heapUsedMb=269.3 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.946+08:00 [gateway] startup phase: gateway.active-work-import starting total=53420.3ms
+2026-12-26T09:20:09.968+08:00 [gateway] startup phase: gateway.active-work-import 21.7ms total=53442.0ms rssMb=848.8 heapUsedMb=278.8 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:09.970+08:00 [gateway] startup phase: runtime.post-attach starting total=53444.2ms
+2026-12-26T09:20:10.003+08:00 [gateway] startup phase: post-attach.system-ca starting total=53477.0ms
+2026-12-26T09:20:10.003+08:00 [gateway] startup phase: post-attach.system-ca 0.9ms total=53477.9ms rssMb=850.2 heapUsedMb=227.7 workers=9 workerHeapSamples=7/9 workerHeapMb=284.8 workerHeapSource=cached
+2026-12-26T09:20:10.007+08:00 [gateway] startup phase: plugins.runtime-post-bind starting total=53481.3ms
+2026-12-26T09:20:11.034+08:00 [gateway] startup trace: plugins.gateway-load.plugin.anthropic configValidationMs=0.7 artifactPreparationMs=1.2 loadMs=873.0 modulePreparationMs=679.7 loadFailedCount=0.0 registerMs=10.8 loadAndRegisterMs=884.7 registerFailedCount=0.0 workersStarted=1 workerScripts=fs-safe-copy.worker.js:1
+2026-12-26T09:20:11.341+08:00 [gateway] startup trace: plugins.gateway-load.plugin.browser configValidationMs=0.0 artifactPreparationMs=0.8 loadMs=293.1 modulePreparationMs=205.4 loadFailedCount=0.0 registerMs=10.8 loadAndRegisterMs=304.1 registerFailedCount=0.0 workersStarted=0 workerScripts=none
+2026-12-26T09:20:12.169+08:00 [gateway] startup trace: plugins.gateway-load.plugin.memory-core configValidationMs=0.4 artifactPreparationMs=0.7 loadMs=277.9 modulePreparationMs=140.1 loadFailedCount=0.0 registerMs=5.2 loadAndRegisterMs=283.3 registerFailedCount=0.0 workersStarted=0 workerScripts=none
+2026-12-26T09:20:12.808+08:00 [gateway] startup trace: plugins.gateway-load.plugin.openai configValidationMs=0.2 artifactPreparationMs=0.9 loadMs=468.3 modulePreparationMs=281.6 loadFailedCount=0.0 registerMs=10.0 loadAndRegisterMs=478.6 registerFailedCount=0.0 workersStarted=0 workerScripts=none
+2026-12-26T09:20:26.642+08:00 [gateway] startup trace: plugins.gateway-load.plugin.xai configValidationMs=0.1 artifactPreparationMs=0.7 loadMs=13651.1 modulePreparationMs=192.0 loadFailedCount=0.0 registerMs=5.3 loadAndRegisterMs=13656.5 registerFailedCount=0.0 workersStarted=0 workerScripts=none
+2026-12-26T09:20:26.854+08:00 [gateway] startup trace: plugins.gateway-load.plugin.openclaw-weixin configValidationMs=0.0 artifactPreparationMs=0.5 loadMs=13864.4 modulePreparationMs=13455.6 loadFailedCount=0.0 registerMs=3.1 loadAndRegisterMs=13867.6 registerFailedCount=0.0 workersStarted=1 workerScripts=plugin-generation-preparation.worker.js:1
+2026-12-26T09:20:26.860+08:00 [gateway] startup phase: plugins.runtime-post-bind 16852.9ms total=70334.2ms rssMb=930.5 heapUsedMb=245.0 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:26.860+08:00 [gateway] startup phase: plugins.runtime-attach starting total=70335.0ms
+2026-12-26T09:20:26.873+08:00 [gateway] startup phase: plugins.runtime-attach 12.8ms total=70347.8ms rssMb=930.5 heapUsedMb=248.8 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:26.897+08:00 [gateway] agent model: not configured (choose one in Settings → Models or run `openclaw models set <provider/model>`)
+2026-12-26T09:20:26.897+08:00 [gateway] http server listening (18 plugins: anthropic, browser, canvas, cua-computer, deep-research, device-pair, file-transfer, geolocation, github, linux-node, llama-cpp, memory-core, ollama, openai, openclaw-weixin, skill-workshop, talk-voice, xai; 31.9s)
+2026-12-26T09:20:26.899+08:00 [gateway] log file: unavailable
+2026-12-26T09:20:26.899+08:00 [gateway] Older local CLI/SDK versions can bypass Gateway state mutation routing. Use matching CLI/SDK and Gateway versions; direct state writes from another process while this Gateway owns state are unsupported.
+2026-12-26T09:20:26.901+08:00 [gateway] native runtime: {"pid":1899,"platform":"linux","arch":"x64","node":"24.22.1","v8":"13.6.233.17-node.58","uv":"1.52.1","openssl":"3.5.9","sqlite":"3.53.4","sqliteClose":{"explicitSqliteCloseReleasesNativeResources":true,"decided":true,"reason":"Node runtime"}}
+2026-12-26T09:20:26.903+08:00 [gateway] worker startup state: {"workerCount":11,"sqliteReaderMetrics":[{"operation":"config.health.read","count":4,"readBytes":880640},{"operation":"plugins.metadata.read","count":1,"readBytes":114688},{"operation":"gatewayOwnerLease.read","count":2,"readBytes":8192},{"operation":"machineState.read","count":2,"readBytes":0},{"operation":"gatewayBoot.lastShutdown","count":1,"readBytes":0},{"operation":"modelCatalog.remote.read","count":1,"readBytes":0},{"operation":"agentDatabaseDeletion.snapshot","count":2,"readBytes":0},{"operation":"acpSessions.list","count":1,"readBytes":0},{"operation":"workerEnvironments.snapshot","count":1,"readBytes":0},{"operation":"sandboxRegistry.list","count":1,"readBytes":0},{"operation":"devicePairing.list","count":2,"readBytes":0},{"operation":"userGitHubConnections.list","count":1,"readBytes":0},{"operation":"cron.store","count":1,"readBytes":0},{"operation":"subagents.restore","count":1,"readBytes":0},{"operation":"mentions.snapshot","count":1,"readBytes":0},{"operation":"sandboxPersistentExec.list","count":1,"readBytes":0},{"operation":"sandboxRegistry.browsers","count":1,"readBytes":0},{"operation":"userProfiles.catalog","count":1,"readBytes":0},{"operation":"sessionGroups.snapshot","count":1,"readBytes":0},{"operation":"agentDatabaseRegistry.read","count":1,"readBytes":0},{"operation":"plugins.deferredMigrations.read","count":2,"readBytes":0}],"postgresBridgeCount":0,"postgresPoolSelfRootCount":0,"workerLifecycle":[{"script":"worker-native-lifecycle.worker.js","started":1,"retired":[]},{"script":"openclaw-state-read.worker.js","started":1,"retired":[]},{"script":"gateway-state-owner-heartbeat.worker.js","started":2,"retired":[{"reason":"exit","count":1}]},{"script":"logger-file.worker.js","started":1,"retired":[]},{"script":"client-credential.worker.js","started":1,"retired":[]},{"script":"openclaw-state-lease-heartbeat.worker.js","started":1,"retired":[]},{"script":"sqlite-store.worker.js","started":1,"retired":[]},{"script":"shared-worker-host.worker.js","started":1,"retired":[]},{"script":"other","started":1,"retired":[]},{"script":"fs-safe-copy.worker.js","started":1,"retired":[]},{"script":"plugin-generation-preparation.worker.js","started":1,"retired":[]}],"workerTaskMetrics":[{"workerClass":"other","script":"openclaw-state-read.worker.js","tasksCompleted":0,"heapUsedHighWaterBytes":22617032,"gc":[]},{"workerClass":"writer","script":"logger-file.worker.js","tasksCompleted":0,"heapUsedHighWaterBytes":18319888,"gc":[]},{"workerClass":"singleton","script":"client-credential.worker.js","tasksCompleted":0,"heapUsedHighWaterBytes":28427128,"gc":[]},{"workerClass":"writer","script":"sqlite-store.worker.js","heapUsedHighWaterBytes":27368880,"gc":[]},{"workerClass":"other","script":"fs-safe-copy.worker.js","tasksCompleted":0,"heapUsedHighWaterBytes":12931328,"gc":[]},{"workerClass":"other","script":"plugin-generation-preparation.worker.js","tasksCompleted":0,"heapUsedHighWaterBytes":16320240,"gc":[]}],"compute":{"limit":3,"active":0,"waitingPools":0,"pendingTasks":0,"pendingBytes":0}}
+2026-12-26T09:20:26.923+08:00 [gateway] startup phase: sidecars.worker-environments starting total=70398.0ms
+2026-12-26T09:20:26.924+08:00 [gateway] Prepared worker maintenance started in background
+2026-12-26T09:20:26.926+08:00 [gateway] startup phase: sidecars.worker-environments.github-ready starting total=70401.0ms
+2026-12-26T09:20:26.927+08:00 [gateway] startup phase: sidecars.worker-environments.github-ready 0.5ms total=70401.6ms rssMb=931.1 heapUsedMb=262.7 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:26.928+08:00 [gateway] startup phase: sidecars.worker-environments.workspaces starting total=70402.9ms
+2026-12-26T09:20:26.986+08:00 [gateway] Prepared worker maintenance finished
+2026-12-26T09:20:27.338+08:00 [gateway] startup phase: sidecars.worker-environments.workspaces 409.3ms total=70812.2ms rssMb=937.9 heapUsedMb=220.5 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:27.342+08:00 [gateway] startup phase: sidecars.worker-environments.active starting total=70816.6ms
+2026-12-26T09:20:27.348+08:00 [gateway] startup phase: sidecars.worker-environments 424.4ms total=70822.3ms rssMb=937.9 heapUsedMb=220.7 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:27.349+08:00 [gateway] starting channels and sidecars...
+2026-12-26T09:20:27.350+08:00 [gateway] startup phase: sidecars.internal-hooks starting total=70824.5ms
+2026-12-26T09:20:27.352+08:00 [gateway] startup phase: sidecars.model-runtime starting total=70827.0ms
+2026-12-26T09:20:27.404+08:00 [gateway] startup phase: sidecars.internal-hooks 54.1ms total=70878.6ms rssMb=938.3 heapUsedMb=238.7 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:27.411+08:00 [gateway] startup phase: sidecars.model-runtime 58.7ms total=70885.7ms rssMb=938.3 heapUsedMb=239.2 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:27.412+08:00 [gateway] startup phase: sidecars.chat-metadata starting total=70886.5ms
+2026-12-26T09:20:27.427+08:00 [gateway] startup phase: sidecars.chat-metadata 15.0ms total=70901.5ms rssMb=938.3 heapUsedMb=239.3 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:27.427+08:00 [gateway] startup phase: sidecars.plugin-services starting total=70902.2ms
+2026-12-26T09:20:27.447+08:00 [gateway] startup phase: sidecars.channels starting total=70921.7ms
+2026-12-26T09:20:27.602+08:00 [gateway] startup phase: sidecars.channels 154.1ms total=71075.8ms rssMb=938.4 heapUsedMb=249.7 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:28.290+08:00 [gateway] startup trace: sidecars.plugin-services.memory-core.memory-core-dreaming 615.7ms total=71763.8ms eventLoopMax=0.0ms outcome=success rssMb=940.0 heapUsedMb=258.5 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:28.345+08:00 [gateway] startup phase: sidecars.plugin-services 916.6ms total=71818.8ms rssMb=940.6 heapUsedMb=264.3 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:28.349+08:00 [gateway] startup outcomes: internal-hooks=skipped (not-configured); internal-startup-hook=skipped (no-handlers-loaded); gateway-start-hooks=scheduled; gmail-watcher=skipped (hooks-disabled); gmail-model=skipped (not-configured)
+2026-12-26T09:20:28.354+08:00 [gateway] startup phase: runtime.post-attach 18384.7ms total=71828.9ms rssMb=940.6 heapUsedMb=265.5 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:28.355+08:00 [gateway] startup phase: runtime.worker-pool-metrics starting total=71829.9ms
+2026-12-26T09:20:28.386+08:00 [gateway] startup phase: runtime.worker-pool-metrics 30.7ms total=71860.7ms rssMb=940.6 heapUsedMb=272.1 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:28.760+08:00 [gateway] startup phase: sidecars.worker-environments.active 1417.2ms total=72233.8ms rssMb=948.3 heapUsedMb=285.6 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:28.844+08:00 [gateway] startup phase: sidecars.worker-environments.publications starting total=72318.7ms
+2026-12-26T09:20:28.847+08:00 [gateway] startup phase: sidecars.worker-environments.publications 2.3ms total=72321.0ms rssMb=958.5 heapUsedMb=257.6 workers=11 workerHeapSamples=9/11 workerHeapMb=328.4 workerHeapSource=cached
+2026-12-26T09:20:29.100+08:00 [gateway] Agent main resume deferred: agent database unavailable (agent-database-inspection-pending)
+2026-12-26T09:20:29.135+08:00 [openclaw-weixin] [f2cdd539ced7-im-bot] starting account (reason: startup)
+2026-12-26T09:20:29.174+08:00 [openclaw-weixin] [f2cdd539ced7-im-bot] starting weixin provider (https://ilinkai.weixin.qq.com)
+2026-12-26T09:20:29.334+08:00 [openclaw-weixin] [f2cdd539ced7-im-bot] weixin logs: /tmp/openclaw/openclaw-2026-12-26.log
+2026-12-26T09:20:29.383+08:00 [openclaw-weixin] weixin monitor started (https://ilinkai.weixin.qq.com, account=f2cdd539ced7-im-bot)
+2026-12-26T09:20:29.384+08:00 [openclaw-weixin] [weixin] resuming from previous sync buf (104 bytes)
+2026-12-26T09:20:29.396+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-26T09:20:30.056+08:00 [state/agent-admission] agent database reads ready while writable inspection continues
+2026-12-26T09:20:31.440+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-26T09:20:32.873+08:00 [gateway] previous Gateway run ended unexpectedly: cause unknown (systemd invocation c0b302183b0d4048ad3cedc2b5fe5cff), last heartbeat after 1h53m, version 2026.12.15 (5a832c2)
+2026-12-26T09:20:33.459+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
+2026-12-26T09:20:33.460+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-26T09:20:33.858+08:00 [state/agent-db] agent database integrity gate for main: reason=no-proof, mode=deferred, outcome=pending, elapsedMs=139
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-26.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
+2026-12-26T09:20:38.520+08:00 [session-sqlite] slow SQLite reclamation Worker operation pid=1899 threadId=0 isMainThread=true reclamationKind=canonical-validation workerThreadId=16 elapsedMs=3630 outcome=resolved
+2026-12-26T09:20:38.857+08:00 [database] slow database statement engine=sqlite id=8f501ad33c477965 operation=PRAGMA durationMs=120.81 rows=1 outcome=ok threadId=16 isMainThread=false
+2026-12-26T09:20:38.868+08:00 [state/agent-db] agent database clean-close receipt: active-leases; agent=main; blockingLeaseId=47375342-aa8d-46dd-a2aa-2f9ddd0b9f71; ownerPid=1899; blockingLeaseKind=agent-database-writer
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-26.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
+2026-12-26T09:20:39.253+08:00 [state/agent-db] agent database clean-close receipt: verification-missing; agent=main
+2026-12-26T09:20:39.409+08:00 [state/agent-admission] agent database recovered after background inspection and preparation
+2026-12-26T09:20:39.528+08:00 [restart-resume] startup restart resume: []
+2026-12-26T09:20:40.045+08:00 [database] slow database statement engine=sqlite id=174b50015efecec3 operation=PRAGMA durationMs=157.35 rows=1 outcome=ok threadId=8 isMainThread=false
+2026-12-26T09:20:42.161+08:00 [event-loop] main-thread stall: elapsedMs=2174 task=unattributed stallStartMs=1798248039959 stallEndMs=1798248042134 reportedAtMs=1798248042161 promiseContinuations=46842
+2026-12-26T09:20:42.165+08:00 [event-loop] main-thread stall profile: windowMs=2174 windowStartMs=1798248039959 windowEndMs=1798248042134 reportedAtMs=1798248042164 samples=3 sampleMode=interrupt truncated=true kernel=[{"at":1071,"state":"D","wchan":"read_extent_buffer_pages","syscall":"332","stack":"?EACCES","io":[60551913,226133,14778,1950,119001088,819200,0],"ctxt":[6891,2736],"rssKb":[1315668],"psi":[[23129586,15748415],[896371,840187],[37228777,0]],"sched":[15837094841,11823746627]},{"at":2119,"state":"R","wchan":"0","syscall":"running","stack":"?EACCES","io":[61829345,226174,15002,1955,130023424,819200,0],"ctxt":[7025,2758],"rssKb":[1322808],"psi":[[23459564,16001845],[896371,840187],[37441327,0]],"sched":[16173647516,11973934826]}] inclusive=[] reportTruncated=true self=[["deserializePackageJSON@node:internal/modules/package_json_reader:45",1,null,"resolve@openclaw:dist/plugin-module-loader-cache--yMc7lXx.mjs:5"],["realpathSync@node:fs:2781",1,null,"resolve@openclaw:dist/plugin-module-loader-cache--yMc7lXx.mjs:5"],["read@node:internal/modules/package_json_reader:123",1,null,"resolve@openclaw:dist/plugin-module-loader-cache--yMc7lXx.mjs:5"]] deepest=[[1,["resolvePluginInstanceModule@openclaw:dist/plugin-setup-module-rrSY86Ax.mjs:5","nextStep@node:internal/modules/customization_hooks:189","resolve@openclaw:dist/plugin-module-loader-cache--yMc7lXx.mjs:5","nextStep@node:internal/modules/customization_hooks:189","#resolveAndMaybeBlockOnLoaderThread@node:internal/modules/esm/loader:725","#cachedDefaultResolve@node:internal/modules/esm/loader:705","defaultResolve@node:internal/modules/esm/resolve:1006","moduleResolve@node:internal/modules/esm/resolve:873","packageResolve@node:internal/modules/esm/resolve:787","read@node:internal/modules/package_json_reader:133","deserializePackageJSON@node:internal/modules/package_json_reader:45"]]]
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-26.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
+2026-12-26T09:20:42.529+08:00 [gateway] startup phase: ready 340.2ms total=85945.2ms rssMb=1292.1 heapUsedMb=301.5 workers=14 workerHeapSamples=13/14 workerHeapMb=563.4 workerHeapSource=cached
+2026-12-26T09:20:42.536+08:00 [gateway] ready
+2026-12-26T09:20:43.568+08:00 [state/agent-admission] agent database background integrity verification complete
+2026-12-26T09:20:44.594+08:00 [gateway] session: transcript facts backfill discovered 1 active session(s)
+2026-12-26T09:20:45.640+08:00 [health] Managed worktree cleanup completed: removed 0; deleted 0 orphans; retired 0 orphan records; pruned 0 snapshots; scratch (24 h): removed 0 entries / 0 bytes, skipped-live 0, deferred 0; eligible 0; deferred 0; failed 0; protected 0; limits satisfied.
+2026-12-26T09:20:47.633+08:00 [gateway] session: transcript facts backfill pass complete: 0 rows filled, 0 rows skipped, 1/1 sessions completed (1 already covered), 0 payload bytes, 0 lock-contention pauses; since last report: 0 batches, 0.0 ms maximum batch, 0.0 ms maximum and 0 ms total admitted execution
+2026-12-26T09:20:58.854+08:00 [update-run] Command failed during launch or output capture (ENOENT)
+Run `openclaw plugins update --all` to retry.
+2026-12-26T09:21:03.556+08:00 [openclaw-weixin] weixin getUpdates error (1/3): TypeError: fetch failed type=unknown description=network request failed
