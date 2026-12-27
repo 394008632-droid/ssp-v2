@@ -43290,3 +43290,6 @@ Run `openclaw plugins update --all` to retry.
 2026-12-27T20:18:39.323+08:00 [openclaw-weixin] weixin getUpdates error (2/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-27T20:18:41.333+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-27T20:18:41.334+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
+2026-12-27T20:19:51.364+08:00 [event-loop] main-thread stall: elapsedMs=1361 task="scheduler:diagnostic-heartbeat" taskMs=1361 stallStartMs=1798373990000 stallEndMs=1798373991361 reportedAtMs=1798373991363
+2026-12-27T20:19:51.404+08:00 [event-loop] main-thread stall profile: windowMs=1361 windowStartMs=1798373990000 windowEndMs=1798373991361 reportedAtMs=1798373991404 cpuProfile=unavailable task="scheduler:diagnostic-heartbeat" truncated=true kernel=[{"at":1314,"state":"D","wchan":"0","syscall":"-1","stack":"?EACCES","io":[80092292,583676,59841,15207,293068800,1134592,0],"ctxt":[35197,5192],"rssKb":[787236],"psi":[[107509588,90744431],[4713653,4051676],[70300538,0]],"sched":[27108959563,18474528290]}] inclusive=[] reportTruncated=false self=[] deepest=[]
+2026-12-27T20:22:30.243+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
