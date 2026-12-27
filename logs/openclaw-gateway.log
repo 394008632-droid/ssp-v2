@@ -42825,3 +42825,13 @@ Run `openclaw plugins update --all` to retry.
 2026-12-27T19:06:50.897+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=472 outcome=ok threadId=8 isMainThread=false
 2026-12-27T19:07:20.996+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
  | 1
+2026-12-27T19:25:25.525+08:00 [gateway] startup phase: post-ready.startup-maintenance starting total=4905861.2ms
+2026-12-27T19:25:25.545+08:00 [gateway] startup phase: startup.maintenance.plugin-registry starting total=4905881.7ms
+2026-12-27T19:25:25.546+08:00 [gateway] startup phase: startup.maintenance.channels starting total=4905882.6ms
+2026-12-27T19:25:25.549+08:00 [gateway] startup phase: startup.maintenance.sessions starting total=4905885.4ms
+2026-12-27T19:25:25.673+08:00 [gateway] startup phase: startup.maintenance.pairing starting total=4906009.7ms
+2026-12-27T19:25:25.696+08:00 [gateway] startup phase: startup.maintenance.plugin-registry 150.6ms total=4906032.3ms rssMb=798.0 heapUsedMb=243.0 workers=9 workerHeapSamples=9/9 workerHeapMb=316.7 workerHeapSource=cached
+2026-12-27T19:25:25.698+08:00 [gateway] startup phase: startup.maintenance.sessions 149.4ms total=4906034.8ms rssMb=798.2 heapUsedMb=243.2 workers=9 workerHeapSamples=9/9 workerHeapMb=316.7 workerHeapSource=cached
+2026-12-27T19:25:25.702+08:00 [gateway] startup phase: startup.maintenance.channels 155.7ms total=4906038.3ms rssMb=798.4 heapUsedMb=243.3 workers=9 workerHeapSamples=9/9 workerHeapMb=316.7 workerHeapSource=cached
+2026-12-27T19:25:25.729+08:00 [gateway] startup phase: startup.maintenance.pairing 55.7ms total=4906065.4ms rssMb=809.9 heapUsedMb=243.6 workers=10 workerHeapSamples=9/10 workerHeapMb=316.7 workerHeapSource=cached
+2026-12-27T19:25:25.734+08:00 [gateway] startup phase: post-ready.startup-maintenance 209.0ms total=4906070.2ms rssMb=811.2 heapUsedMb=243.7 workers=10 workerHeapSamples=9/10 workerHeapMb=316.7 workerHeapSource=cached
