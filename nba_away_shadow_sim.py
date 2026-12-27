@@ -113,10 +113,18 @@ def maintain_live_orders(rows, now):
             if status:
                 row["order_status"] = status
                 changed = True
+        pre_filled = float(row.get("pre_convert_filled") or 0.0)
         if matched is not None and matched > 0:
-            row["filled_shares"] = matched
+            # Converted rows: the new order's matched is only the
+            # remainder; add the pre-conversion fill back.
+            row["filled_shares"] = round(pre_filled + matched, 4)
+            row["filled_basis"] = "actual"
             changed = True
-        elif status == "matched" and row.get("filled_shares") is None:
+        elif status == "matched":
+            # A matched order filled in full. Do not require
+            # filled_shares to be None: conversion used to freeze it at
+            # the pre-convert fill (0), which settled as pnl 0 despite
+            # the venue showing BUY 5 + REDEEM 5 (trial #2/#7).
             row["filled_shares"] = float(row.get("shares", 0.0))
             changed = True
         elif status in ("invalid", "cancelled", "canceled", "expired"):
@@ -140,7 +148,12 @@ def maintain_live_orders(rows, now):
                 print(f"kickoff cancel failed {row.get('slug')}: {exc}")
         sim = by_slug.get(row.get("slug"))
         filled = row.get("filled_shares")
-        if sim and sim.get("outcome") and filled is not None:
+        # Never settle a 0-fill P&L unless the order is explicitly dead:
+        # filled=0 with a live/matched/unknown status means the fill was
+        # not read yet (get_order returns null for settled V2 orders).
+        if (sim and sim.get("outcome") and filled is not None
+                and (float(filled) > 0
+                     or status in ("invalid", "cancelled", "canceled", "expired"))):
             win = sim["outcome"] == "win"
             pre = float(row.get("pre_convert_filled") or 0.0)
             pre_price = float(row.get("pre_convert_price")

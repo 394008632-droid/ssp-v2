@@ -1354,6 +1354,10 @@ def test_convert_due_maker_within_window(tmp_path: Path) -> None:
     assert rows[0]["order_id"] == "fake-order-1"
     assert rows[0]["converted_from_order_id"] == "fake-order-0"
     assert rows[0]["limit_price"] == pytest.approx(0.43)
+    # Conversion fill unknown until reconciliation; never freeze the
+    # pre-convert fill (0) as the total, or settlement writes pnl 0.
+    assert rows[0]["filled_shares"] is None
+    assert rows[0]["pre_convert_filled"] == pytest.approx(0.0)
     assert "converted to market" in rows[0]["note"]
     # Idempotent: a converted row is never converted again.
     assert trader.convert_due_makers(now=now)["converted"] == 0

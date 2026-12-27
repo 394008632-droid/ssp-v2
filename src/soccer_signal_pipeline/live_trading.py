@@ -810,8 +810,14 @@ class LiveTrader:
             row["pre_convert_price"] = float(row.get("limit_price") or 0.0)
             row["limit_price"] = round(best_ask, 2)
             row["pre_convert_filled"] = filled
-            row["filled_shares"] = filled
-            row["filled_basis"] = "actual"
+            # The conversion order's fill is not known yet. Recording the
+            # pre-convert fill as the total (basis "actual") froze
+            # filled_shares at 0 for fully-filled conversions, so
+            # settlement wrote pnl 0 (NBA trial #2/#7, venue activity
+            # showed BUY 5 + REDEEM 5). Leave unknown; reconciliation
+            # fills it from get_order (pre + matched) or matched status.
+            row["filled_shares"] = None
+            row["filled_basis"] = None
             row["note"] = (
                 (row.get("note") or "")
                 + f"; converted to market {_now_iso()}: cancelled {old_id}, "
