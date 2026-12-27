@@ -8983,3 +8983,57 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
 15:33:28 | INFO    | 流動性過濾後: 12/13 場
 15:33:53 | INFO    | [1/12] DOTA2 [real] | Yellow Submarine vs RISE | 市價=1.000
 15:34:00 | INFO    | [2/12] CS2 [nodata] | LUNTIKI vs Team Nemesis | 市價=1.000
+15:34:07 | INFO    | [3/12] DOTA2 [nodata] | Monaspa vs 4Pirates | 市價=0.845
+15:34:13 | INFO    | [4/12] VALORANT [real] | FUT Esports vs Eternal Fire | 市價=1.000
+15:34:19 | INFO    | [5/12] DOTA2 [nodata] | Daxak Club vs NS Club | 市價=1.000
+15:34:25 | INFO    | [6/12] DOTA2 [nodata] | Pandilo Brothers vs Troll Division | 市價=0.135
+15:34:30 | INFO    | [7/12] DOTA2 [nodata] | Spirit Academy vs ggsel | 市價=0.755
+15:34:38 | INFO    | [8/12] DOTA2 [partial] | Legends Gaming vs V | 市價=0.545
+15:34:46 | INFO    | [9/12] CS2 [nodata] | Team Aunkere vs Team Shadowkek | 市價=0.580
+15:34:54 | INFO    | [10/12] CS2 [nodata] | Esport Academy Copenhagen vs Invicta | 市價=0.655
+15:35:01 | INFO    | [11/12] CS2 [nodata] | 5star vs Morningstar | 市價=0.495
+15:35:07 | INFO    | [12/12] CS2 [nodata] | Lynn Vision vs Wept Xyloid Melancholy | 市價=0.835
+15:35:13 | INFO    | ========================================================================
+15:35:13 | INFO    | 預測摘要
+15:35:13 | INFO    | ========================================================================
+15:35:13 | INFO    |   [DOTA2 BO3 real] Yellow Submarine vs RISE | 市價 1.000 → 模型 0.931 (edge -0.069) | conf 0.78 | AVOID
+15:35:13 | INFO    |      Yellow Submarine 近期戰績與直接交手都明顯壓過 RISE，且市場對其系列賽勝率給到極高定價，因此 Game 1 應給予較高勝率。惟 BO3 單圖仍有隨機性與選角風險，故不推到極端值，校準在 0.84 附近...
+15:35:13 | INFO    |   [CS2 BO3 nodata] LUNTIKI vs Team Nemesis | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.35 | AVOID
+15:35:13 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 1.000 與近 30 萬美元成交量，市場明顯將 LUNTIKI 視為絕對熱門。依 BO3 換算，單圖勝率應顯著偏高，但為避免對單一價格...
+15:35:13 | INFO    |   [DOTA2 BO3 nodata] Monaspa vs 4Pirates | 市價 0.845 → 模型 0.832 (edge -0.013) | conf 0.35 | AVOID
+15:35:13 | INFO    |      本場缺乏真實近期戰績與地圖數據，只能以市場價格為主要錨點。依 BO3 系列賽勝率 0.845 粗略反推，單圖勝率約落在 0.73 至 0.75，因此取 0.74。由於沒有任何可驗證的隊伍狀態資料，confidence 僅...
+15:35:13 | INFO    |   [VALORANT BO5 real] FUT Esports vs Eternal Fire | 市價 1.000 → 模型 0.611 (edge -0.388) | conf 0.50 | AVOID
+15:35:13 | INFO    |      兩隊近 10 場同為 6 勝 4 負，但 FUT 最近直接交手以 2:1 取勝，且近期 2:0 橫掃 BBL 與 Aurora，氣勢略優。Eternal Fire 雖有 3:2 險勝 BBL 的韌性，但整體表現波動較大。...
+15:35:13 | INFO    |   [DOTA2 BO3 nodata] Daxak Club vs NS Club | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.40 | AVOID
+15:35:13 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 1.000 與高成交量，隱含 Daxak Club 具壓倒性優勢。將系列賽近乎確定的定價折算為單圖勝率時，需保留 BO3 首圖的隨機性與...
+15:35:13 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.135 → 模型 0.134 (edge -0.001) | conf 0.35 | AVOID
+15:35:13 | INFO    |      以系列賽 0.135 反推 BO3 單圖勝率約 0.23，與市場定價一致。兩隊均無真實近期戰績，無法做狀態或地圖池調整，故僅微調至 0.23 並壓低信心。資料嚴重不足，任何偏離市場的判斷都缺乏依據。
+15:35:13 | INFO    |   [DOTA2 BO3 nodata] Spirit Academy vs ggsel | 市價 0.755 → 模型 0.745 (edge -0.010) | conf 0.45 | AVOID
+15:35:13 | INFO    |      本場無真實近期戰績，僅能以 Polymarket 系列賽勝率 0.755 反推單圖勝率。依 BO3 固定單圖勝率模型，A 隊單圖勝率約 0.67，故給出接近該值的校準結果。資料品質為 nodata，信心度壓低至 0.45...
+15:35:13 | INFO    |   [DOTA2 BO3 partial] Legends Gaming vs V | 市價 0.545 → 模型 0.470 (edge -0.075) | conf 0.35 | AVOID
+15:35:13 | INFO    |      V 有可驗證的近期 7勝3負，狀態訊號偏正面；但 Legends Gaming 完全沒有真實近期戰績，無法合理校準其強度。市場系列賽價格略偏 A，換算單圖約五五波，因此將 A 單圖勝率放在 0.48 附近，並因缺失方資料...
+15:35:13 | INFO    |   [CS2 BO5 nodata] Team Aunkere vs Team Shadowkek | 市價 0.580 → 模型 0.575 (edge -0.005) | conf 0.35 | AVOID
+15:35:13 | INFO    |      本場無真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格 0.580 作為主要錨點。依 BO5 獨立地圖模型回推，單圖勝率約落在 0.54 附近。由於缺乏地圖池、陣容與狀態資訊，對單圖判斷的信心偏低，不宜過...
+15:35:13 | INFO    |   [CS2 BO3 nodata] Esport Academy Copenhagen vs Invicta | 市價 0.655 → 模型 0.619 (edge -0.036) | conf 0.35 | AVOID
+15:35:13 | INFO    |      以市場系列賽價格 0.655 反推，A 的單圖勝率約在 0.60 附近，但因本場完全沒有真實戰績與地圖數據，需向 0.5 做明顯回歸校正，故取 0.58。兩隊實力資訊不足，僅能以市場定價作為主要錨點，並保留較大不確定性。...
+15:35:13 | INFO    |   [CS2 BO3 nodata] 5star vs Morningstar | 市價 0.495 → 模型 0.500 (edge +0.005) | conf 0.30 | AVOID
+15:35:13 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，無法依狀態或地圖池做出偏離市場的調整。市場系列賽價格約 0.495，在 BO3 均衡假設下單圖勝率應接近 0.50。因資料品質為 nodata 且成交量低，判斷把握度很低。
+15:35:13 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs Wept Xyloid Melancholy | 市價 0.835 → 模型 0.832 (edge -0.003) | conf 0.42 | AVOID
+15:35:13 | INFO    |      本場無任何可驗證近期戰績或地圖數據，只能以 Polymarket 系列賽價格為主要錨點。0.835 的系列賽勝率在 BO3 下大致對應單圖約 0.74 的勝率，且 Lynn Vision 名氣與戰隊層級明顯高於資訊稀少的...
+15:35:13 | INFO    | ------------------------------------------------------------------------
+15:35:13 | INFO    | 總場次: 12 | 價值單: 0
+15:35:13 | INFO    | 平均 |edge|: 0.0586 | 最大 |edge|: 0.3881
+15:35:13 | INFO    | JSON → outputs/predictions_20261227_153320.json
+15:35:13 | INFO    | CSV  → outputs/predictions_20261227_153320.csv
+15:35:13 | INFO    | 完成 | run_id=20261227_153320 | 預測 12 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
