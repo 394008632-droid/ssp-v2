@@ -40944,3 +40944,7 @@ Run `openclaw plugins update --all` to retry.
 2026-12-27T08:28:36.680+08:00 [openclaw-weixin] weixin getUpdates error (3/3): TypeError: fetch failed type=unknown description=network request failed
 2026-12-27T08:28:36.681+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
 2026-12-27T08:32:30.385+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
+2026-12-27T08:38:51.408+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=536.34 outcome=ok threadId=8 isMainThread=false
+2026-12-27T08:38:51.532+08:00 [database] slow database statement engine=sqlite id=f0899172222ae93f operation=SELECT durationMs=100.85 rows=339 outcome=ok threadId=8 isMainThread=false
+2026-12-27T08:38:51.536+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=113.15 outcome=ok threadId=8 isMainThread=false
+[openclaw] log directory unavailable; records dropped (file=openclaw-2026-12-27.log): Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory.
