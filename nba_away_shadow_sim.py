@@ -53,6 +53,44 @@ def gamma_event(slug):
         return None
 
 
+_ACTIVITY_CACHE = {}
+
+
+def venue_buy_shares(funder, token_id, start_ts, end_ts):
+    """Actual BUY shares for a token from Data API v2 activity.
+
+    get_order returns null for settled V2 orders, and a canceled maker
+    can still have filled (trial #5/#8 both filled 5 then showed
+    canceled with filled_shares null). Activity is the venue record;
+    return None when it cannot be read so unknown stays unknown.
+    """
+    if not funder or not token_id:
+        return None
+    if funder not in _ACTIVITY_CACHE:
+        out = subprocess.run(
+            ["curl", "-s", "--max-time", "30", "--socks5-hostname",
+             "127.0.0.1:1080",
+             "https://data-api.polymarket.com/v2/activity"
+             f"?user={funder}&limit=500"],
+            capture_output=True, text=True)
+        try:
+            data = json.loads(out.stdout).get("data")
+        except Exception:
+            data = None
+        _ACTIVITY_CACHE[funder] = data if isinstance(data, list) else None
+    data = _ACTIVITY_CACHE[funder]
+    if data is None:
+        return None
+    total = 0.0
+    for item in data:
+        if (str(item.get("token_id")) == str(token_id)
+                and str(item.get("type") or "").upper() == "TRADE"
+                and str(item.get("side") or "").upper() == "BUY"
+                and start_ts <= float(item.get("timestamp") or 0) <= end_ts):
+            total += float(item.get("size") or 0.0)
+    return round(total, 4)
+
+
 def load_jsonl(p):
     if not p.exists():
         return []
@@ -131,6 +169,18 @@ def maintain_live_orders(rows, now):
             if row.get("filled_shares") is None:
                 row["filled_shares"] = matched or 0.0
                 changed = True
+        if (row.get("filled_shares") is None and ko is not None
+                and now >= ko and status not in ("live", "open")):
+            placed = row.get("placed_at")
+            start_ts = (datetime.fromisoformat(placed).timestamp() - 300
+                        if placed else ko.timestamp() - 86400)
+            bought = venue_buy_shares(
+                getattr(cfg, "funder", None), row.get("token_id"),
+                start_ts, ko.timestamp() + 3600)
+            if bought is not None:
+                row["filled_shares"] = bought
+                row["filled_basis"] = "actual_venue_activity"
+                changed = True
         # Cancel resting maker at/after kickoff: no in-play stale fills.
         # Only on an explicitly live status: get_order returns null for
         # settled V2 orders, and unknown must never be read as unfilled
@@ -153,7 +203,8 @@ def maintain_live_orders(rows, now):
         # not read yet (get_order returns null for settled V2 orders).
         if (sim and sim.get("outcome") and filled is not None
                 and (float(filled) > 0
-                     or status in ("invalid", "cancelled", "canceled", "expired"))):
+                     or status in ("invalid", "cancelled", "canceled", "expired")
+                     or row.get("filled_basis") == "actual_venue_activity")):
             win = sim["outcome"] == "win"
             pre = float(row.get("pre_convert_filled") or 0.0)
             pre_price = float(row.get("pre_convert_price")
