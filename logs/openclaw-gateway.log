@@ -42835,3 +42835,9 @@ Run `openclaw plugins update --all` to retry.
 2026-12-27T19:25:25.702+08:00 [gateway] startup phase: startup.maintenance.channels 155.7ms total=4906038.3ms rssMb=798.4 heapUsedMb=243.3 workers=9 workerHeapSamples=9/9 workerHeapMb=316.7 workerHeapSource=cached
 2026-12-27T19:25:25.729+08:00 [gateway] startup phase: startup.maintenance.pairing 55.7ms total=4906065.4ms rssMb=809.9 heapUsedMb=243.6 workers=10 workerHeapSamples=9/10 workerHeapMb=316.7 workerHeapSource=cached
 2026-12-27T19:25:25.734+08:00 [gateway] startup phase: post-ready.startup-maintenance 209.0ms total=4906070.2ms rssMb=811.2 heapUsedMb=243.7 workers=10 workerHeapSamples=9/10 workerHeapMb=316.7 workerHeapSource=cached
+2026-12-27T19:30:42.784+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=104.32 outcome=ok threadId=8 isMainThread=false
+2026-12-27T19:30:50.001+08:00 [event-loop] main-thread stall: elapsedMs=319 task="scheduler:cron-maintenance" taskMs=319 stallStartMs=1798371041978 stallEndMs=1798371042297 reportedAtMs=1798371050001
+2026-12-27T19:31:04.693+08:00 [security] blocked URL fetch (remote-model-catalog) targetOrigin=https://catalog.openclaw.ai reason=Blocked: resolves to private/internal/special-use IP address
+2026-12-27T19:31:04.694+08:00 [gateway] remote model catalog refresh failed; next check in 6 hours, or run openclaw models refresh
+2026-12-27T19:31:04.855+08:00 [gateway] update available (latest): v2026.12.21 (current v2026.12.15). Run: openclaw update
+2026-12-27T19:31:09.183+08:00 [cron/maintenance] Session registry maintenance completed
