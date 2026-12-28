@@ -44279,3 +44279,7 @@ Run `openclaw plugins update --all` to retry.
  | 1
 2026-12-28T09:04:35.031+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=464.85 outcome=ok threadId=8 isMainThread=false
 2026-12-28T09:27:21.282+08:00 [database] slow database statement engine=sqlite id=8f501ad33c477965 operation=PRAGMA durationMs=118.42 rows=1 outcome=ok threadId=9 isMainThread=false
+2026-12-28T09:34:36.712+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=1294.91 outcome=ok threadId=8 isMainThread=false
+2026-12-28T09:34:36.996+08:00 [database] slow database statement engine=sqlite id=f0899172222ae93f operation=SELECT durationMs=253.79 rows=339 outcome=ok threadId=8 isMainThread=false
+2026-12-28T09:34:37.012+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=285.39 outcome=ok threadId=8 isMainThread=false
+2026-12-28T09:34:37.101+08:00 [sqlite/transaction] slow SQLite transaction hold async=false callbackKind=application-transaction isMainThread=false mode=immediate pid=1914 threadId=8 transactionId=3f65e6d3-10df-41d8-b4dd-62bee51231e3 database=/home/hatch/.openclaw/state/openclaw.sqlite operation=state.planner-statistics startedAt=2026-12-28T01:34:35.393Z elapsedMs=1625 phases={"prepareMs":179,"beginMs":2,"sqlMs":1316,"hostAdmissionWaitMs":15,"databaseAdmissionWaitMs":0,"commitMs":294,"prepareCommitMs":0,"nativeCommitMs":294} thresholdMs=1000
