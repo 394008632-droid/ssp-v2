@@ -169,7 +169,13 @@ def maintain_live_orders(rows, now):
             if row.get("filled_shares") is None:
                 row["filled_shares"] = matched or 0.0
                 changed = True
-        if (row.get("filled_shares") is None and ko is not None
+        # Also venue-check a recorded 0 fill: it may have been written
+        # from a dead status alone (canceled/invalid can still have
+        # filled), and without the activity basis such rows never
+        # settle when get_order later returns null (trial #13).
+        if ((row.get("filled_shares") is None
+                or float(row.get("filled_shares") or 0.0) == 0.0)
+                and ko is not None
                 and now >= ko and status not in ("live", "open")):
             placed = row.get("placed_at")
             start_ts = (datetime.fromisoformat(placed).timestamp() - 300
