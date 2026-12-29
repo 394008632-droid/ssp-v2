@@ -54488,3 +54488,8 @@ Run `openclaw plugins update --all` to retry.
 2026-12-30T06:30:46.135+08:00 [gateway] startup phase: startup.maintenance.sessions 613.1ms total=5202917.3ms rssMb=878.1 heapUsedMb=228.3 workers=11 workerHeapSamples=10/11 workerHeapMb=356.8 workerHeapSource=cached
 2026-12-30T06:30:46.136+08:00 [gateway] startup phase: post-ready.startup-maintenance 637.2ms total=5202917.9ms rssMb=878.1 heapUsedMb=228.4 workers=11 workerHeapSamples=10/11 workerHeapMb=356.8 workerHeapSource=cached
 2026-12-30T06:33:31.033+08:00 [event-loop] main-thread stall: elapsedMs=281 task="scheduler:maintenance:session-cold-storage" taskMs=281 stallStartMs=1798583610215 stallEndMs=1798583610496 reportedAtMs=1798583611030
+2026-12-30T06:36:22.953+08:00 [security] blocked URL fetch (remote-model-catalog) targetOrigin=https://catalog.openclaw.ai reason=Blocked: resolves to private/internal/special-use IP address
+2026-12-30T06:36:22.971+08:00 [gateway] remote model catalog refresh failed; next check in 6 hours, or run openclaw models refresh
+2026-12-30T06:36:23.070+08:00 [gateway] update available (latest): v2026.12.23 (current v2026.12.15). Run: openclaw update
+2026-12-30T06:37:00.002+08:00 [event-loop] main-thread stall: elapsedMs=331 task="scheduler:cron-maintenance" taskMs=331 stallStartMs=1798583818797 stallEndMs=1798583819128 reportedAtMs=1798583820002
+2026-12-30T06:37:00.257+08:00 [cron/maintenance] Session registry maintenance completed
