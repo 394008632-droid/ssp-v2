@@ -113,20 +113,38 @@ def signal_key(row: dict) -> str:
 
 # -- state -------------------------------------------------------------------
 
+class StateCorrupt(RuntimeError):
+    """state.json exists but is unreadable/invalid: refuse to trade.
+
+    Codex audit 2026-12-29 H4: the old bare-except returned None, so a
+    corrupt file was treated as first start and rebuilt with empty
+    positions/seen, silently resetting exposure and daily-loss guards.
+    Only a MISSING file means first start (baseline)."""
+
+
 def load_state() -> dict | None:
-    if STATE_PATH.exists():
-        try:
-            return json.loads(STATE_PATH.read_text())
-        except Exception:
-            return None
-    return None
+    if not STATE_PATH.exists():
+        return None
+    try:
+        state = json.loads(STATE_PATH.read_text())
+    except Exception as exc:
+        raise StateCorrupt(f"{STATE_PATH} unreadable: {exc}") from exc
+    if (not isinstance(state, dict)
+            or not isinstance(state.get("seen"), list)
+            or not isinstance(state.get("positions"), dict)):
+        raise StateCorrupt(f"{STATE_PATH} invalid schema")
+    return state
 
 
 def save_state(state: dict) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     state["seen"] = state["seen"][-500:]
     tmp = STATE_PATH.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=1))
+    with tmp.open("w") as f:
+        f.write(json.dumps(state, indent=1))
+        f.flush()
+        import os as _os
+        _os.fsync(f.fileno())
     tmp.replace(STATE_PATH)
 
 

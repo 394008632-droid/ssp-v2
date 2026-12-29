@@ -701,7 +701,24 @@ class LiveTrader:
                 row["order_status"] = status
                 changed = True
                 continue
-            filled = float(matched) if matched is not None else float(row.get("filled_shares") or 0.0)
+            # Fail closed (Codex audit 2026-12-29 H1): a non-empty
+            # get_order dict without size_matched does NOT prove the
+            # maker is unfilled. Falling back to the stale ledger
+            # filled_shares can re-buy shares that already filled.
+            if matched is None:
+                summary["skipped"].append(
+                    f"{slug}: get_order missing size_matched; not converting")
+                continue
+            try:
+                filled = float(matched)
+            except (TypeError, ValueError):
+                summary["skipped"].append(
+                    f"{slug}: get_order size_matched unreadable; not converting")
+                continue
+            if filled < 0:
+                summary["skipped"].append(
+                    f"{slug}: get_order size_matched negative; not converting")
+                continue
             shares = float(row.get("shares", 0.0))
             remaining = round(shares - filled, 4)
             if remaining <= 0:
@@ -782,8 +799,19 @@ class LiveTrader:
                 if isinstance(resp2, dict):
                     matched2 = resp2.get("size_matched", resp2.get("sizeMatched"))
                     status2 = str(resp2.get("status") or "").strip().lower()
+                # Fail closed (H1): post-cancel dict without
+                # size_matched is unknown fill, never re-buy on the
+                # pre-cancel remainder.
+                if not isinstance(resp2, dict) or not resp2 or matched2 is None:
+                    summary["skipped"].append(
+                        f"{slug}: post-cancel fill unknown; not re-buying")
+                    continue
                 if matched2 is not None:
                     filled2 = float(matched2)
+                    if filled2 < 0:
+                        summary["skipped"].append(
+                            f"{slug}: post-cancel size_matched negative; not re-buying")
+                        continue
                     if filled2 >= shares:
                         row["order_status"] = status2 or "matched"
                         row["filled_shares"] = filled2

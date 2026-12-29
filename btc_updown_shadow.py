@@ -45,10 +45,33 @@ def log(rec):
 # price cap ask+0.02, daily-loss cap $5, stop after 50 placed.
 LIVE_STATE = OUT / "live_state.json"
 _live_client = None
+class LiveStateCorrupt(RuntimeError):
+    """live_state.json exists but is unreadable/invalid: refuse live orders.
+
+    Codex audit 2026-12-29 H2: the old bare-except returned a fresh
+    placed=0 state, so a corrupt file silently reset the 50-placed and
+    $5 daily-loss caps. Only a MISSING file initializes fresh."""
 def live_state():
-    try: return json.loads(LIVE_STATE.read_text())
-    except Exception: return {"placed": 0, "daily_pnl": {}, "positions": {}}
-def save_live(st): LIVE_STATE.write_text(json.dumps(st))
+    try:
+        raw = LIVE_STATE.read_text()
+    except FileNotFoundError:
+        return {"placed": 0, "daily_pnl": {}, "positions": {}}
+    try:
+        st = json.loads(raw)
+    except Exception as e:
+        raise LiveStateCorrupt(f"{LIVE_STATE} unreadable: {e}") from e
+    if (not isinstance(st, dict)
+            or not isinstance(st.get("placed"), int) or st["placed"] < 0
+            or not isinstance(st.get("daily_pnl"), dict)
+            or not isinstance(st.get("positions"), dict)):
+        raise LiveStateCorrupt(f"{LIVE_STATE} invalid schema: {str(st)[:120]}")
+    return st
+def save_live(st):
+    # Atomic replace so a crash mid-write cannot truncate the caps state.
+    tmp = LIVE_STATE.with_suffix(".json.tmp")
+    with tmp.open("w") as f:
+        f.write(json.dumps(st)); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, LIVE_STATE)
 def live_client():
     global _live_client
     if _live_client is None:
@@ -62,7 +85,11 @@ def live_client():
 LIVE_AMOUNT_USDC = 1.10
 def live_buy(slug, side, token, ask, _client=None, _sleep=None):
     import datetime as _dt
-    st = live_state()
+    try:
+        st = live_state()
+    except LiveStateCorrupt as e:
+        log({"type": "live_error", "slug": slug,
+             "err": f"live state corrupt, refusing order: {e}"[:200]}); return
     today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).strftime("%Y-%m-%d")
     if st["placed"] >= 50:
         log({"type": "live_skip", "slug": slug, "why": "trial_50_done"}); return
@@ -142,7 +169,12 @@ def live_buy(slug, side, token, ask, _client=None, _sleep=None):
         log({"type": "live_error", "slug": slug, "err": str(e)[:200]})
 def live_settle(slug, outcome):
     import datetime as _dt
-    st = live_state(); pos = st["positions"].pop(slug, None)
+    try:
+        st = live_state()
+    except LiveStateCorrupt as e:
+        log({"type": "live_error", "slug": slug,
+             "err": f"live state corrupt, settle not booked: {e}"[:200]}); return
+    pos = st["positions"].pop(slug, None)
     if not pos: return
     won = pos["side"] == outcome
     if not pos.get("fill_price") and pos.get("token"):
