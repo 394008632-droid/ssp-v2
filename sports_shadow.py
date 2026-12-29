@@ -257,6 +257,22 @@ def devig_two_way(odds_a: float, odds_b: float) -> tuple[float, float]:
 NBA_ALIASES = {
     "la clippers": "los angeles clippers", "la lakers": "los angeles lakers",
     "ny knicks": "new york knicks", "gs warriors": "golden state warriors",
+    # nickname-only names used in SSP ledgers -> Odds API full names
+    "hawks": "atlanta hawks", "celtics": "boston celtics", "nets": "brooklyn nets",
+    "hornets": "charlotte hornets", "bulls": "chicago bulls",
+    "cavaliers": "cleveland cavaliers", "mavericks": "dallas mavericks",
+    "nuggets": "denver nuggets", "pistons": "detroit pistons",
+    "warriors": "golden state warriors", "rockets": "houston rockets",
+    "pacers": "indiana pacers", "clippers": "los angeles clippers",
+    "lakers": "los angeles lakers", "grizzlies": "memphis grizzlies",
+    "heat": "miami heat", "bucks": "milwaukee bucks",
+    "timberwolves": "minnesota timberwolves", "pelicans": "new orleans pelicans",
+    "knicks": "new york knicks", "thunder": "oklahoma city thunder",
+    "magic": "orlando magic", "sixers": "philadelphia 76ers",
+    "76ers": "philadelphia 76ers", "suns": "phoenix suns",
+    "trail blazers": "portland trail blazers", "blazers": "portland trail blazers",
+    "kings": "sacramento kings", "spurs": "san antonio spurs",
+    "raptors": "toronto raptors", "jazz": "utah jazz", "wizards": "washington wizards",
 }
 
 
@@ -294,11 +310,11 @@ def match_sharp_event(pred: dict, events: list[dict]) -> dict | None:
     return None
 
 
-def odds_api_key() -> str | None:
+def odds_api_key(root: Path = ROOT) -> str | None:
     key = os.environ.get("ODDS_API_KEY") or os.environ.get("THE_ODDS_API_KEY")
     if key:
         return key
-    env = ROOT / ".env"
+    env = root / ".env"
     if env.exists():
         for line in env.read_text(encoding="utf-8", errors="replace").splitlines():
             m = re.match(r"\s*(?:ODDS_API_KEY|THE_ODDS_API_KEY)\s*=\s*(.+)\s*$", line)
@@ -535,7 +551,7 @@ class Shadow:
 
     # -- sharp ------------------------------------------------------------
     def sharp_cycle(self, at: datetime) -> str:
-        key = odds_api_key()
+        key = odds_api_key(self.root)
         if not key:
             if self.sharp_state.get("status") != "blocked_no_key":
                 self.sharp_state["status"] = "blocked_no_key"
@@ -555,6 +571,14 @@ class Shadow:
         if not upcoming:
             self.sharp_state["status"] = "key_present_no_upcoming_nba_signal"
             return self.sharp_state["status"]
+        # one fetch per signal (free-tier credits are scarce; verified
+        # 2026-12-29 remaining was only ~26) - no hourly refetch
+        pending = [s for s in upcoming
+                   if f"{s['slug']}|{s['side']}" not in self.sharp_state["seen"]]
+        if not pending:
+            self.sharp_state["status"] = "active_once_per_signal_dedupe"
+            return self.sharp_state["status"]
+        upcoming = pending
         started_fetch = time.monotonic()
         try:
             resp = self.client.get(ODDS_API, params={
@@ -571,7 +595,7 @@ class Shadow:
                                           "ts": iso(at), "detail": str(exc)[:200]})
             return self.sharp_state["status"]
         for sig in upcoming:
-            obs_key = f"{sig['slug']}|{sig['side']}|{iso(at)[:13]}"  # hourly dedupe
+            obs_key = f"{sig['slug']}|{sig['side']}"  # once per signal
             if obs_key in self.sharp_state["seen"]:
                 continue
             self.sharp_state["seen"][obs_key] = True
@@ -596,6 +620,7 @@ class Shadow:
         self.sharp_state["match_rate"] = (
             round(self.sharp_state["matched"] / obs, 4) if obs else None)
         self.sharp_state["status"] = "active"
+        self.sharp_state.pop("blocked_reason", None)
         return "active"
 
     def cycle(self, at: datetime | None = None) -> dict:
