@@ -10640,3 +10640,53 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
   "roi": 1.487
 }
 === round done ===
+=== esports round 2026-12-29T23:33:08Z ===
+23:33:12 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261229_233312 ===
+23:33:12 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+23:33:12 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+23:33:13 | INFO    | [CS2] API 返回 6 個事件
+23:33:15 | INFO    | [LOL] API 返回 0 個事件
+23:33:16 | INFO    | [DOTA2] API 返回 1 個事件
+23:33:18 | INFO    | [VALORANT] API 返回 0 個事件
+23:33:18 | INFO    | 流動性過濾後: 7/7 場
+23:33:22 | INFO    | [1/7] DOTA2 [nodata] | Pandilo Brothers vs Troll Division | 市價=0.001
+23:33:26 | INFO    | [2/7] CS2 [nodata] | Mira vs underw0rld | 市價=1.000
+23:33:31 | INFO    | [3/7] CS2 [nodata] | Lynn Vision vs Wept Xyloid Melancholy | 市價=0.825
+23:33:37 | INFO    | [4/7] CS2 [nodata] | TOOBISIE vs BALU TEAM | 市價=0.860
+23:33:43 | INFO    | [5/7] CS2 [nodata] | Passion Academy vs HDC LAB | 市價=0.560
+23:33:49 | INFO    | [6/7] CS2 [nodata] | South Park vs WIMOK | 市價=0.590
+23:33:54 | INFO    | [7/7] CS2 [nodata] | OldMix vs TheChampionGG | 市價=0.590
+23:33:59 | INFO    | ========================================================================
+23:33:59 | INFO    | 預測摘要
+23:33:59 | INFO    | ========================================================================
+23:33:59 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+23:33:59 | INFO    |      本場無任何真實近期戰績或地圖數據可參考，唯一有效訊號是市場價格。系列賽 A 勝僅 0.001，換算 BO3 單圖勝率約 2% 上下，故給 0.03 略高於隱含值以反映短局波動。資料嚴重不足，confidence 壓低至 ...
+23:33:59 | INFO    |   [CS2 BO3 nodata] Mira vs underw0rld | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+23:33:59 | INFO    |      市場以 1.000 定價 Mira 勝出系列賽，顯示極端一面倒的預期，故單圖勝率給予偏高值。惟兩隊均無任何真實近期戰績或地圖數據可驗證，判斷幾乎完全依賴市場價格，因此 confidence 壓低至 0.45，並將單圖勝率...
+23:33:59 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs Wept Xyloid Melancholy | 市價 0.825 → 模型 0.809 (edge -0.016) | conf 0.45 | AVOID
+23:33:59 | INFO    |      在缺乏真實戰績的情況下，只能以市場價格與隊伍名氣為主要依據。Lynn Vision 作為已知亞洲隊伍，面對資訊稀少的對手應有明顯優勢，但 0.825 的系列賽價格可能高估其實際強度。依 BO3 換算單圖勝率約 0.73，...
+23:33:59 | INFO    |   [CS2 BO3 nodata] TOOBISIE vs BALU TEAM | 市價 0.860 → 模型 0.855 (edge -0.005) | conf 0.45 | AVOID
+23:33:59 | INFO    |      本場缺乏兩隊真實近期戰績與地圖數據，只能以市場價格為主要依據。Polymarket 的 A 勝系列賽價格 0.860，按 BO3 獨立地圖模型反推單圖勝率約 0.76。因資料品質為 nodata 且成交量偏低，需對市場價...
+23:33:59 | INFO    |   [CS2 BO3 nodata] Passion Academy vs HDC LAB | 市價 0.560 → 模型 0.560 (edge -0.000) | conf 0.30 | AVOID
+23:33:59 | INFO    |      在無真實戰績資料下，只能以 Polymarket 系列賽價格 0.560 反推 BO3 單圖勝率，約落在 0.54 附近。A 略被市場看好，但成交量極低且資料品質為 nodata，因此僅給低信心並將機率限制在接近五五波。...
+23:33:59 | INFO    |   [CS2 BO3 nodata] South Park vs WIMOK | 市價 0.590 → 模型 0.575 (edge -0.015) | conf 0.30 | AVOID
+23:33:59 | INFO    |      本場無任何真實近期戰績、地圖勝率或球員資訊，唯一可用訊號是 Polymarket 的 0.59 系列賽價格。以 BO3 獨立地圖模型反推，單圖勝率約 0.55-0.56，但成交量僅 10，價格雜訊大，故向 0.5 適度收...
+23:33:59 | INFO    |   [CS2 BO3 nodata] OldMix vs TheChampionGG | 市價 0.590 → 模型 0.590 (edge -0.000) | conf 0.30 | AVOID
+23:33:59 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，只能以 Polymarket 系列賽價格 0.59 反推單圖勝率約 0.56。成交量極低使價格參考價值有限，因此不做偏離市場的調整。信心度設低以反映資料嚴重不足。
+23:33:59 | INFO    | ------------------------------------------------------------------------
+23:33:59 | INFO    | 總場次: 7 | 價值單: 0
+23:33:59 | INFO    | 平均 |edge|: 0.0195 | 最大 |edge|: 0.0500
+23:33:59 | INFO    | JSON → outputs/predictions_20261229_233312.json
+23:33:59 | INFO    | CSV  → outputs/predictions_20261229_233312.csv
+23:33:59 | INFO    | 完成 | run_id=20261229_233312 | 預測 7 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
