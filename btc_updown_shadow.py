@@ -41,6 +41,83 @@ def log(rec):
     rec["ts"] = time.time()
     with LOG.open("a") as f: f.write(json.dumps(rec) + "\n")
 
+# v6 live $1 execution test (user decision 2026-12-29): FAK ~$1.10/order,
+# price cap ask+0.02, daily-loss cap $5, stop after 50 placed.
+LIVE_STATE = OUT / "live_state.json"
+_live_client = None
+def live_state():
+    try: return json.loads(LIVE_STATE.read_text())
+    except Exception: return {"placed": 0, "daily_pnl": {}, "positions": {}}
+def save_live(st): LIVE_STATE.write_text(json.dumps(st))
+def live_client():
+    global _live_client
+    if _live_client is None:
+        import sys as _sys
+        _sys.path.insert(0, str(ROOT / "src"))
+        from soccer_signal_pipeline.config import load_settings
+        from soccer_signal_pipeline.live_trading import LiveTrader
+        settings = load_settings(ROOT / "config" / "default.yaml")
+        _live_client = LiveTrader(settings.live, OUT). _get_client()
+    return _live_client
+def live_buy(slug, side, token, ask):
+    import datetime as _dt
+    st = live_state()
+    today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).strftime("%Y-%m-%d")
+    if st["placed"] >= 50:
+        log({"type": "live_skip", "slug": slug, "why": "trial_50_done"}); return
+    if st["daily_pnl"].get(today, 0) <= -5:
+        log({"type": "live_skip", "slug": slug, "why": "daily_loss_cap"}); return
+    if slug in st["positions"]:
+        log({"type": "live_skip", "slug": slug, "why": "already_position"}); return
+    shares = round(1.10 / ask, 2)
+    cap = round(min(ask + 0.02, 0.72), 2)
+    try:
+        from py_clob_client_v2.clob_types import OrderArgsV2, OrderType, PartialCreateOrderOptions
+        client = live_client()
+        resp = None; last = None
+        for route in ("position_id", "token_id"):
+            try:
+                resp = client.create_and_post_order(
+                    OrderArgsV2(**{route: token, "price": cap, "size": shares, "side": "BUY"}),
+                    PartialCreateOrderOptions(version=2, neg_risk=None),
+                    order_type=OrderType.FAK)
+                if isinstance(resp, dict) and (resp.get("orderID") or resp.get("orderId")): break
+                last = RuntimeError(f"no order id: {resp!r}")
+            except Exception as e:
+                last = e
+                if not any(x in str(e).lower() for x in ("signature", "version", "invalid order")): break
+        if not (isinstance(resp, dict) and (resp.get("orderID") or resp.get("orderId"))):
+            raise RuntimeError(str(last))
+        oid = resp.get("orderID") or resp.get("orderId")
+        time.sleep(1.0)
+        matched = None
+        try:
+            o = client.get_order(oid)
+            if isinstance(o, dict):
+                m = o.get("size_matched", o.get("sizeMatched"))
+                if m is not None: matched = float(m)
+        except Exception: pass
+        st = live_state(); st["placed"] += 1
+        if matched:
+            st["positions"][slug] = {"side": side, "shares": matched, "cap": cap, "ask": ask, "order_id": oid}
+        save_live(st)
+        log({"type": "live_order", "slug": slug, "side": side, "ask": ask, "cap": cap,
+             "shares_req": shares, "shares_filled": matched, "order_id": oid, "placed": st["placed"]})
+    except Exception as e:
+        log({"type": "live_error", "slug": slug, "err": str(e)[:200]})
+def live_settle(slug, outcome):
+    import datetime as _dt
+    st = live_state(); pos = st["positions"].pop(slug, None)
+    if not pos: return
+    won = pos["side"] == outcome
+    pnl = round(pos["shares"] * ((1 - pos["cap"]) if won else -pos["cap"]), 4)
+    today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).strftime("%Y-%m-%d")
+    st["daily_pnl"][today] = round(st["daily_pnl"].get(today, 0) + pnl, 4)
+    save_live(st)
+    log({"type": "live_settle", "slug": slug, "side": pos["side"], "won": won,
+         "shares": pos["shares"], "cap": pos["cap"], "pnl_cap_basis": pnl,
+         "daily_pnl": st["daily_pnl"][today]})
+
 def prior_signals():
     """slug -> signal rec, so a restart mid-window does not re-signal."""
     out = {}
@@ -292,6 +369,8 @@ def main():
                                    "bucket": int(ask*10)/10, "trace": w["trace"][-30:]}
                             w[sig_type] = rec
                             log(rec)
+                            if sig_type == "signal":
+                                live_buy(w["slug"], side, w["tokens"][0] if side == "Up" else w["tokens"][1], ask)
                             break
             # move finished windows to pending, settle from Gamma
             for key in [k for k in windows if k[1]+k[0] <= now]:
@@ -335,6 +414,7 @@ def main():
                                     "pnl_ps" + name: round((1 - sig["ask"] if won else -sig["ask"])
                                                 - sig.get("fee_ps", FEE_RATE*sig["ask"]*(1-sig["ask"])), 4)})
                 log(rec)
+                live_settle(slug, outcome)
                 if rec.get("est_err") is not None:
                     med = statistics.median(basis_errs[-20:]) if len(basis_errs) >= 5 else rec["est_err"]
                     if abs(rec["est_err"] - med) <= 15:  # reject sampling outliers
