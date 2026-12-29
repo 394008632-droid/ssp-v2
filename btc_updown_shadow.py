@@ -89,19 +89,41 @@ def live_buy(slug, side, token, ask):
         if not (isinstance(resp, dict) and (resp.get("orderID") or resp.get("orderId"))):
             raise RuntimeError(str(last))
         oid = resp.get("orderID") or resp.get("orderId")
-        time.sleep(1.0)
-        matched = None
+        # Actual fill price is the point of this test: capture it from the
+        # post response (taking/making amounts) or get_order, never assume
+        # the cap. Retry get_order: a single 1s check can miss the match
+        # and would drop the position (daily-loss cap + redeem tracking).
+        matched = None; fill_price = None
         try:
-            o = client.get_order(oid)
-            if isinstance(o, dict):
-                m = o.get("size_matched", o.get("sizeMatched"))
-                if m is not None: matched = float(m)
+            taking = float(resp.get("takingAmount") or 0)
+            making = float(resp.get("makingAmount") or 0)
+            if taking > 0 and making > 0:
+                matched, fill_price = taking, round(making / taking, 4)
         except Exception: pass
+        for _ in range(5):
+            if matched is not None: break
+            time.sleep(2.0)
+            try:
+                o = client.get_order(oid)
+                if isinstance(o, dict):
+                    m = o.get("size_matched", o.get("sizeMatched"))
+                    if m is not None:
+                        matched = float(m)
+                        # o["price"] is the limit (cap), not avg fill: skip.
+            except Exception: pass
         st = live_state(); st["placed"] += 1
-        if matched:
-            st["positions"][slug] = {"side": side, "shares": matched, "cap": cap, "ask": ask, "order_id": oid}
+        fill_unknown = matched is None
+        if matched or fill_unknown:
+            # Unknown fill: record at requested size/cap (conservative for
+            # the daily-loss cap) rather than losing the position entirely.
+            st["positions"][slug] = {"side": side,
+                "shares": matched if matched else shares, "cap": cap, "ask": ask,
+                "fill_price": fill_price, "fill_unknown": fill_unknown,
+                "token": token, "order_id": oid}
         save_live(st)
         log({"type": "live_order", "slug": slug, "side": side, "ask": ask, "cap": cap,
+             "fill_price": fill_price, "fill_unknown": fill_unknown,
+             "slippage_vs_ask": round(fill_price - ask, 4) if fill_price else None,
              "shares_req": shares, "shares_filled": matched, "order_id": oid, "placed": st["placed"]})
     except Exception as e:
         log({"type": "live_error", "slug": slug, "err": str(e)[:200]})
@@ -110,12 +132,23 @@ def live_settle(slug, outcome):
     st = live_state(); pos = st["positions"].pop(slug, None)
     if not pos: return
     won = pos["side"] == outcome
-    pnl = round(pos["shares"] * ((1 - pos["cap"]) if won else -pos["cap"]), 4)
+    if not pos.get("fill_price") and pos.get("token"):
+        try:
+            from py_clob_client_v2.clob_types import TradeParams
+            for tr in live_client().get_trades(TradeParams(asset_id=pos["token"])) or []:
+                if pos.get("order_id") in (tr.get("taker_order_id"), tr.get("order_id")):
+                    pos["fill_price"] = float(tr["price"]); break
+        except Exception: pass
+    entry = pos.get("fill_price") or pos["cap"]
+    fee = FEE_RATE * entry * (1 - entry) * pos["shares"]
+    pnl = round(pos["shares"] * ((1 - entry) if won else -entry) - fee, 4)
     today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).strftime("%Y-%m-%d")
     st["daily_pnl"][today] = round(st["daily_pnl"].get(today, 0) + pnl, 4)
     save_live(st)
     log({"type": "live_settle", "slug": slug, "side": pos["side"], "won": won,
-         "shares": pos["shares"], "cap": pos["cap"], "pnl_cap_basis": pnl,
+         "shares": pos["shares"], "cap": pos["cap"], "ask": pos.get("ask"),
+         "fill_price": pos.get("fill_price"), "fill_unknown": pos.get("fill_unknown", False),
+         "pnl": pnl, "pnl_basis": "fill_price" if pos.get("fill_price") else "cap_assumed",
          "daily_pnl": st["daily_pnl"][today]})
 
 def prior_signals():
