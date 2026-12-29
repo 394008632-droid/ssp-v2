@@ -29,14 +29,15 @@ OUT = ROOT / "btc"; OUT.mkdir(exist_ok=True)
 LOG = Path(os.environ.get("BTC_SHADOW_LOG") or OUT / "shadow.jsonl")
 PROXY = "socks5://127.0.0.1:1080"
 SYMBOL = "BTCUSDC"
-# v5 (2026-12-23): 15m only, edge>=0.10; v3 stopped (524 settled ROI -4.8%, 5m Up -15.9%)
-EDGE_MIN, P_LO, P_HI, TAIL_S = 0.10, 0.30, 0.70, 60
+# v6 (2026-12-29): 15m, edge>=0.10, trend-aligned only, ask>=0.40; judge 100 settled
+# v5 stopped at 182 settled ROI +2.1% (trend subset +14%, counter-trend -21.6%, ask<0.4 -17.5%)
+EDGE_MIN, P_LO, P_HI, TAIL_S = 0.10, 0.40, 0.70, 60
 FEE_RATE = 0.05
 
 def phi(x): return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 def log(rec):
-    rec.setdefault("v", 5)
+    rec.setdefault("v", 6)
     rec["ts"] = time.time()
     with LOG.open("a") as f: f.write(json.dumps(rec) + "\n")
 
@@ -189,7 +190,7 @@ def main():
     except FileNotFoundError:
         pass
     basis = lambda: statistics.median(basis_errs[-20:]) if len(basis_errs) >= 3 else 0.0
-    log({"type": "start", "v": 5, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
+    log({"type": "start", "v": 6, "symbol": SYMBOL, "sigma_1m": f.sigma_1m,
          "basis": round(basis(), 2), "basis_n": len(basis_errs),
          "prior_signals": len(seen_signals)})
     last_hb = 0.0
@@ -273,7 +274,7 @@ def main():
                         tilt = depth_bid/(depth_bid+depth_ask) if depth_bid+depth_ask else 0.5
                         edge = fair - ask
                         fee = FEE_RATE * ask * (1 - ask)
-                        if edge >= EDGE_MIN and P_LO <= ask <= P_HI:
+                        if edge >= EDGE_MIN and P_LO <= ask <= P_HI and (side == "Up") == (factors["mom_5m"] > 0):
                             rec = {"type": sig_type, "tf": tf, "slug": w["slug"],
                                    "side": side, "ask": ask, "bid": bid,
                                    "fair": round(fair, 4), "edge": round(edge, 4),
