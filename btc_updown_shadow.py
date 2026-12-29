@@ -59,7 +59,8 @@ def live_client():
         settings = load_settings(ROOT / "config" / "default.yaml")
         _live_client = LiveTrader(settings.live, OUT). _get_client()
     return _live_client
-def live_buy(slug, side, token, ask):
+LIVE_AMOUNT_USDC = 1.10
+def live_buy(slug, side, token, ask, _client=None, _sleep=None):
     import datetime as _dt
     st = live_state()
     today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).strftime("%Y-%m-%d")
@@ -69,16 +70,26 @@ def live_buy(slug, side, token, ask):
         log({"type": "live_skip", "slug": slug, "why": "daily_loss_cap"}); return
     if slug in st["positions"]:
         log({"type": "live_skip", "slug": slug, "why": "already_position"}); return
-    shares = round(1.10 / ask, 2)
+    # Amount-based market buy, NOT share-based limit order: the venue
+    # rejects market buys whose maker amount (shares x cap) has >2
+    # decimals ("invalid amounts", 2026-12-29 first live attempt).
+    # MarketOrderArgsV2 amount=1.10 keeps maker at exactly $1.10 (2dp)
+    # and the builder rounds taker shares to 4dp. shares_est is only
+    # for the unknown-fill fallback record, never sent to the venue.
+    amount = LIVE_AMOUNT_USDC
+    shares_est = round(amount / ask, 4)
     cap = round(min(ask + 0.02, 0.72), 2)
+    sleep = _sleep or time.sleep
     try:
-        from py_clob_client_v2.clob_types import OrderArgsV2, OrderType, PartialCreateOrderOptions
-        client = live_client()
+        from py_clob_client_v2.clob_types import MarketOrderArgsV2, OrderType, PartialCreateOrderOptions
+        client = _client or live_client()
         resp = None; last = None
         for route in ("position_id", "token_id"):
             try:
-                resp = client.create_and_post_order(
-                    OrderArgsV2(**{route: token, "price": cap, "size": shares, "side": "BUY"}),
+                resp = client.create_and_post_market_order(
+                    MarketOrderArgsV2(**{route: token, "amount": amount,
+                                         "price": cap, "side": "BUY",
+                                         "order_type": OrderType.FAK}),
                     PartialCreateOrderOptions(version=2, neg_risk=None),
                     order_type=OrderType.FAK)
                 if isinstance(resp, dict) and (resp.get("orderID") or resp.get("orderId")): break
@@ -102,7 +113,7 @@ def live_buy(slug, side, token, ask):
         except Exception: pass
         for _ in range(5):
             if matched is not None: break
-            time.sleep(2.0)
+            sleep(2.0)
             try:
                 o = client.get_order(oid)
                 if isinstance(o, dict):
@@ -114,17 +125,19 @@ def live_buy(slug, side, token, ask):
         st = live_state(); st["placed"] += 1
         fill_unknown = matched is None
         if matched or fill_unknown:
-            # Unknown fill: record at requested size/cap (conservative for
+            # Unknown fill: record at estimated size/cap (conservative for
             # the daily-loss cap) rather than losing the position entirely.
             st["positions"][slug] = {"side": side,
-                "shares": matched if matched else shares, "cap": cap, "ask": ask,
+                "shares": matched if matched else shares_est, "cap": cap, "ask": ask,
+                "amount": amount,
                 "fill_price": fill_price, "fill_unknown": fill_unknown,
                 "token": token, "order_id": oid}
         save_live(st)
         log({"type": "live_order", "slug": slug, "side": side, "ask": ask, "cap": cap,
              "fill_price": fill_price, "fill_unknown": fill_unknown,
              "slippage_vs_ask": round(fill_price - ask, 4) if fill_price else None,
-             "shares_req": shares, "shares_filled": matched, "order_id": oid, "placed": st["placed"]})
+             "amount": amount, "shares_req_est": shares_est,
+             "shares_filled": matched, "order_id": oid, "placed": st["placed"]})
     except Exception as e:
         log({"type": "live_error", "slug": slug, "err": str(e)[:200]})
 def live_settle(slug, outcome):
