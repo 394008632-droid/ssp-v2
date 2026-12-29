@@ -29,6 +29,8 @@ KNOWN = {
     "0xfa3b313affbcbd34120f4a2f63bf2897e9ea59ce",  # tuesdaycoffee
     "0x45f15151ab1e522481361a59e2dba91671fe904d",
     "0x71e04ffee15e8f1b023ba211d9e8720c5d72b2f5",
+    "0x8d173f2e562a49791c1c2d06ebcc7813a5257ee3",  # Amiree (shadow, found 2026-12-24)
+    "0xd81bda7215453a7436d04fc24aeb9d954366ab61",  # omgbrowtf (abandoned 2026-12-24)
 }
 
 def get(url: str):
