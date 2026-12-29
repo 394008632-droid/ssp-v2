@@ -6878,3 +6878,50 @@
 [32m04:36:09[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 51 order(s)[0m
 [32m04:36:09[0m | [1mINFO   [0m | [1mcycle 4: 9 match(es) in window, 0 due for analysis (discovery+settle took 38s)[0m
 [32m04:36:09[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m05:04:07[0m | [1mINFO   [0m | [1mloop start: window 24h, every 1800s, unlimited cycle(s)[0m
+[32m05:04:11[0m | [1mINFO   [0m | [1mfound 9 match(es) within 24h (swept 1 tags)[0m
+[32m05:04:44[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 51 order(s)[0m
+[32m05:04:45[0m | [1mINFO   [0m | [1mcycle 1: 9 match(es) in window, 3 due for analysis (discovery+settle took 38s)[0m
+[32m05:04:45[0m | [1mINFO   [0m | [1mMavericks vs Heat skipped: already has a prediction (no model calls)[0m
+[32m05:04:46[0m | [1mINFO   [0m | [1mresolved NBA event nba-bkn-por-2026-12-29 -> {'home': 'nba-bkn-por-2026-12-29', 'away': 'nba-bkn-por-2026-12-29'}[0m
+[32m05:04:48[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m05:04:48[0m | [33m[1mWARNING[0m | [33m[1mstats fetch failed espn_nba_standings.json: <urlopen error Tunnel connection failed: 407 Proxy Authentication Required>[0m
+[32m05:04:48[0m | [33m[1mWARNING[0m | [33m[1mstats espn_nba_standings.json: using stale cache (3.1h old)[0m
+[32m05:04:48[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m05:04:56[0m | [1mINFO   [0m | [1mstats ok in 7434 ms[0m
+[32m05:04:56[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Tunnel connection failed: 407 Proxy Authentication Required>[0m
+[32m05:04:56[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries: using stale cache (6.0h old, 26 teams)[0m
+[32m05:04:59[0m | [1mINFO   [0m | [1minjury ok in 3429 ms[0m
+[32m05:05:21[0m | [1mINFO   [0m | [1mtactics ok in 21393 ms[0m
+[32m05:05:24[0m | [1mINFO   [0m | [1mverify ok in 2947 ms[0m
+[32m05:05:24[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.060); mean used[0m
+[32m05:05:44[0m | [1mINFO   [0m | [1mreconciled in 20616 ms: confidence medium (capped at medium), max gap 0.007[0m
+[32m05:05:46[0m | [1mINFO   [0m | [1mresolved NBA event nba-bkn-por-2026-12-29 -> {'home': 'nba-bkn-por-2026-12-29', 'away': 'nba-bkn-por-2026-12-29'}[0m
+[32m05:05:48[0m | [1mINFO   [0m | [1mbook home: bid 0.7600 x16170 | ask 0.7700 x43666 | mid 0.7650 | spread 0.0100[0m
+[32m05:05:48[0m | [1mINFO   [0m | [1mbook away: bid 0.2300 x43666 | ask 0.2400 x16170 | mid 0.2350 | spread 0.0100[0m
+[32m05:05:48[0m | [1mINFO   [0m | [1mchose away: model 0.320 vs entry costs, edge +0.0646 (fee 0.010 + slip 0.005), kelly 0.0300 (cap 0.030)[0m
+[32m05:05:48[0m | [1mINFO   [0m | [1msignal side=away edge=+0.0646 kelly=0.0300 confidence=medium[0m
+[32m05:05:49[0m | [1mINFO   [0m | [1mrecorded prediction: Trail Blazers vs Nets -> away @ 0.240 (edge +0.0646, conf medium)[0m
+[32m05:05:49[0m | [1mINFO   [0m | [1mTrail Blazers vs Nets -> away edge +0.0646 (kicks off in 5.9h)[0m
+[32m05:05:50[0m | [1mINFO   [0m | [1mresolved NBA event nba-bkn-por-2026-12-29 -> {'home': 'nba-bkn-por-2026-12-29', 'away': 'nba-bkn-por-2026-12-29'}[0m
+[32m05:05:51[0m | [1mINFO   [0m | [1mlive intent (log_only): Trail Blazers vs Nets -> away @ 0.230 x 5.00 shares ($1.15)[0m
+[32m05:05:51[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-sac-2026-12-29 -> {'home': 'nba-phi-sac-2026-12-29', 'away': 'nba-phi-sac-2026-12-29'}[0m
+[32m05:05:53[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m05:05:53[0m | [33m[1mWARNING[0m | [33m[1mstats fetch failed espn_nba_standings.json: <urlopen error Tunnel connection failed: 407 Proxy Authentication Required>[0m
+[32m05:05:53[0m | [33m[1mWARNING[0m | [33m[1mstats espn_nba_standings.json: using stale cache (3.1h old)[0m
+[32m05:05:53[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m05:05:56[0m | [1mINFO   [0m | [1mstats ok in 2963 ms[0m
+[32m05:05:56[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries fetch failed: <urlopen error Tunnel connection failed: 407 Proxy Authentication Required>[0m
+[32m05:05:56[0m | [33m[1mWARNING[0m | [33m[1mespn nba injuries: using stale cache (6.0h old, 26 teams)[0m
+[32m05:06:02[0m | [1mINFO   [0m | [1minjury ok in 5606 ms[0m
+[32m05:06:11[0m | [1mINFO   [0m | [1mtactics ok in 8683 ms[0m
+[32m05:06:14[0m | [1mINFO   [0m | [1mverify ok in 3529 ms[0m
+[32m05:06:14[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.126); mean used[0m
+[32m05:06:32[0m | [1mINFO   [0m | [1mreconciled in 18280 ms: confidence low (capped at medium), max gap 0.115[0m
+[32m05:06:34[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-sac-2026-12-29 -> {'home': 'nba-phi-sac-2026-12-29', 'away': 'nba-phi-sac-2026-12-29'}[0m
+[32m05:06:37[0m | [1mINFO   [0m | [1mbook home: bid 0.2300 x24599 | ask 0.2400 x17287 | mid 0.2350 | spread 0.0100[0m
+[32m05:06:37[0m | [1mINFO   [0m | [1mbook away: bid 0.7600 x17287 | ask 0.7700 x24599 | mid 0.7650 | spread 0.0100[0m
+[32m05:06:37[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m05:06:37[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0181 kelly=0.0000 confidence=low[0m
+[32m05:06:37[0m | [1mINFO   [0m | [1mKings vs 76ers -> no trade[0m
+[32m05:06:37[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
