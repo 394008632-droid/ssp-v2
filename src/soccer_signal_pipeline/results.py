@@ -72,6 +72,9 @@ class Prediction:
     # agent and whether both teams matched. None = pre-feed era.
     stats_source: str = ""
     stats_matched: bool | None = None
+    # Injury-feed provenance (2026-12-29 M2); None = pre-meta era.
+    injuries_source: str = ""
+    injuries_matched: bool | None = None
 
     @property
     def resolved(self) -> bool:
@@ -202,6 +205,8 @@ def record_prediction(
         model_tag=_tactics_model(diagnostics),
         stats_source=str((getattr(diagnostics, "stats_meta", None) or {}).get("source", "")),
         stats_matched=(getattr(diagnostics, "stats_meta", None) or {}).get("matched"),
+        injuries_source=str((getattr(diagnostics, "injuries_meta", None) or {}).get("source", "")),
+        injuries_matched=(getattr(diagnostics, "injuries_meta", None) or {}).get("matched"),
     )
     save_predictions(path, [*existing, prediction])
     logger.bind(slug=slug).info(

@@ -104,6 +104,7 @@ class AnalysisState:
 
     stats: StatsResult | BasketballStatsResult | None = None
     stats_meta: dict = field(default_factory=dict)
+    injuries_meta: dict = field(default_factory=dict)
     injury: InjuryResult | None = None
     tactics: TacticsResult | None = None
     verify: VerifyResult | None = None
@@ -232,7 +233,8 @@ def _run_data_layer(
     )
     state.injury = _run_one(  # type: ignore[assignment]
         state, "injury", req, fail_fast, pairs,
-        lambda p: run_injury(p, req, state.stats, sport=settings.sport),
+        lambda p: run_injury(p, req, state.stats, sport=settings.sport,
+                             meta_out=state.injuries_meta),
     )
     return state
 
@@ -581,6 +583,7 @@ def _diagnostics(
         divergence_per_side=dict(consensus.divergence),
         markets=markets,
         stats_meta=dict(state.stats_meta),
+        injuries_meta=dict(state.injuries_meta),
     )
 
 

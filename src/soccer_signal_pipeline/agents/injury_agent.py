@@ -17,6 +17,7 @@ def run(
     *,
     competition: str = "unknown",
     sport: Sport = "soccer",
+    meta_out: dict | None = None,
 ) -> InjuryResult:
     """Report absences, expected starters and the overall availability trend.
 
@@ -38,13 +39,17 @@ def run(
     context = match_context(match, competition)
     context["stats_block"] = _context_stats(upstream) if upstream else "No statistics report available."
     if sport == "soccer":
-        from ..injuries_api import injuries_block
-        context["injuries_block"] = injuries_block(
+        from ..injuries_api import injuries_block_with_meta
+        context["injuries_block"], meta = injuries_block_with_meta(
             match.home_team, match.away_team, match.polymarket_slug)
+        if meta_out is not None:
+            meta_out.update(meta)
     elif sport == "nba":
-        from ..injuries_api import espn_nba_injuries_block
-        context["injuries_block"] = espn_nba_injuries_block(
+        from ..injuries_api import espn_nba_injuries_block_with_meta
+        context["injuries_block"], meta = espn_nba_injuries_block_with_meta(
             match.home_team, match.away_team)
+        if meta_out is not None:
+            meta_out.update(meta)
     else:
         context["injuries_block"] = "No injury data for this sport."
     prompt = clamp_prompt(render_prompt("injury", context, sport=sport))

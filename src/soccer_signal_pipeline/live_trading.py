@@ -95,6 +95,7 @@ from urllib.parse import urlparse
 from ._compat import logger
 from .config import LiveCfg
 from .models import MarketSnapshot, _Strict
+from .order_lock import cross_line_order_lock
 from .results import PREDICTIONS_NAME, Prediction, load_predictions
 
 LIVE_ORDERS_NAME = "live_orders.jsonl"
@@ -469,19 +470,27 @@ class LiveTrader:
             )
             self._append(intent)
             return intent
-        return self._on_signal_live(
-            prediction,
-            snapshot,
-            token_id,
-            is_position=is_position,
-            limit=limit,
-            size=size,
-            shares=shares,
-            would_fill=would_fill,
-            below_min_shares=below_min_shares,
-            below_min_value=below_min_value,
-            note=note,
-        )
+        # M1: serialize duplicate/cross-line check + placement +
+        # ledger append against other lines and the copy-trader.
+        try:
+            with cross_line_order_lock(self.out_dir):
+                return self._on_signal_live(
+                    prediction,
+                    snapshot,
+                    token_id,
+                    is_position=is_position,
+                    limit=limit,
+                    size=size,
+                    shares=shares,
+                    would_fill=would_fill,
+                    below_min_shares=below_min_shares,
+                    below_min_value=below_min_value,
+                    note=note,
+                )
+        except TimeoutError as exc:
+            # Fail closed: no order rather than risk a stacked duplicate.
+            self.log.error("live order skipped for {}: {}", prediction.slug, exc)
+            return None
 
     def reconcile(self, slugs: list[str] | None = None) -> dict[str, Any]:
         """Refresh placed orders' status/fills; write realised P&L once settled.

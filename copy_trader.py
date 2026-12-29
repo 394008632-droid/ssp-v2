@@ -148,6 +148,44 @@ def save_state(state: dict) -> None:
     tmp.replace(STATE_PATH)
 
 
+def reserve_pending(state: dict, row: dict, side: str,
+                    shares: float, limit: float) -> None:
+    """Persist order intent BEFORE sending (Codex audit 2026-12-29 H3).
+
+    Crash window: place_fak -> ledger/save. If the process dies after
+    the venue fills but before save_state, restart would re-copy the
+    same signal. The intent (with signal_key already in seen) is
+    fsynced to state.json first; on restart an unconfirmed intent is
+    never re-sent, it is parked in pending_unconfirmed for manual
+    venue reconciliation. Only active when main() enables the journal
+    (unit tests calling handle_buy directly must not write real state).
+    """
+    state["pending_intent"] = {
+        "signal_key": signal_key(row), "wallet": row.get("_wallet"),
+        "token_id": str(row.get("token_id")), "side": side,
+        "shares": shares, "limit": limit, "slug": row.get("slug"),
+        "title": row.get("title"), "reserved_at": now_iso(),
+    }
+    if state.get("_pending_journal"):
+        save_state(state)
+
+
+def clear_pending(state: dict) -> None:
+    state.pop("pending_intent", None)
+
+
+def reconcile_pending_on_start(state: dict) -> dict | None:
+    """Park a leftover pending intent; never re-send its signal."""
+    pending = state.pop("pending_intent", None)
+    if not pending:
+        return None
+    key = pending.get("signal_key")
+    if key and key not in state["seen"]:
+        state["seen"].append(key)
+    state.setdefault("pending_unconfirmed", []).append(pending)
+    return pending
+
+
 def append_ledger(entry: dict) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with LEDGER_PATH.open("a") as f:
@@ -365,6 +403,11 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     if age > MAX_SIGNAL_AGE_S:
         entry["result"] = "skipped_stale_signal"
         return entry
+    if state.get("pending_intent"):
+        # Previous order outcome unknown (crash/error after reserve):
+        # fail closed until restart reconciliation parks it.
+        entry["result"] = "skipped_pending_unconfirmed"
+        return entry
     spec = TARGET_SPEC.get(row.get("_wallet"), {"shares": BASE_SHARES, "max_his_price": MAX_HIS_PRICE})
     if his > spec["max_his_price"]:
         entry["result"] = "skipped_poor_risk_reward"
@@ -411,8 +454,10 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
         return entry
     limit = max(tick, math.floor(cap / tick) * tick)
     limit = round(min(limit, 1 - tick), 4)
+    reserve_pending(state, row, "BUY", shares, limit)
     placed = trader.place_fak(token, "BUY", limit, shares)
     filled = trader.filled_shares(placed["order_id"], shares)
+    clear_pending(state)
     entry.update({"result": "placed" if filled > 0 else "placed_no_fill",
                   "order_id": placed["order_id"], "status": placed["status"],
                   "limit": limit, "shares": shares, "filled_shares": filled,
@@ -447,6 +492,9 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
     if entry["signal_age_s"] > MAX_SIGNAL_AGE_S:
         entry["result"] = "skipped_stale_signal"
         return entry
+    if state.get("pending_intent"):
+        entry["result"] = "skipped_pending_unconfirmed"
+        return entry
     pos = state["positions"].get(token)
     if not pos or pos["shares"] <= 0:
         entry["result"] = "skipped_no_position"
@@ -461,8 +509,10 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
         return entry
     shares = float(pos["shares"])
     limit = round(max(tick, math.floor(floor / tick) * tick), 4)
+    reserve_pending(state, row, "SELL", shares, limit)
     placed = trader.place_fak(token, "SELL", limit, shares)
     filled = trader.filled_shares(placed["order_id"], shares)
+    clear_pending(state)
     pnl = filled * (bid - pos["avg_cost"])
     entry.update({"result": "placed" if filled > 0 else "placed_no_fill",
                   "order_id": placed["order_id"], "status": placed["status"],
@@ -519,7 +569,16 @@ def main() -> int:
     once = "--once" in sys.argv
     http = Http()
     trader = CopyTrader(http)
-    state = load_state()
+    try:
+        state = load_state()
+    except StateCorrupt as exc:
+        # Fail closed (H4): never rebuild guards from a corrupt file.
+        # Exit loudly; watchdog heartbeat staleness surfaces it.
+        log(f"FATAL state corrupt, refusing to trade: {exc}")
+        append_ledger({"ts": now_iso(), "action": "error",
+                       "result": "state_corrupt_refusing_to_trade",
+                       "error": str(exc)})
+        return 2
     if state is None:
         rows = fetch_activity(http, limit=100)
         state = {"seen": [signal_key(r) for r in rows], "positions": {},
@@ -541,6 +600,14 @@ def main() -> int:
         log(f"resumed: {len(state['positions'])} open copy position(s), "
             f"exposure ${open_exposure(state):.2f}, "
             f"realized today ${realized_today(state):.2f}")
+    state["_pending_journal"] = True
+    pending = reconcile_pending_on_start(state)
+    if pending:
+        append_ledger({"ts": now_iso(), "action": "pending_unconfirmed",
+                       "result": "not_resent_needs_venue_reconciliation",
+                       **pending})
+        log(f"WARNING pending intent from before restart parked, NOT "
+            f"re-sent, needs venue reconciliation: {pending}")
     backfill_realized_by_wallet(state)
     save_state(state)
     last_settle = 0.0
@@ -557,12 +624,22 @@ def main() -> int:
             for row in fresh:
                 state["seen"].append(signal_key(row))
                 try:
-                    if row.get("side") == "BUY":
-                        entry = handle_buy(trader, state, row)
-                    elif row.get("side") == "SELL":
-                        entry = handle_sell(trader, state, row)
-                    else:
-                        continue
+                    # M1: same cross-process lock as model lines, so
+                    # model_line_holds check + placement cannot race a
+                    # model-line order on the same token.
+                    from soccer_signal_pipeline.order_lock import (
+                        cross_line_order_lock)
+                    with cross_line_order_lock(ROOT):
+                        if row.get("side") == "BUY":
+                            entry = handle_buy(trader, state, row)
+                        elif row.get("side") == "SELL":
+                            entry = handle_sell(trader, state, row)
+                        else:
+                            continue
+                        # Persist positions/seen before releasing the
+                        # lock, else a model line could check state
+                        # in the gap and stack the same token.
+                        save_state(state)
                 except Exception as exc:
                     entry = {"ts": now_iso(), "action": "error",
                              "title": row.get("title"), "side": row.get("side"),

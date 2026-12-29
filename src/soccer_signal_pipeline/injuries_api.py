@@ -282,38 +282,69 @@ def bsd_absences_lines(home_team: str, away_team: str, date_str: str) -> list[st
     return lines
 
 
-def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
-    """Formatted real-injury block for the prompt, or a no-data line."""
+def injuries_block_with_meta(home_team: str, away_team: str,
+                             slug: str | None) -> tuple[str, dict]:
+    """Injury block + provenance meta (Codex audit 2026-12-29 M2).
+
+    Meta records which sources returned rows and whether each team
+    matched, so an all-empty/unmatched feed is distinguishable from
+    "no absences" in diagnostics. Degradation behaviour unchanged:
+    failures still return a no-data line, never block the pipeline.
+    """
+    meta: dict = {"source": "api_football+fpl+bsd", "matched": False,
+                  "matched_home": False, "matched_away": False,
+                  "rows": 0, "entries": 0}
     fpl_lines = fpl_absences_lines(home_team, away_team)
+    meta["fpl_entries"] = len(fpl_lines)
     m = re.search(r"(\d{4}-\d{2}-\d{2})$", slug or "")
     if not m:
-        return "\n".join(fpl_lines) or "No injury data (match date unknown)."
+        meta["reason"] = "no_date_in_slug"
+        if fpl_lines:
+            meta.update(matched=True, entries=len(fpl_lines))
+        return "\n".join(fpl_lines) or "No injury data (match date unknown).", meta
     rows = _fetch_injuries(m.group(1))
+    meta["rows"] = len(rows)
     if not rows:
         extra = []
         bsd_lines = bsd_absences_lines(home_team, away_team, m.group(1))
+        meta["bsd_entries"] = len(bsd_lines)
         if bsd_lines:
             extra.append("BSD absence data:\n" + "\n".join(bsd_lines))
         if fpl_lines:
             extra.append("FPL absence data (Premier League):\n" + "\n".join(fpl_lines))
         if extra:
-            return "\n".join(extra)
-        return "No API-Football injury data returned for this date."
+            meta.update(matched=True,
+                        entries=len(bsd_lines) + len(fpl_lines),
+                        reason="api_football_empty_fallback_used")
+            return "\n".join(extra), meta
+        meta["reason"] = "all_sources_empty"
+        return "No API-Football injury data returned for this date.", meta
     lines = []
-    for team in (home_team, away_team):
+    for key, team in (("matched_home", home_team), ("matched_away", away_team)):
         hits = [r for r in rows if _team_matches((r.get("team") or {}).get("name", ""), team)]
+        meta[key] = bool(hits)
+        meta["entries"] += len(hits)
         if not hits:
             lines.append(f"{team}: no absences listed by API-Football.")
             continue
         for r in hits:
-            p = r.get("player") or {}
+            pl = r.get("player") or {}
             lines.append(
-                f"{team}: {p.get('name')} - {p.get('type')}, {p.get('reason')}"
+                f"{team}: {pl.get('name')} - {pl.get('type')}, {pl.get('reason')}"
             )
+    meta["matched"] = bool(meta["matched_home"] and meta["matched_away"])
+    if not meta["matched"]:
+        meta["reason"] = "team_unmatched"
     if fpl_lines:
         lines.append("FPL absence data (Premier League):")
         lines.extend(fpl_lines)
-    return "\n".join(lines)
+        meta["entries"] += len(fpl_lines)
+    return "\n".join(lines), meta
+
+
+def injuries_block(home_team: str, away_team: str, slug: str | None) -> str:
+    """Formatted real-injury block for the prompt, or a no-data line."""
+    return injuries_block_with_meta(home_team, away_team, slug)[0]
 
 
 ESPN_NBA_INJURIES_URL = (
@@ -410,15 +441,23 @@ def _fetch_espn_nba_injuries() -> list[dict]:
         return []
 
 
-def espn_nba_injuries_block(home_team: str, away_team: str) -> str:
-    """Formatted ESPN NBA injury block for the prompt, or a no-data line."""
+def espn_nba_injuries_block_with_meta(home_team: str,
+                                      away_team: str) -> tuple[str, dict]:
+    """ESPN NBA injury block + provenance meta (M2, see soccer version)."""
+    meta: dict = {"source": "espn_nba_injuries", "matched": False,
+                  "matched_home": False, "matched_away": False,
+                  "rows": 0, "entries": 0}
     rows = _fetch_espn_nba_injuries()
+    meta["rows"] = len(rows)
     if not rows:
-        return "No ESPN injury data returned."
+        meta["reason"] = "feed_empty"
+        return "No ESPN injury data returned.", meta
     lines = []
-    for team in (home_team, away_team):
+    for key, team in (("matched_home", home_team), ("matched_away", away_team)):
         hits = [r for r in rows if _team_matches(r.get("displayName", ""), team)]
+        meta[key] = bool(hits)
         entries = [e for r in hits for e in (r.get("injuries") or [])]
+        meta["entries"] += len(entries)
         if not entries:
             lines.append(f"{team}: no absences listed by ESPN.")
             continue
@@ -429,4 +468,11 @@ def espn_nba_injuries_block(home_team: str, away_team: str) -> str:
             if len(comment) > 160:
                 comment = comment[:157] + "..."
             lines.append(f"{team}: {athlete} - {status}. {comment}".rstrip())
-    return "\n".join(lines)
+    meta["matched"] = bool(meta["matched_home"] and meta["matched_away"])
+    if not meta["matched"]:
+        meta["reason"] = "team_unmatched"
+    return "\n".join(lines), meta
+
+
+def espn_nba_injuries_block(home_team: str, away_team: str) -> str:
+    return espn_nba_injuries_block_with_meta(home_team, away_team)[0]
