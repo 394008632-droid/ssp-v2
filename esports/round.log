@@ -10375,3 +10375,46 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
 13:33:47 | WARNING | AI 呼叫失敗 (attempt 1/3): Expecting value: line 1 column 1 (char 0)
 13:33:55 | INFO    | [3/9] DOTA2 [nodata] | Pandilo Brothers vs Troll Division | 市價=0.001
 13:34:02 | INFO    | [4/9] CS2 [nodata] | NEXT vs Esport Academy Copenhagen | 市價=0.045
+13:34:07 | INFO    | [5/9] CS2 [nodata] | Prestige Academy vs Bad Beavers | 市價=0.170
+13:34:13 | INFO    | [6/9] CS2 [nodata] | Lynn Vision vs Wept Xyloid Melancholy | 市價=0.805
+13:34:18 | INFO    | [7/9] CS2 [nodata] | Esport Academy Copenhagen vs OldMix | 市價=0.590
+13:34:26 | INFO    | [8/9] CS2 [nodata] | KOMANDA vs Fortress | 市價=0.790
+13:34:32 | INFO    | [9/9] CS2 [nodata] | TOOBISIE vs BALU TEAM | 市價=0.805
+13:34:37 | INFO    | ========================================================================
+13:34:37 | INFO    | 預測摘要
+13:34:37 | INFO    | ========================================================================
+13:34:37 | INFO    |   [DOTA2 BO3 partial] Zero Tenacity vs Legends Gaming | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.55 | AVOID
+13:34:37 | INFO    |      Zero Tenacity 雖有5勝5負，但近期直接敗給 Legends Gaming，且市場對其系列賽勝率定價僅0.001，顯示 B 隊優勢明顯。Legends Gaming 缺少真實近期戰績，無法精確校準，因此僅給低...
+13:34:37 | INFO    |   [DOTA2 BO3 real] PlayTime vs HULIGANI | 市價 0.000 → 模型 0.440 (edge +0.440) | conf 0.35 | AVOID
+13:34:37 | INFO    |      雙方近10場戰績接近，HULIGANI 5勝5負略優於 PlayTime 4勝6負，且 PlayTime 最近兩場連敗，因此單圖略偏向 B。不過缺乏地圖池與對手強度資訊，且市場價格 0.000 異常，不能作為強訊號。綜合...
+13:34:37 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+13:34:37 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，只能以市場價格為主要訊號。A 的系列賽勝率價格僅 0.001，理論上隱含單圖勝率遠低於 0.08，因此輸出下限 0.08。由於資料品質為 nodata，信心僅給 0.35，避免過度自信...
+13:34:37 | INFO    |   [CS2 BO3 nodata] NEXT vs Esport Academy Copenhagen | 市價 0.045 → 模型 0.050 (edge +0.005) | conf 0.35 | AVOID
+13:34:37 | INFO    |      本場缺乏雙方真實近期戰績與地圖資料，只能以市場價格為主要錨點。依 BO3 系列勝率 0.045 反推，NEXT 的單圖勝率約為 0.13。由於資料不足且市場流動性有限，判斷把握度偏低，故將單圖勝率校準在 0.13 並降低...
+13:34:37 | INFO    |   [CS2 BO3 nodata] Prestige Academy vs Bad Beavers | 市價 0.170 → 模型 0.168 (edge -0.002) | conf 0.35 | AVOID
+13:34:37 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可信訊號是市場價格。以 BO3 系列賽 0.17 反推，單圖勝率約落在 0.26，故給出貼近市場的校準值。由於缺乏戰績佐證且流動性偏低，confidence 壓低至 0.35，並保留...
+13:34:37 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs Wept Xyloid Melancholy | 市價 0.805 → 模型 0.784 (edge -0.021) | conf 0.45 | AVOID
+13:34:37 | INFO    |      本場缺乏雙方真實近期戰績與地圖數據，只能以市場價格與隊伍名氣為主。依系列賽 0.805 反推，單圖勝率約在 0.70 附近，但資料不足需下調把握度。為避免過度自信，將單圖勝率校準至 0.70，confidence 限制在...
+13:34:37 | INFO    |   [CS2 BO3 nodata] Esport Academy Copenhagen vs OldMix | 市價 0.590 → 模型 0.590 (edge -0.000) | conf 0.35 | AVOID
+13:34:37 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以市場系列賽價格作為主要錨點。將 0.590 的 BO3 系列勝率在單圖同質假設下反推，單圖勝率約為 0.56。由於資料品質為 nodata 且成交量低，判斷把握度低，不宜過度偏離...
+13:34:37 | INFO    |   [CS2 BO3 nodata] KOMANDA vs Fortress | 市價 0.790 → 模型 0.758 (edge -0.032) | conf 0.35 | AVOID
+13:34:37 | INFO    |      本場完全沒有真實近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 0.790；依 BO3 公式回推，單圖勝率約 0.70。考量成交量僅 350、流動性與資訊品質皆低，對市場價格做適度回歸修正至 0.6...
+13:34:37 | INFO    |   [CS2 BO3 nodata] TOOBISIE vs BALU TEAM | 市價 0.805 → 模型 0.809 (edge +0.004) | conf 0.42 | AVOID
+13:34:37 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以Polymarket系列賽價格為主要錨點。依BO3系列賽勝率0.805反推，單圖勝率約0.72，故給出接近該值的校準結果。因資料品質為nodata且成交量低，confidence...
+13:34:37 | INFO    | ------------------------------------------------------------------------
+13:34:37 | INFO    | 總場次: 9 | 價值單: 0
+13:34:37 | INFO    | 平均 |edge|: 0.0670 | 最大 |edge|: 0.4401
+13:34:37 | INFO    | JSON → outputs/predictions_20261229_133312.json
+13:34:37 | INFO    | CSV  → outputs/predictions_20261229_133312.csv
+13:34:37 | INFO    | 完成 | run_id=20261229_133312 | 預測 9 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
