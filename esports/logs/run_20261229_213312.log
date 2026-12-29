@@ -1,0 +1,41 @@
+2026-12-29 21:33:12,673 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261229_213312 ===
+2026-12-29 21:33:12,674 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+2026-12-29 21:33:12,674 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+2026-12-29 21:33:14,312 | INFO    | [CS2] API 返回 6 個事件
+2026-12-29 21:33:15,869 | INFO    | [LOL] API 返回 0 個事件
+2026-12-29 21:33:17,586 | INFO    | [DOTA2] API 返回 2 個事件
+2026-12-29 21:33:19,064 | INFO    | [VALORANT] API 返回 0 個事件
+2026-12-29 21:33:19,064 | INFO    | 流動性過濾後: 8/8 場
+2026-12-29 21:33:26,356 | INFO    | [1/8] DOTA2 [real] | Yellow Submarine vs Zero Tenacity | 市價=0.000
+2026-12-29 21:33:33,562 | INFO    | [2/8] DOTA2 [nodata] | Pandilo Brothers vs Troll Division | 市價=0.001
+2026-12-29 21:33:40,206 | INFO    | [3/8] CS2 [nodata] | Prestige Academy vs Bad Beavers | 市價=0.180
+2026-12-29 21:33:44,347 | INFO    | [4/8] CS2 [nodata] | Lynn Vision vs Wept Xyloid Melancholy | 市價=0.825
+2026-12-29 21:33:50,186 | INFO    | [5/8] CS2 [nodata] | TOOBISIE vs BALU TEAM | 市價=0.915
+2026-12-29 21:33:55,959 | INFO    | [6/8] CS2 [nodata] | Passion Academy vs HDC LAB | 市價=0.555
+2026-12-29 21:34:03,851 | INFO    | [7/8] CS2 [nodata] | OldMix vs TheChampionGG | 市價=0.630
+2026-12-29 21:34:07,738 | INFO    | [8/8] CS2 [nodata] | South Park vs WIMOK | 市價=0.630
+2026-12-29 21:34:15,226 | INFO    | ========================================================================
+2026-12-29 21:34:15,227 | INFO    | 預測摘要
+2026-12-29 21:34:15,227 | INFO    | ========================================================================
+2026-12-29 21:34:15,227 | INFO    |   [DOTA2 BO3 real] Yellow Submarine vs Zero Tenacity | 市價 0.000 → 模型 0.575 (edge +0.575) | conf 0.60 | AVOID
+2026-12-29 21:34:15,227 | INFO    |      根據近期真實戰績，Yellow Submarine 在近10場勝率（6勝4負）略優於 Zero Tenacity（5勝5負），且雙方最近5次交手 A 取得3勝2負的微弱優勢。然而兩隊實力接近，單圖勝率難以大幅偏離五五開，...
+2026-12-29 21:34:15,227 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.40 | AVOID
+2026-12-29 21:34:15,227 | INFO    |      市場以 0.001 定價 A 隊贏下系列賽，換算單圖勝率僅約 2%，屬於極端一面倒的對局。由於兩隊均查無真實近期戰績、地圖勝率或陣容資訊，無法提出任何支持 A 隊的實證，只能以市場價格為主要錨點。受限於 0.08 的機率...
+2026-12-29 21:34:15,227 | INFO    |   [CS2 BO3 nodata] Prestige Academy vs Bad Beavers | 市價 0.180 → 模型 0.179 (edge -0.001) | conf 0.30 | AVOID
+2026-12-29 21:34:15,227 | INFO    |      本場無任何真實近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 0.18；依 BO3 獨立地圖模型反推，單圖勝率約 0.27。由於資料品質為 nodata、成交量偏低，對 A 隊不做名氣加減，僅小幅保...
+2026-12-29 21:34:15,227 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs Wept Xyloid Melancholy | 市價 0.825 → 模型 0.821 (edge -0.004) | conf 0.45 | AVOID
+2026-12-29 21:34:15,227 | INFO    |      本場無任何真實近期戰績或地圖數據，不能編造隊伍狀態。以 Polymarket 系列賽勝率 0.825 反推 BO3 單圖勝率，在獨立假設下約為 0.73。因資料品質為 nodata 且成交量偏低，對單圖勝率的校準把握有限...
+2026-12-29 21:34:15,227 | INFO    |   [CS2 BO3 nodata] TOOBISIE vs BALU TEAM | 市價 0.915 → 模型 0.896 (edge -0.019) | conf 0.40 | AVOID
+2026-12-29 21:34:15,227 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格為主要依據。依 BO3 換算，0.915 系列賽勝率約對應 0.82 單圖勝率，但考量資料品質為 nodata 且成交量低，將單圖勝率略下調至 ...
+2026-12-29 21:34:15,227 | INFO    |   [CS2 BO3 nodata] Passion Academy vs HDC LAB | 市價 0.555 → 模型 0.555 (edge +0.000) | conf 0.35 | AVOID
+2026-12-29 21:34:15,228 | INFO    |      本場缺乏真實近期戰績與地圖數據，僅能以 Polymarket 系列賽價格 0.555 作為主要訊號。依 BO3 獨立地圖模型回推，單圖勝率約 0.537，故給予接近五五、略偏 A 的校準值。因成交量低且無數據驗證，con...
+2026-12-29 21:34:15,228 | INFO    |   [CS2 BO3 nodata] OldMix vs TheChampionGG | 市價 0.630 → 模型 0.626 (edge -0.004) | conf 0.35 | AVOID
+2026-12-29 21:34:15,228 | INFO    |      兩隊均無可驗證的近期戰績或地圖數據，唯一可用訊號是 Polymarket 系列賽價格 0.630。以獨立地圖模型反推，單圖勝率約落在 0.58-0.59，故據此校準並略微壓縮。資料品質為 nodata，判斷把握度低，co...
+2026-12-29 21:34:15,228 | INFO    |   [CS2 BO3 nodata] South Park vs WIMOK | 市價 0.630 → 模型 0.633 (edge +0.004) | conf 0.35 | AVOID
+2026-12-29 21:34:15,228 | INFO    |      本場沒有可驗證的近期戰績或地圖數據，只能以 Polymarket 系列賽價格作為主要依據。將 0.630 的 BO3 系列賽勝率反推為單圖勝率，約落在 0.59 附近，因此給予 South Park 略高於五成的單圖勝率...
+2026-12-29 21:34:15,228 | INFO    | ------------------------------------------------------------------------
+2026-12-29 21:34:15,228 | INFO    | 總場次: 8 | 價值單: 0
+2026-12-29 21:34:15,228 | INFO    | 平均 |edge|: 0.0820 | 最大 |edge|: 0.5748
+2026-12-29 21:34:15,230 | INFO    | JSON → outputs/predictions_20261229_213312.json
+2026-12-29 21:34:15,233 | INFO    | CSV  → outputs/predictions_20261229_213312.csv
+2026-12-29 21:34:15,233 | INFO    | 完成 | run_id=20261229_213312 | 預測 8 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
