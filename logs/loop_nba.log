@@ -6655,3 +6655,52 @@
 [32m01:29:36[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 50 order(s)[0m
 [32m01:29:36[0m | [1mINFO   [0m | [1mcycle 2: 9 match(es) in window, 0 due for analysis (discovery+settle took 38s)[0m
 [32m01:29:36[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m01:59:47[0m | [1mINFO   [0m | [1mfound 9 match(es) within 24h (swept 1 tags)[0m
+[32m02:00:13[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 50 order(s)[0m
+[32m02:00:13[0m | [1mINFO   [0m | [1mcycle 3: 9 match(es) in window, 3 due for analysis (discovery+settle took 37s)[0m
+[32m02:00:15[0m | [1mINFO   [0m | [1mresolved NBA event nba-chi-atl-2026-12-29 -> {'home': 'nba-chi-atl-2026-12-29', 'away': 'nba-chi-atl-2026-12-29'}[0m
+[32m02:00:17[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:00:19[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m02:00:25[0m | [1mINFO   [0m | [1mstats ok in 6038 ms[0m
+[32m02:00:31[0m | [1mINFO   [0m | [1minjury ok in 6311 ms[0m
+[32m02:00:41[0m | [1mINFO   [0m | [1mtactics ok in 9907 ms[0m
+[32m02:00:47[0m | [1mINFO   [0m | [1mverify ok in 5680 ms[0m
+[32m02:00:47[0m | [1mINFO   [0m | [1mconsensus medium (max gap 0.040)[0m
+[32m02:00:48[0m | [1mINFO   [0m | [1mresolved NBA event nba-chi-atl-2026-12-29 -> {'home': 'nba-chi-atl-2026-12-29', 'away': 'nba-chi-atl-2026-12-29'}[0m
+[32m02:00:51[0m | [1mINFO   [0m | [1mbook home: bid 0.6500 x31357 | ask 0.6600 x32613 | mid 0.6550 | spread 0.0100[0m
+[32m02:00:51[0m | [1mINFO   [0m | [1mbook away: bid 0.3400 x32613 | ask 0.3500 x31357 | mid 0.3450 | spread 0.0100[0m
+[32m02:00:51[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:00:51[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0062 kelly=0.0000 confidence=medium[0m
+[32m02:00:51[0m | [1mINFO   [0m | [1mHawks vs Bulls -> no trade[0m
+[32m02:00:53[0m | [1mINFO   [0m | [1mresolved NBA event nba-orl-cha-2026-12-29 -> {'home': 'nba-orl-cha-2026-12-29', 'away': 'nba-orl-cha-2026-12-29'}[0m
+[32m02:00:55[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:00:55[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m02:00:58[0m | [1mINFO   [0m | [1mstats ok in 2791 ms[0m
+[32m02:00:59[0m | [33m[1mWARNING[0m | [33m[1mmodel 'meta-llama/llama-4-maverick' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
+[32m02:01:05[0m | [1mINFO   [0m | [1minjury ok in 7167 ms[0m
+[32m02:01:15[0m | [1mINFO   [0m | [1mtactics ok in 10164 ms[0m
+[32m02:01:20[0m | [1mINFO   [0m | [1mverify ok in 4257 ms[0m
+[32m02:01:20[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.246); mean used[0m
+[32m02:01:40[0m | [1mINFO   [0m | [1mreconciled in 20080 ms: confidence low (capped at medium), max gap 0.155[0m
+[32m02:01:42[0m | [1mINFO   [0m | [1mresolved NBA event nba-orl-cha-2026-12-29 -> {'home': 'nba-orl-cha-2026-12-29', 'away': 'nba-orl-cha-2026-12-29'}[0m
+[32m02:01:44[0m | [1mINFO   [0m | [1mbook home: bid 0.5100 x2143 | ask 0.5200 x55457 | mid 0.5150 | spread 0.0100[0m
+[32m02:01:44[0m | [1mINFO   [0m | [1mbook away: bid 0.4800 x55446 | ask 0.4900 x2143 | mid 0.4850 | spread 0.0100[0m
+[32m02:01:44[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:01:44[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0069 kelly=0.0000 confidence=low[0m
+[32m02:01:44[0m | [1mINFO   [0m | [1mHornets vs Magic -> no trade[0m
+[32m02:01:46[0m | [1mINFO   [0m | [1mresolved NBA event nba-lac-ind-2026-12-29 -> {'home': 'nba-lac-ind-2026-12-29', 'away': 'nba-lac-ind-2026-12-29'}[0m
+[32m02:01:48[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:01:48[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m02:01:51[0m | [1mINFO   [0m | [1mstats ok in 3087 ms[0m
+[32m02:01:58[0m | [1mINFO   [0m | [1minjury ok in 6874 ms[0m
+[32m02:02:09[0m | [1mINFO   [0m | [1mtactics ok in 10825 ms[0m
+[32m02:02:13[0m | [1mINFO   [0m | [1mverify ok in 3561 ms[0m
+[32m02:02:13[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.090); mean used[0m
+[32m02:02:29[0m | [1mINFO   [0m | [1mreconciled in 16259 ms: confidence medium (capped at medium), max gap 0.018[0m
+[32m02:02:31[0m | [1mINFO   [0m | [1mresolved NBA event nba-lac-ind-2026-12-29 -> {'home': 'nba-lac-ind-2026-12-29', 'away': 'nba-lac-ind-2026-12-29'}[0m
+[32m02:02:33[0m | [1mINFO   [0m | [1mbook home: bid 0.7600 x23947 | ask 0.7700 x6600 | mid 0.7650 | spread 0.0100[0m
+[32m02:02:33[0m | [1mINFO   [0m | [1mbook away: bid 0.2300 x6600 | ask 0.2400 x23947 | mid 0.2350 | spread 0.0100[0m
+[32m02:02:33[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m02:02:33[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0015 kelly=0.0000 confidence=medium[0m
+[32m02:02:33[0m | [1mINFO   [0m | [1mPacers vs Clippers -> no trade[0m
+[32m02:02:33[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
