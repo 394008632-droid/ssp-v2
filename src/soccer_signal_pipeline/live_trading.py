@@ -354,9 +354,17 @@ class LiveTrader:
         # on one uncalibrated signal. Cap shares so even a maker->market
         # conversion at entry+convert cap stays within the premium cap.
         if self.cfg.max_order_usdc is not None:
-            worst_price = limit + (
-                float(self.cfg.convert_price_cap_usdc) if self.cfg.maker_mode else 0.0
-            )
+            if self.cfg.maker_mode and self.cfg.convert_cap_basis == "signal_ask":
+                signal_ask = (
+                    float(snapshot.best_ask)
+                    if snapshot is not None and float(snapshot.best_ask) > 0
+                    else entry
+                )
+                worst_price = signal_ask + float(self.cfg.convert_price_cap_usdc)
+            else:
+                worst_price = limit + (
+                    float(self.cfg.convert_price_cap_usdc) if self.cfg.maker_mode else 0.0
+                )
             shares = min(shares, float(math.floor(self.cfg.max_order_usdc / worst_price)))
         size = shares * limit
         ask_size = float(snapshot.ask_size) if snapshot is not None else None
@@ -428,8 +436,11 @@ class LiveTrader:
         blocked_reason = (
             "edge_above_live_cap" if edge_over_cap
             else "price_below_live_floor" if price_below_floor
+            else self.cfg.log_only_reason if self.cfg.mode == "log_only"
             else None
         )
+        if self.cfg.mode == "log_only" and self.cfg.log_only_reason:
+            notes.append(f"log_only: {self.cfg.log_only_reason}; no live order placed")
         note = "; ".join(notes)
         if self.cfg.mode == "log_only" or blocked_reason:
             intent = LiveOrderIntent(
@@ -591,8 +602,10 @@ class LiveTrader:
         - only in live mode with maker_mode on; log-only never converts;
         - only while kickoff is in the future and within
           ``convert_to_market_minutes_before_kickoff`` minutes;
-        - skip when the ask is above entry + ``convert_price_cap_usdc``
-          (no chasing a market that ran away);
+        - skip when the ask is above signal ask + ``convert_price_cap_usdc``
+          (model-line hard cap, user 2026-12-29; no chasing);
+        - skip when model_prob - ask <= 0, so conversion cannot spend the
+          whole remaining edge (unless a separately approved trial opts out);
         - skip when the remainder is below the order minimums or cash
           does not cover it;
         - after kickoff nothing converts (no in-play buying on a
@@ -702,11 +715,39 @@ class LiveTrader:
             if best_ask is None:
                 summary["skipped"].append(f"{slug}: no ask on the book")
                 continue
-            cap = round(entry + cap_extra, 2)
-            if best_ask > cap:
-                summary["skipped"].append(
-                    f"{slug}: ask {best_ask:.2f} above entry+cap {cap:.2f}; leaving resting"
+            raw_signal_ask = row.get("ask_at_signal")
+            try:
+                signal_ask = float(raw_signal_ask) if raw_signal_ask is not None else entry
+            except (TypeError, ValueError):
+                signal_ask = entry
+            if signal_ask <= 0:
+                signal_ask = entry
+            cap_base = signal_ask if self.cfg.convert_cap_basis == "signal_ask" else entry
+            cap = round(cap_base + cap_extra, 2)
+            if best_ask > cap + 1e-9:
+                reason = "convert_ask_above_hard_cap"
+                detail = (
+                    f"ask {best_ask:.2f} above {self.cfg.convert_cap_basis}+cap "
+                    f"{cap:.2f} (signal ask {signal_ask:.2f}, entry {entry:.2f})"
                 )
+                row["convert_blocked_reason"] = reason
+                row["convert_blocked_detail"] = detail
+                row["convert_blocked_at"] = _now_iso()
+                changed = True
+                summary["skipped"].append(f"{slug}: {reason}: {detail}; leaving resting")
+                continue
+            remaining_edge = float(prediction.model_prob) - best_ask
+            if self.cfg.convert_require_positive_remaining_edge and remaining_edge <= 1e-12:
+                reason = "convert_no_remaining_edge"
+                detail = (
+                    f"model_prob {float(prediction.model_prob):.4f} - ask "
+                    f"{best_ask:.2f} = {remaining_edge:+.4f} <= 0"
+                )
+                row["convert_blocked_reason"] = reason
+                row["convert_blocked_detail"] = detail
+                row["convert_blocked_at"] = _now_iso()
+                changed = True
+                summary["skipped"].append(f"{slug}: {reason}: {detail}; leaving resting")
                 continue
             cost = round(remaining * best_ask, 4)
             if remaining < MIN_SHARES or cost < MIN_ORDER_VALUE_USDC:
@@ -801,6 +842,9 @@ class LiveTrader:
                 )
                 continue
             old_id = str(row["order_id"])
+            row.pop("convert_blocked_reason", None)
+            row.pop("convert_blocked_detail", None)
+            row.pop("convert_blocked_at", None)
             row["converted_from_order_id"] = old_id
             row["order_id"] = new_id
             if isinstance(response, dict) and response.get("status"):

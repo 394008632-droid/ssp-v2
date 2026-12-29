@@ -68,9 +68,10 @@ def _log_only_cfg(settings) -> LiveCfg:
 
 
 def test_config_defaults(settings) -> None:
-    # Production default.yaml is LIVE since the 2026-12-06 flip.
+    # User 2026-12-29 paused soccer live; analysis/sim records continue.
     assert settings.live.enabled is True
-    assert settings.live.mode == "live"
+    assert settings.live.mode == "log_only"
+    assert settings.live.log_only_reason == "soccer_live_paused_user_20261229"
     assert settings.live.shares_per_order == 20.0
     # Funder wallet + verified cash are set in default.yaml (2026-12-07:
     # $24.47 via the sig_type=3 balance read + Ryan's screenshot).
@@ -89,9 +90,11 @@ def test_config_defaults(settings) -> None:
     assert settings.live.maker_mode is True
     # Maker-to-market conversion is ON in production (Ryan decided
     # 2026-12-10): a resting order still unfilled 30 min before kickoff is
-    # cancelled and re-bought at the best ask, capped at entry + $0.02.
+    # cancelled and re-bought at the best ask, hard-capped at signal ask + $0.01.
     assert settings.live.convert_to_market_minutes_before_kickoff == 30.0
-    assert settings.live.convert_price_cap_usdc == 0.02
+    assert settings.live.convert_price_cap_usdc == 0.01
+    assert settings.live.convert_cap_basis == "signal_ask"
+    assert settings.live.convert_require_positive_remaining_edge is True
     # User 2026-12-19: soccer single-order premium cap $7.
     assert settings.live.max_order_usdc == 7.0
 
@@ -102,6 +105,9 @@ def test_log_only_records_intent(tmp_path: Path, settings) -> None:
     intent = trader.on_signal(_prediction(), snapshot, token_id="12345")
     assert intent is not None
     assert intent.mode == "log_only"
+    assert intent.order_id is None
+    assert intent.blocked_reason == "soccer_live_paused_user_20261229"
+    assert "no live order placed" in intent.note
     # Maker mode is on in production: the limit rests 1 tick below the ask
     # (ask 0.425 -> limit 0.41), so it does not fill at placement and pays
     # no taker fee if filled later.
@@ -1303,16 +1309,21 @@ def _convert_setup(
     filled: float = 0.0,
     shares: float = 20.0,
     already_converted: bool = False,
+    signal_ask: float | None = None,
+    model_prob: float = 0.4875,
+    **cfg_overrides: object,
 ) -> tuple[FakeClobClient, LiveTrader, datetime]:
     """A resting maker row + prediction, ready for convert_due_makers."""
     fake = FakeClobClient()
     fake.set_book("tok-1", ask)
-    trader = _live_trader(tmp_path, fake, maker_mode=True, starting_cash_usdc=100.0)
+    trader = _live_trader(
+        tmp_path, fake, maker_mode=True, starting_cash_usdc=100.0, **cfg_overrides
+    )
     now = datetime.now(tz=UTC)
     kickoff = (now + timedelta(minutes=kickoff_minutes)).isoformat()
     save_predictions(
         tmp_path / PREDICTIONS_NAME,
-        [_prediction(slug="x", entry_price=entry, kickoff=kickoff)],
+        [_prediction(slug="x", entry_price=entry, model_prob=model_prob, kickoff=kickoff)],
     )
     fake.orders["fake-order-0"] = {
         "id": "fake-order-0",
@@ -1330,6 +1341,8 @@ def _convert_setup(
         "size_usdc": shares * 0.42,
         "shares": shares,
         "filled_shares": filled,
+        "ask_at_signal": entry if signal_ask is None else signal_ask,
+        "model_prob": model_prob,
     }
     if already_converted:
         fields["converted_from_order_id"] = "fake-order-older"
@@ -1389,14 +1402,53 @@ def test_convert_skipped_after_kickoff(tmp_path: Path) -> None:
 
 
 def test_convert_skipped_when_ask_above_cap(tmp_path: Path) -> None:
-    """Ask 0.46 vs entry 0.43 + $0.02 cap: leave the order resting, no chasing."""
+    """Ask 0.46 vs signal ask 0.43 + $0.01 hard cap: leave resting."""
     fake, trader, now = _convert_setup(tmp_path, kickoff_minutes=20, ask=0.46)
     summary = trader.convert_due_makers(now=now)
     assert summary["converted"] == 0
     assert fake.cancelled == []
     assert fake.posted == []
     assert len(summary["skipped"]) == 1
-    assert "above entry+cap" in summary["skipped"][0]
+    assert "convert_ask_above_hard_cap" in summary["skipped"][0]
+    assert _read_intents(tmp_path)[0]["convert_blocked_reason"] == "convert_ask_above_hard_cap"
+
+
+def test_convert_hard_cap_uses_signal_ask_not_entry(tmp_path: Path) -> None:
+    """Entry 0.45 would allow 0.45 under old logic; signal ask 0.43 caps at 0.44."""
+    fake, trader, now = _convert_setup(
+        tmp_path, kickoff_minutes=20, entry=0.45, signal_ask=0.43, ask=0.45
+    )
+    summary = trader.convert_due_makers(now=now)
+    assert summary["converted"] == 0
+    assert fake.cancelled == [] and fake.posted == []
+    assert "convert_ask_above_hard_cap" in summary["skipped"][0]
+
+
+def test_convert_skipped_when_no_remaining_edge(tmp_path: Path) -> None:
+    """Ask within cap but model_prob == ask: conversion would spend all edge."""
+    fake, trader, now = _convert_setup(
+        tmp_path, kickoff_minutes=20, entry=0.43, signal_ask=0.43,
+        ask=0.44, model_prob=0.44,
+    )
+    summary = trader.convert_due_makers(now=now)
+    assert summary["converted"] == 0
+    assert fake.cancelled == [] and fake.posted == []
+    assert "convert_no_remaining_edge" in summary["skipped"][0]
+    assert _read_intents(tmp_path)[0]["convert_blocked_reason"] == "convert_no_remaining_edge"
+
+
+def test_convert_reverse_trial_override_preserves_entry_cap(tmp_path: Path) -> None:
+    """Reverse-away opt-out keeps entry+0.02 and does not add remaining-edge gate."""
+    fake, trader, now = _convert_setup(
+        tmp_path, kickoff_minutes=20, entry=0.43, signal_ask=0.43,
+        ask=0.45, model_prob=0.44,
+        convert_price_cap_usdc=0.02,
+        convert_cap_basis="entry",
+        convert_require_positive_remaining_edge=False,
+    )
+    summary = trader.convert_due_makers(now=now)
+    assert summary["converted"] == 1
+    assert float(fake.posted[0].price) == pytest.approx(0.45)
 
 
 def test_convert_skipped_when_already_converted(tmp_path: Path) -> None:

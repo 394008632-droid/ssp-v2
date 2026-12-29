@@ -123,7 +123,11 @@ def maintain_live_orders(rows, now):
         cfg = settings.live.model_copy(update={
             "maker_mode": True,
             "convert_to_market_minutes_before_kickoff": CONVERT_WINDOW_MINUTES,
-            "convert_price_cap_usdc": CONVERT_CAP_USDC})
+            "convert_price_cap_usdc": CONVERT_CAP_USDC,
+            # Preserve the approved reverse-away trial spec; the 2026-12-29
+            # model-line hard cap does not change its count or conversion rule.
+            "convert_cap_basis": "entry",
+            "convert_require_positive_remaining_edge": False})
         trader = LiveTrader(cfg, OUT_DIR)
         client = trader._get_client()
     except Exception as exc:
@@ -352,7 +356,10 @@ def main():
                         "maker_mode": True, "tiered_sizing": False,
                         "max_daily_loss_usdc": 10.0,
                         "max_open_exposure_usdc": 20.0,
-                        "convert_price_cap_usdc": CONVERT_CAP_USDC})
+                        "convert_price_cap_usdc": CONVERT_CAP_USDC,
+                        # Preserve approved reverse-away trial spec (see above).
+                        "convert_cap_basis": "entry",
+                        "convert_require_positive_remaining_edge": False})
                     trader = LiveTrader(cfg, OUT_DIR)
                     tokens = json.loads(m.get("clobTokenIds") or "[]")
                     pred = Prediction(

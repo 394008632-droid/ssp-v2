@@ -201,7 +201,8 @@ live:
   # per bet is 20 x the entry price: $7.00-$13.00 across the 0.35-0.65 entry
   # band, $7.80 at 0.39. 20 shares clears the >= 5-share minimum everywhere.
   enabled: true
-  mode: live
+  mode: log_only  # user 2026-12-29: pause soccer live, keep analysis/sim records
+  log_only_reason: soccer_live_paused_user_20261229
   shares_per_order: 20.0
   tiered_sizing: true  # Ryan 2026-12-13: edge x confidence table, 5-40 shares
   max_order_usdc: 7.0  # user 2026-12-19: single soccer order premium cap $7 (Bristol City 40sh/$14 lesson)
@@ -216,9 +217,9 @@ live:
   # decided 2026-12-10, maker first, convert to market 30 min before
   # kickoff if unfilled: a resting order still unfilled 30 min before
   # kickoff is cancelled and re-bought at the best ask (taker), capped at
-  # entry + $0.02; past the cap it stays resting (no chasing), and after
+  # signal ask + $0.01 and model_prob > ask; past that it stays resting, and after
   # kickoff nothing converts.
   convert_to_market_minutes_before_kickoff: 30.0
-  convert_price_cap_usdc: 0.02
+  convert_price_cap_usdc: 0.01  # user 2026-12-29 hard cap: ask <= signal ask + 0.01
   max_daily_loss_usdc: 35.0  # Ryan 2026-12-13 tiered sizing trial
   max_open_exposure_usdc: 90.0  # Ryan 2026-12-13 tiered sizing trial

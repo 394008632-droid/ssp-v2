@@ -323,6 +323,9 @@ class LiveCfg(BaseModel):
 
     enabled: bool = True
     mode: Literal["log_only", "live"] = "log_only"
+    # When a line is deliberately paused in log_only mode, record this
+    # machine-readable reason on every intent (user 2026-12-29 soccer pause).
+    log_only_reason: str | None = None
     shares_per_order: float = Field(default=10.0, ge=5.0)
     # Tiered sizing (Ryan 2026-12-13): per-bet shares by edge band x
     # confidence, 5-40 shares, live trial. When on, shares_per_order is
@@ -359,12 +362,18 @@ class LiveCfg(BaseModel):
     # order enters the conversion window this close to kickoff. A conversion
     # buys the unfilled remainder at the current best ask (limit order at
     # the ask, so it fills immediately as a taker and never pays more than
-    # the ask) and is capped at entry + convert_price_cap_usdc: if the ask
-    # ran past the cap the order stays resting (no chasing). Each row
+    # the ask) and is capped at signal ask + convert_price_cap_usdc: if
+    # the ask ran past the cap the order stays resting (no chasing). Each row
     # converts at most once (converted_from_order_id); after kickoff nothing
     # converts (no in-play buying on a pre-match signal).
     convert_to_market_minutes_before_kickoff: float = Field(default=30.0, gt=0)
-    convert_price_cap_usdc: float = Field(default=0.02, ge=0)
+    convert_price_cap_usdc: float = Field(default=0.01, ge=0)
+    # Hard conversion cap basis (user 2026-12-29): model lines may convert
+    # only at ask <= signal ask + cap and only while model_prob - ask > 0.
+    # The reverse-away trial explicitly overrides both to preserve its
+    # previously approved entry+0.02 / hard-coded-edge specification.
+    convert_cap_basis: Literal["signal_ask", "entry"] = "signal_ask"
+    convert_require_positive_remaining_edge: bool = True
     max_daily_loss_usdc: float = Field(default=20.0, gt=0)
     max_open_exposure_usdc: float = Field(default=50.0, gt=0)
     # REQUIRED in live mode: the funding wallet address (the wallet whose

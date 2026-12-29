@@ -3,7 +3,7 @@
 Ryan 2026-12-11 08:50: NBA maker orders convert like soccer
 ("开球前半小时没成交就转市价，跟足球一样").
 Reuses LiveTrader.convert_due_makers() with the soccer live config
-(maker_mode, 30-min window, entry+$0.05 cap) against the NBA
+(maker_mode, 30-min window, signal-ask+$0.01 hard cap) against the NBA
 signals dir, so the NBA predictions ledger and live_orders rows are used.
 Idempotent: a converted row is never converted again; rows outside the
 window or past kickoff are skipped. Safe to run every 10 minutes.
@@ -20,7 +20,7 @@ from soccer_signal_pipeline.live_trading import LiveTrader
 
 
 def main() -> int:
-    settings = load_settings(ROOT / "config" / "nba.yaml")  # NBA cap entry+0.05 (Ryan 2026-12-14)
+    settings = load_settings(ROOT / "config" / "nba.yaml")  # NBA hard cap signal ask+0.01 (user 2026-12-29)
     trader = LiveTrader(settings.live, ROOT / "signals_nba")
     summary = trader.convert_due_makers()
     print(f"NBA convert: {summary}")
