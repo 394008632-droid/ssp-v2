@@ -1,4 +1,4 @@
-# 体育影子测量（2026-12-29 用户拍板，审计顺序执行）
+# 体育影子测量（2026-12-29 用户拍板，审计顺序执行；H1 同日 21:15 批准）
 
 只读、不下单、不改实盘逻辑/仓位/价带/护栏。足球实盘继续 log_only；
 NBA 主线/反向试错/跟单规格原样；停机线不拉起。
@@ -38,3 +38,25 @@ NBA 主线/反向试错/跟单规格原样；停机线不拉起。
 - 接通后记录：Pinnacle h2h 去水 `sharp_fair`、匹配率、抓取延迟、
   `ask_minus_sharp_fair`，并可与 CLV 汇总 join 看预测力；只对照不改下单
 - 匹配/去水骨架已用 fixture 测试覆盖（`match_sharp_event`/`devig_two_way`）
+
+## 4. H1 NBA 总分 Under 无条件影子（2026-12-29 21:15 CST 用户批准）
+- 背景：Ronaldinfung 逆向（`Ronaldinfung信号逆向-20261229.md`）——几乎只买
+  NBA 总分 Under、赛前约 20 分钟、价 0.45–0.571、CLV≈0；假设 Polymarket
+  NBA 总分 Under 系统性低估。H1 验证无条件 Under 本身是否有正期望，
+  同时给跟单做对照组。只读记录，绝不下单。
+- 文件：`under_h1/under_h1_log.jsonl`、`under_h1/state.json`
+- 发现：每 10 分钟扫 Gamma `nba` tag，登记未来 48 小时内每场
+  `nba-xxx-yyy-YYYY-MM-DD`（endDate=开赛时间）
+- 主线：全场 `sportsMarketType=totals` 中 Under 价最接近 0.50 的一条
+  （并列取成交量大者），与 alternate lines 区分
+- 记录：赛前 35–25 分钟窗口首次成功记录 Under bid/ask/mid、总分线、
+  slug、开赛时间、距开赛分钟数（一场一条，去重）；赛前 7–3 分钟再记
+  t5 快照作收盘代理，CLV = t5 mid − t30 ask。窗口错过记 missing+reason，
+  绝不补价
+- 合格组：t30 ask ≤ 0.55；ask > 0.55 照记为不合格对照组
+- 结算：开赛 +3 小时后查 Gamma 市场结算（Under 赢/输/void），平 10 股
+  按 t30 ask 算理论盈亏/ROI；state.json 汇总全样本/合格/不合格三组
+  胜率、均价、ROI、平均 CLV 与 missing 数
+- 判定线：50 已结算初判、100 正式；合格组 ROI>0 且平均 CLV≥0 才谈
+  实盘讨论；50 已结算时合格 ROI<-10% 或平均 CLV<-0.01 则 H1 否决
+  （判定线同时写在 state.json `judgement_lines`）

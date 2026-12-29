@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sports_shadow import (  # noqa: E402
     Shadow, ab_evaluate, derive_fill_status, devig_two_way, flat_pnl,
-    match_sharp_event,
+    match_sharp_event, parse_total_settlement, pick_main_total,
 )
 
 NOW = datetime(2026, 12, 29, 2, 45, tzinfo=UTC)
@@ -126,3 +126,102 @@ def test_end_to_end_snapshot_and_ab(tmp_path):
     assert shadow.sharp_state["status"] in ("blocked_no_key", "active",
                                             "key_present_no_upcoming_nba_signal")
     _ = sig
+
+
+def _total_market(line, under_price, volume=100):
+    return {"slug": f"nba-chi-atl-2026-12-29-total-{str(line).replace('.', 'pt')}",
+            "sportsMarketType": "totals", "line": line,
+            "outcomes": '["Over", "Under"]',
+            "outcomePrices": json.dumps([str(1 - under_price), str(under_price)]),
+            "clobTokenIds": json.dumps([f"over{line}", f"under{line}"]),
+            "volumeNum": volume}
+
+
+def test_h1_pick_main_total_and_settlement():
+    markets = [_total_market(228.5, 0.39), _total_market(232.5, 0.475, 4815),
+               _total_market(234.5, 0.525),
+               {"slug": "x-1h-total", "sportsMarketType": "first_half_totals",
+                "line": 112.5, "outcomes": '["Over", "Under"]',
+                "outcomePrices": '["0.5", "0.5"]',
+                "clobTokenIds": '["a", "b"]'}]
+    main = pick_main_total(markets)
+    assert main["line"] == 232.5 and main["under_token_id"] == "under232.5"
+    assert pick_main_total([]) is None
+    won = {**_total_market(232.5, 1.0), "closed": True}
+    assert parse_total_settlement(won)["under_won"] is True
+    lost = {**_total_market(232.5, 0.0), "closed": True}
+    assert parse_total_settlement(lost)["under_won"] is False
+    void = {**_total_market(232.5, 0.5), "closed": True}
+    assert parse_total_settlement(void)["outcome"] == "void"
+    assert parse_total_settlement(_total_market(232.5, 0.5)) is None
+
+
+class H1FakeClient:
+    """Gamma discovery/event/market + CLOB book, all mocked; no orders."""
+
+    def __init__(self, tipoff):
+        self.tipoff = tipoff
+        self.book_calls = 0
+
+    def get(self, url, params=None, timeout=None):
+        params = params or {}
+        if url.endswith("/book"):
+            self.book_calls += 1
+            # t30 ask 0.50 (qualified), t5 mid 0.52 -> CLV +0.02
+            if self.book_calls == 1:
+                return FakeResp({"bids": [{"price": "0.48", "size": "100"}],
+                                 "asks": [{"price": "0.50", "size": "100"}]})
+            return FakeResp({"bids": [{"price": "0.51", "size": "100"}],
+                             "asks": [{"price": "0.53", "size": "100"}]})
+        if url.endswith("/events") and params.get("tag_slug") == "nba":
+            return FakeResp([{"slug": "nba-chi-atl-2026-12-29",
+                              "title": "Bulls vs. Hawks",
+                              "endDate": self.tipoff.isoformat()},
+                             {"slug": "nba-mvp-2026", "title": "MVP",
+                              "endDate": self.tipoff.isoformat()}])
+        if url.endswith("/events") and params.get("slug"):
+            return FakeResp([{"slug": params["slug"], "markets": [
+                _total_market(228.5, 0.39), _total_market(232.5, 0.475, 4815),
+                _total_market(236.5, 0.57)]}])
+        if url.endswith("/markets"):
+            return FakeResp([{**_total_market(232.5, 1.0), "closed": True}])
+        raise AssertionError(url)
+
+
+def test_h1_end_to_end_record_t5_settle(tmp_path):
+    tipoff = NOW + timedelta(minutes=30)
+    shadow = Shadow(root=tmp_path, client=H1FakeClient(tipoff))
+    shadow.state["started_at"] = NOW.isoformat()
+    out = shadow.h1_cycle(NOW)  # inside 35-25m t30 window
+    assert out["discovered"] == 1 and out["recorded"] == 1
+    game = shadow.h1_state["games"]["nba-chi-atl-2026-12-29"]
+    assert game["line"] == 232.5
+    assert game["t30"]["ask"] == 0.50 and game["t30"]["qualified"] is True
+    assert game["t30"]["minutes_to_tipoff"] == 30.0
+    # dedupe: same window again does not re-record
+    shadow.h1_cycle(NOW + timedelta(minutes=1))
+    assert shadow.client.book_calls == 1
+    # t5 window
+    shadow.h1_cycle(tipoff - timedelta(minutes=5))
+    assert game["t5"]["mid"] == 0.52
+    # settlement backfill after tipoff+3h
+    shadow.h1_cycle(tipoff + timedelta(hours=4))
+    assert game["settlement"]["under_won"] is True
+    assert game["settlement"]["flat10_pnl"] == 5.0
+    shadow.save_all()
+    summary = shadow.h1_state["summary"]
+    assert summary["qualified"]["settled"] == 1
+    assert summary["qualified"]["roi"] == 1.0
+    assert summary["qualified"]["avg_clv"] == 0.02
+    assert (tmp_path / "under_h1" / "under_h1_log.jsonl").exists()
+    assert (tmp_path / "under_h1" / "state.json").exists()
+
+
+def test_h1_missing_when_discovered_late(tmp_path):
+    tipoff = NOW + timedelta(minutes=10)  # t30 window already passed
+    shadow = Shadow(root=tmp_path, client=H1FakeClient(tipoff))
+    shadow.state["started_at"] = NOW.isoformat()
+    shadow.h1_cycle(NOW)
+    game = shadow.h1_state["games"]["nba-chi-atl-2026-12-29"]
+    assert game["t30"]["source"] == "missing"
+    assert game["t30"]["missing_reason"] == "discovered_after_window"

@@ -14,6 +14,17 @@ Outputs (all under repo root):
   soccer_ab/state.json       counters + judgement lines (50 preliminary / 100 formal)
   sharp/sharp_log.jsonl      NBA sharp-anchor observations (or blocked_no_key status)
   sharp/state.json           match rate / latency / ask-sharp_fair vs CLV fields summary
+  under_h1/under_h1_log.jsonl  H1 events: game_discovered / t30_record / t5_snapshot /
+                             missing / settlement (NBA main-total Under, unconditional)
+  under_h1/state.json        registry + qualified/all summaries + judgement lines
+
+H1 (approved 2026-12-29 21:15 CST, Ronaldinfung reverse-engineering report):
+every NBA game, record the main total line Under book 35-25m before tipoff
+(first successful record in window; missed window = missing, never backfilled),
+plus a t_5 snapshot (7-3m) as closing proxy for CLV. Qualified = t30 ask<=0.55;
+ask>0.55 still recorded as ineligible control. Flat-10 theoretical PnL at t30 ask
+after Gamma settlement. Judge at 50 settled (preliminary) / 100 (formal),
+qualified-group ROI and CLV together; no live promotion below the gate.
 
 CLV definition: clv_signal = mid(t_5) - signal_ask; clv_fill = mid(t_5) - fill_price.
 Snapshot windows (actual fetch ts recorded; never backfilled with post-kickoff prices):
@@ -61,6 +72,15 @@ AB_BAND = (0.35, 0.65)
 AB_FLAT_SHARES = 10.0
 JUDGE_PRELIMINARY = 50
 JUDGE_FORMAL = 100
+# H1 NBA main-total Under shadow
+H1_T30_WINDOW = (35.0, 25.0)   # minutes before tipoff
+H1_T5_WINDOW = (7.0, 3.0)
+H1_QUALIFIED_ASK = 0.55
+H1_FLAT_SHARES = 10.0
+H1_DISCOVERY_INTERVAL_S = 600.0
+H1_DISCOVERY_HORIZON_H = 48.0
+H1_SETTLE_AFTER_H = 3.0
+NBA_GAME_SLUG = re.compile(r"^nba-[a-z]{3}-[a-z]{3}-\d{4}-\d{2}-\d{2}$")
 
 
 def now_utc() -> datetime:
@@ -323,6 +343,60 @@ def odds_api_key(root: Path = ROOT) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- H1 Under
+def pick_main_total(markets: list[dict]) -> dict | None:
+    """Main full-game total = sportsMarketType 'totals' whose Under price is
+    closest to 0.50 (ties: higher volume). Alternate lines sit further out."""
+    best = None
+    for m in markets or []:
+        if m.get("sportsMarketType") != "totals":
+            continue
+        outcomes = _loads_maybe(m.get("outcomes"))
+        prices = _loads_maybe(m.get("outcomePrices"))
+        tokens = _loads_maybe(m.get("clobTokenIds"))
+        if "Under" not in outcomes or len(prices) != len(outcomes) \
+                or len(tokens) != len(outcomes):
+            continue
+        idx = outcomes.index("Under")
+        try:
+            under_price = float(prices[idx])
+            line = float(m["line"]) if m.get("line") is not None else None
+        except (TypeError, ValueError):
+            continue
+        if line is None:
+            continue
+        cand = {"market_slug": m.get("slug"), "line": line,
+                "under_token_id": str(tokens[idx]),
+                "under_gamma_price": under_price,
+                "volume": float(m.get("volumeNum") or 0)}
+        key = (abs(under_price - 0.5), -cand["volume"])
+        if best is None or key < best[0]:
+            best = (key, cand)
+    return best[1] if best else None
+
+
+def parse_total_settlement(market: dict) -> dict | None:
+    """Gamma market -> {outcome: under_won|over_won|void} or None if unresolved."""
+    if not market.get("closed"):
+        return None
+    outcomes = _loads_maybe(market.get("outcomes"))
+    prices = _loads_maybe(market.get("outcomePrices"))
+    if "Under" not in outcomes or len(prices) != len(outcomes):
+        return None
+    try:
+        under = float(prices[outcomes.index("Under")])
+        over = float(prices[outcomes.index("Over")]) if "Over" in outcomes else 1 - under
+    except (TypeError, ValueError):
+        return None
+    if under >= 0.99:
+        return {"outcome": "under_won", "under_won": True}
+    if over >= 0.99:
+        return {"outcome": "over_won", "under_won": False}
+    if abs(under - 0.5) < 0.01 and abs(over - 0.5) < 0.01:
+        return {"outcome": "void", "under_won": None}
+    return None  # closed but not cleanly resolved yet; retry later
+
+
 # ---------------------------------------------------------------- main cycle
 class Shadow:
     def __init__(self, root: Path = ROOT, client: Any = None):
@@ -350,6 +424,31 @@ class Shadow:
         self.sharp_state = load_state(self.sharp_state_path, {
             "started_at": self.state["started_at"], "status": "not_checked",
             "observations": 0, "matched": 0, "seen": {}})
+        self.h1_log = root / "under_h1" / "under_h1_log.jsonl"
+        self.h1_state_path = root / "under_h1" / "state.json"
+        self.h1_state = load_state(self.h1_state_path, {
+            "started_at": iso(now_utc()), "games": {},
+            "last_discovery_at": None, "summary": {},
+            "spec": {
+                "hypothesis": "Polymarket NBA main-total Under systematically "
+                              "underpriced; unconditional Under 35-25m pre-tip, "
+                              "qualified ask<=0.55 (Ronaldinfung reverse report "
+                              "2026-12-29, user approved 21:15 CST)",
+                "t30_window_min_before_tip": list(H1_T30_WINDOW),
+                "t5_window_min_before_tip": list(H1_T5_WINDOW),
+                "qualified_ask_max": H1_QUALIFIED_ASK,
+                "flat_shares": H1_FLAT_SHARES,
+                "main_line": "full-game totals market with Under price closest "
+                             "to 0.50 (ties: higher volume)",
+                "read_only": True},
+            "judgement_lines": {
+                "preliminary_settled": JUDGE_PRELIMINARY,
+                "formal_settled": JUDGE_FORMAL,
+                "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) "
+                        ">=0 at 100 settled before any live discussion; "
+                        "50 settled preliminary read only",
+                "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled "
+                             "-> H1 rejected, keep recording only if user says so"}})
 
     @property
     def client(self):
@@ -364,6 +463,9 @@ class Shadow:
         save_state(self.clv_state_path, self.state)
         save_state(self.ab_state_path, self.ab_state)
         save_state(self.sharp_state_path, self.sharp_state)
+        self.h1_state["updated_at"] = iso(now_utc())
+        self._h1_summarize()
+        save_state(self.h1_state_path, self.h1_state)
 
     # -- registration ---------------------------------------------------
     def scan_signals(self, at: datetime) -> list[dict]:
@@ -623,14 +725,195 @@ class Shadow:
         self.sharp_state.pop("blocked_reason", None)
         return "active"
 
+    # -- H1 NBA main-total Under -------------------------------------------
+    def _h1_discover(self, at: datetime) -> int:
+        last = parse_ts(self.h1_state.get("last_discovery_at"))
+        if last and (at - last).total_seconds() < H1_DISCOVERY_INTERVAL_S:
+            return 0
+        self.h1_state["last_discovery_at"] = iso(at)
+        try:
+            resp = self.client.get(f"{GAMMA}/events", params={
+                "limit": 100, "closed": "false", "tag_slug": "nba",
+                "order": "endDate", "ascending": "true"}, timeout=15)
+            resp.raise_for_status()
+            events = resp.json()
+        except Exception as exc:
+            self.h1_state["last_discovery_error"] = \
+                f"{type(exc).__name__}: {exc}"[:200]
+            return 0
+        self.h1_state.pop("last_discovery_error", None)
+        found = 0
+        for ev in events if isinstance(events, list) else []:
+            slug = str(ev.get("slug") or "")
+            tipoff = parse_ts(ev.get("endDate"))
+            if not NBA_GAME_SLUG.match(slug) or tipoff is None:
+                continue
+            if not (at - timedelta(hours=6) <= tipoff
+                    <= at + timedelta(hours=H1_DISCOVERY_HORIZON_H)):
+                continue
+            if slug not in self.h1_state["games"]:
+                game = {"slug": slug, "title": ev.get("title"),
+                        "tipoff": iso(tipoff), "discovered_at": iso(at),
+                        "t30": None, "t5": None, "settlement": None}
+                self.h1_state["games"][slug] = game
+                append_jsonl(self.h1_log, {"record_type": "game_discovered",
+                                           "ts": iso(at), **game})
+                found += 1
+        return found
+
+    def _h1_fetch_main(self, slug: str) -> dict | None:
+        resp = self.client.get(f"{GAMMA}/events", params={"slug": slug},
+                               timeout=15)
+        resp.raise_for_status()
+        events = resp.json()
+        if not events:
+            return None
+        return pick_main_total(events[0].get("markets") or [])
+
+    def _h1_record_window(self, game: dict, at: datetime, mins_to: float,
+                          which: str) -> bool:
+        """Try to record t30/t5 book; True when recorded (success or missing)."""
+        try:
+            if which == "t30" or not game.get("market_slug"):
+                main = self._h1_fetch_main(game["slug"])
+                if main is None:
+                    raise ValueError("main_total_not_found")
+                game.update({k: main[k] for k in
+                             ("market_slug", "line", "under_token_id")})
+            book = fetch_book(game["under_token_id"], self.client)
+        except Exception as exc:
+            game[f"{which}_last_error"] = f"{type(exc).__name__}: {exc}"[:200]
+            return False  # retry while window open; missing written after
+        rec = {**book, "ts": iso(at), "minutes_to_tipoff": round(mins_to, 2),
+               "line": game["line"], "market_slug": game["market_slug"]}
+        if which == "t30":
+            rec["qualified"] = book["ask"] <= H1_QUALIFIED_ASK
+        game[which] = rec
+        append_jsonl(self.h1_log, {"record_type": f"{which}_record",
+                                   "slug": game["slug"], "title": game["title"],
+                                   "tipoff": game["tipoff"], **rec})
+        return True
+
+    def _h1_missing(self, game: dict, at: datetime, which: str, reason: str):
+        game[which] = {"bid": None, "ask": None, "mid": None, "ts": iso(at),
+                       "source": "missing", "missing_reason": reason}
+        append_jsonl(self.h1_log, {"record_type": "missing", "window": which,
+                                   "slug": game["slug"], "title": game["title"],
+                                   "tipoff": game["tipoff"],
+                                   **game[which]})
+
+    def h1_cycle(self, at: datetime) -> dict:
+        discovered = self._h1_discover(at)
+        recorded = 0
+        for game in self.h1_state["games"].values():
+            tipoff = parse_ts(game["tipoff"])
+            if tipoff is None:
+                continue
+            mins_to = (tipoff - at).total_seconds() / 60.0
+            for which, (hi, lo) in (("t30", H1_T30_WINDOW),
+                                    ("t5", H1_T5_WINDOW)):
+                if game.get(which) is not None:
+                    continue
+                if which == "t5" and not game.get("market_slug"):
+                    # no t30 main line known; t5 alone cannot define the line
+                    if mins_to < lo:
+                        self._h1_missing(game, at, which, "no_t30_main_line")
+                    continue
+                if lo <= mins_to <= hi:
+                    if self._h1_record_window(game, at, mins_to, which):
+                        recorded += 1
+                elif mins_to < lo:
+                    late = parse_ts(game["discovered_at"])
+                    reason = ("discovered_after_window"
+                              if late and (tipoff - late).total_seconds() / 60 < lo
+                              else game.get(f"{which}_last_error",
+                                            "window_passed"))
+                    self._h1_missing(game, at, which, reason)
+            # settlement backfill
+            if game.get("settlement") is None and game.get("market_slug") \
+                    and at >= tipoff + timedelta(hours=H1_SETTLE_AFTER_H):
+                try:
+                    resp = self.client.get(
+                        f"{GAMMA}/markets",
+                        params={"slug": game["market_slug"]}, timeout=15)
+                    resp.raise_for_status()
+                    rows = resp.json()
+                    parsed = parse_total_settlement(rows[0]) if rows else None
+                except Exception as exc:
+                    parsed = None
+                    game["settlement_last_error"] = \
+                        f"{type(exc).__name__}: {exc}"[:200]
+                if parsed:
+                    t30 = game.get("t30") or {}
+                    ask = t30.get("ask")
+                    pnl = None
+                    if ask is not None and parsed["under_won"] is not None:
+                        pnl = flat_pnl(ask, parsed["under_won"], H1_FLAT_SHARES)
+                    elif ask is not None:  # void: stake back, pnl 0
+                        pnl = 0.0
+                    game["settlement"] = {**parsed, "ts": iso(at),
+                                          "flat10_pnl": pnl,
+                                          "entry_ask": ask,
+                                          "qualified": t30.get("qualified")}
+                    append_jsonl(self.h1_log, {
+                        "record_type": "settlement", "slug": game["slug"],
+                        "title": game["title"], "tipoff": game["tipoff"],
+                        "market_slug": game["market_slug"],
+                        "line": game.get("line"), **game["settlement"]})
+        upcoming = [g for g in self.h1_state["games"].values()
+                    if parse_ts(g["tipoff"]) and parse_ts(g["tipoff"]) > at]
+        nxt = min((g["tipoff"] for g in upcoming), default=None)
+        return {"discovered": discovered, "recorded": recorded,
+                "games": len(self.h1_state["games"]), "next_tipoff": nxt}
+
+    def _h1_summarize(self):
+        def bucket(games: list[dict]) -> dict:
+            recorded = [g for g in games
+                        if (g.get("t30") or {}).get("ask") is not None]
+            settled = [g for g in recorded if g.get("settlement")
+                       and g["settlement"].get("flat10_pnl") is not None
+                       and g["settlement"].get("under_won") is not None]
+            pnl = sum(g["settlement"]["flat10_pnl"] for g in settled)
+            cost = sum(H1_FLAT_SHARES * g["t30"]["ask"] for g in settled)
+            clvs = [round(g["t5"]["mid"] - g["t30"]["ask"], 6)
+                    for g in recorded
+                    if (g.get("t5") or {}).get("mid") is not None]
+            return {
+                "recorded": len(recorded), "settled": len(settled),
+                "wins": sum(1 for g in settled if g["settlement"]["under_won"]),
+                "win_rate": (round(sum(1 for g in settled
+                                       if g["settlement"]["under_won"])
+                                   / len(settled), 4) if settled else None),
+                "avg_ask": (round(sum(g["t30"]["ask"] for g in recorded)
+                                  / len(recorded), 4) if recorded else None),
+                "flat10_pnl": round(pnl, 4),
+                "roi": round(pnl / cost, 4) if cost else None,
+                "clv_n": len(clvs),
+                "avg_clv": round(sum(clvs) / len(clvs), 6) if clvs else None}
+        games = list(self.h1_state["games"].values())
+        self.h1_state["summary"] = {
+            "all": bucket(games),
+            "qualified": bucket([g for g in games
+                                 if (g.get("t30") or {}).get("qualified")]),
+            "ineligible": bucket([g for g in games
+                                  if (g.get("t30") or {}).get("ask") is not None
+                                  and not g["t30"].get("qualified")]),
+            "missing_t30": sum(1 for g in games
+                               if (g.get("t30") or {}).get("source") == "missing"),
+            "preliminary_at": JUDGE_PRELIMINARY, "formal_at": JUDGE_FORMAL}
+
     def cycle(self, at: datetime | None = None) -> dict:
         at = at or now_utc()
         new = self.scan_signals(at)
         taken = self.take_snapshots(at)
         sharp = self.sharp_cycle(at)
+        try:
+            h1 = self.h1_cycle(at)
+        except Exception as exc:  # H1 must never break CLV recording
+            h1 = {"error": f"{type(exc).__name__}: {exc}"[:200]}
         self.save_all()
         return {"new_signals": len(new), "snapshots_taken": taken, "sharp": sharp,
-                "total_signals": len(self.state["signals"])}
+                "h1": h1, "total_signals": len(self.state["signals"])}
 
 
 def main() -> int:
