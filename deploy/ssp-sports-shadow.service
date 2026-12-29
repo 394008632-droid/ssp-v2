@@ -1,0 +1,16 @@
+[Unit]
+Description=SSP sports shadow measurement (CLV recorder + soccer A/B + NBA sharp anchor, read-only, no orders)
+After=network-online.target ssp-tunnel.service
+Wants=network-online.target
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/ssp
+Environment=HOME=/home/hatch
+Environment=TZ=Asia/Shanghai
+ExecStart=/home/hatch/workspace/ssp/.venv/bin/python /home/hatch/workspace/ssp/sports_shadow.py --interval 45
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/hatch/workspace/ssp/logs/sports_shadow.log
+StandardError=append:/home/hatch/workspace/ssp/logs/sports_shadow.log
+[Install]
+WantedBy=default.target

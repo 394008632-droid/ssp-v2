@@ -1,0 +1,630 @@
+#!/usr/bin/env python3
+"""Read-only sports shadow measurement: CLV recorder + soccer A/B + NBA sharp anchor.
+
+Approved 2026-12-29 (sports audit order). Hard boundaries:
+- NEVER places orders, never touches live config/guardrails/sizing.
+- Only reads existing signal ledgers + public Polymarket book (via tunnel)
+  and, if a free-tier key is already present in .env, The Odds API.
+- Append-only event logs; state.json is a derived registry/counter cache.
+
+Outputs (all under repo root):
+  clv/clv_log.jsonl          signal_registered / snapshot / fill_status / settlement events
+  clv/state.json             registry, coverage, CLV summaries, counters
+  soccer_ab/ab_log.jsonl     A/B selection + settlement events (flat10 bookkeeping)
+  soccer_ab/state.json       counters + judgement lines (50 preliminary / 100 formal)
+  sharp/sharp_log.jsonl      NBA sharp-anchor observations (or blocked_no_key status)
+  sharp/state.json           match rate / latency / ask-sharp_fair vs CLV fields summary
+
+CLV definition: clv_signal = mid(t_5) - signal_ask; clv_fill = mid(t_5) - fill_price.
+Snapshot windows (actual fetch ts recorded; never backfilled with post-kickoff prices):
+  t_signal  from ledger/market_log at signal time
+  t_30      kickoff-35m .. kickoff-25m
+  t_5       kickoff-7m  .. kickoff-3m   (primary CLV)
+  t_0       kickoff-2m  .. kickoff+2m   (secondary)
+Missed windows are recorded as missing with reason; coverage is a quality metric.
+
+Soccer A/B honesty note: A = raw (unshrunk) probability reconstructed exactly by
+inverting k=0.25 shrinkage from the B pipeline's recorded model_prob/market_prob.
+The BSD stats input that B consumed cannot be removed from that reconstruction,
+so A is labelled `raw_edge_reconstruction_bsd_input_not_removed`. A pure no-BSD
+A arm would need a second LLM loop (extra model spend) and was NOT started.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent
+PROXY = "socks5://127.0.0.1:1080"
+CLOB = "https://clob.polymarket.com"
+GAMMA = "https://gamma-api.polymarket.com"
+ODDS_API = "https://api.the-odds-api.com/v4/sports/basketball_nba/odds"
+
+LINES = {
+    "soccer": "signals",
+    "nba": "signals_nba",
+    "nba_reverse_away": "signals_nba_away_shadow",
+}
+WINDOWS = {  # name: (minutes_before_start, minutes_before_end) inclusive-ish
+    "t_30": (35.0, 25.0),
+    "t_5": (7.0, 3.0),
+    "t_0": (2.0, -2.0),
+}
+SHRINKAGE_K = 0.25
+AB_BAND = (0.35, 0.65)
+AB_FLAT_SHARES = 10.0
+JUDGE_PRELIMINARY = 50
+JUDGE_FORMAL = 100
+
+
+def now_utc() -> datetime:
+    return datetime.now(UTC)
+
+
+def parse_ts(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(UTC).isoformat()
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line:
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return rows
+
+
+def append_jsonl(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def load_state(path: Path, default: dict) -> dict:
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pass
+    return json.loads(json.dumps(default))
+
+
+def save_state(path: Path, state: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+
+
+# ---------------------------------------------------------------- fill status
+def derive_fill_status(order: dict | None, kickoff: datetime | None,
+                       at: datetime) -> dict:
+    """Map a live_orders row to the audit fill-status vocabulary."""
+    if order is None:
+        return {"fill_status": "sim_only", "fill_price": None}
+    if order.get("convert_blocked_reason"):
+        return {"fill_status": "convert_blocked",
+                "convert_blocked_reason": order["convert_blocked_reason"],
+                "fill_price": None}
+    if order.get("blocked_reason"):
+        return {"fill_status": "blocked",
+                "blocked_reason": order["blocked_reason"], "fill_price": None}
+    filled = order.get("filled_shares")
+    if order.get("converted_from_order_id"):
+        return {"fill_status": "converted",
+                "fill_price": order.get("limit_price"), "filled_shares": filled}
+    if filled and float(filled) > 0:
+        # maker fill price = limit_price (resting price); venue-verified upstream
+        return {"fill_status": "filled", "fill_price": order.get("limit_price"),
+                "filled_shares": filled}
+    if order.get("order_id"):
+        if kickoff and at >= kickoff:
+            return {"fill_status": "unfilled", "fill_price": None,
+                    "filled_shares": filled}
+        return {"fill_status": "pending", "fill_price": None}
+    return {"fill_status": "sim_only", "fill_price": None}
+
+
+# ---------------------------------------------------------------- book fetch
+def fetch_book(token_id: str, client: Any) -> dict:
+    resp = client.get(f"{CLOB}/book", params={"token_id": token_id}, timeout=10)
+    resp.raise_for_status()
+    book = resp.json()
+    bids = [(float(x["price"]), float(x.get("size", 0))) for x in book.get("bids", [])]
+    asks = [(float(x["price"]), float(x.get("size", 0))) for x in book.get("asks", [])]
+    if not bids or not asks:
+        raise ValueError(f"incomplete book bids={len(bids)} asks={len(asks)}")
+    bid, bid_size = max(bids)
+    ask, ask_size = min(asks)
+    return {"bid": bid, "ask": ask, "mid": round((bid + ask) / 2, 6),
+            "bid_size": bid_size, "ask_size": ask_size, "source": "clob_book"}
+
+
+def _loads_maybe(value: Any) -> list:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, list) else []
+        except json.JSONDecodeError:
+            return []
+    return []
+
+
+def resolve_token(line: str, pred: dict, client: Any) -> str | None:
+    """Best-effort Gamma resolution when live_orders has no token_id."""
+    slug = pred.get("slug")
+    if not slug:
+        return None
+    resp = client.get(f"{GAMMA}/events", params={"slug": slug}, timeout=10)
+    resp.raise_for_status()
+    events = resp.json()
+    if not events:
+        return None
+    markets = events[0].get("markets", [])
+    side = pred.get("side")
+    match = str(pred.get("match", ""))
+    teams = [t.strip() for t in re.split(r"\s+vs\.?\s+", match) if t.strip()]
+    if line.startswith("nba"):
+        # one moneyline market; outcomes are team names (away first in title)
+        for m in markets:
+            outcomes = _loads_maybe(m.get("outcomes"))
+            tokens = _loads_maybe(m.get("clobTokenIds"))
+            if len(outcomes) == 2 and len(tokens) == 2:
+                want = pred.get("away_team") if side == "away" else pred.get("home_team")
+                if want and want in outcomes:
+                    return str(tokens[outcomes.index(want)])
+                # fallback: title order is away vs home for NBA slugs
+                return str(tokens[0] if side == "away" else tokens[1])
+        return None
+    # soccer: one binary market per side; question names the team (or draw)
+    home, away = (teams + ["", ""])[:2]
+    want = {"home": home, "away": away}.get(side, "")
+    for m in markets:
+        question = str(m.get("question", "")).lower()
+        outcomes = _loads_maybe(m.get("outcomes"))
+        tokens = _loads_maybe(m.get("clobTokenIds"))
+        if not tokens:
+            continue
+        if side == "draw" and "draw" in question:
+            return str(tokens[0])
+        if want and want.lower() in question and "draw" not in question:
+            yes_idx = outcomes.index("Yes") if "Yes" in outcomes else 0
+            return str(tokens[yes_idx])
+    return None
+
+
+# ---------------------------------------------------------------- soccer A/B
+def ab_evaluate(pred: dict) -> dict | None:
+    """Return A/B selection for one soccer prediction, or None if out of spec."""
+    if pred.get("side") != "home":
+        return None
+    entry = pred.get("entry_price")
+    model = pred.get("model_prob")
+    mid = pred.get("market_prob")
+    if entry is None or model is None or mid is None:
+        return None
+    if not (AB_BAND[0] <= float(entry) <= AB_BAND[1]):
+        return None
+    cost = (float(model) - float(entry)) - float(pred.get("edge") or 0.0)
+    raw = mid + (model - mid) / SHRINKAGE_K
+    raw = max(0.001, min(0.999, raw))
+    return {
+        "slug": pred.get("slug"), "match": pred.get("match"), "side": "home",
+        "kickoff": pred.get("kickoff"), "made_at": pred.get("made_at"),
+        "entry_ask": entry, "flat_shares": AB_FLAT_SHARES,
+        "A": {"prob": round(raw, 6), "edge": round(raw - entry - cost, 6),
+              "selected": (raw - entry - cost) > 0,
+              "basis": "raw_edge_reconstruction_bsd_input_not_removed"},
+        "B": {"prob": model, "edge": pred.get("edge"),
+              "selected": float(pred.get("edge") or 0) > 0,
+              "basis": "shrunk_k0.25_bsd"},
+        "stats_source": pred.get("stats_source", ""),
+    }
+
+
+def flat_pnl(entry: float, won: bool, shares: float = AB_FLAT_SHARES) -> float:
+    return round(shares * ((1.0 - entry) if won else -entry), 4)
+
+
+# ---------------------------------------------------------------- sharp anchor
+def devig_two_way(odds_a: float, odds_b: float) -> tuple[float, float]:
+    ia, ib = 1.0 / odds_a, 1.0 / odds_b
+    return ia / (ia + ib), ib / (ia + ib)
+
+
+NBA_ALIASES = {
+    "la clippers": "los angeles clippers", "la lakers": "los angeles lakers",
+    "ny knicks": "new york knicks", "gs warriors": "golden state warriors",
+}
+
+
+def norm_team(name: str) -> str:
+    n = re.sub(r"[^a-z ]", "", str(name).lower()).strip()
+    n = re.sub(r"\s+", " ", n)
+    return NBA_ALIASES.get(n, n)
+
+
+def match_sharp_event(pred: dict, events: list[dict]) -> dict | None:
+    """Match an NBA prediction to an Odds-API event; return fair probs or None."""
+    away = norm_team(pred.get("away_team") or str(pred.get("match", "")).split(" vs")[0])
+    home = norm_team(pred.get("home_team") or str(pred.get("match", "")).split("vs ")[-1])
+    for ev in events:
+        if norm_team(ev.get("away_team", "")) != away:
+            continue
+        if norm_team(ev.get("home_team", "")) != home:
+            continue
+        for book in ev.get("bookmakers", []):
+            if book.get("key") != "pinnacle":
+                continue
+            for market in book.get("markets", []):
+                if market.get("key") != "h2h":
+                    continue
+                prices = {norm_team(o["name"]): float(o["price"])
+                          for o in market.get("outcomes", [])}
+                if away in prices and home in prices:
+                    fair_away, fair_home = devig_two_way(prices[away], prices[home])
+                    return {"sharp_fair_away": round(fair_away, 6),
+                            "sharp_fair_home": round(fair_home, 6),
+                            "bookmaker": "pinnacle",
+                            "bookmaker_last_update": book.get("last_update"),
+                            "event_id": ev.get("id"),
+                            "commence_time": ev.get("commence_time")}
+    return None
+
+
+def odds_api_key() -> str | None:
+    key = os.environ.get("ODDS_API_KEY") or os.environ.get("THE_ODDS_API_KEY")
+    if key:
+        return key
+    env = ROOT / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = re.match(r"\s*(?:ODDS_API_KEY|THE_ODDS_API_KEY)\s*=\s*(.+)\s*$", line)
+            if m and m.group(1).strip().strip('"\''):
+                return m.group(1).strip().strip('"\'')
+    return None
+
+
+# ---------------------------------------------------------------- main cycle
+class Shadow:
+    def __init__(self, root: Path = ROOT, client: Any = None):
+        self.root = root
+        self._client = client
+        self.clv_log = root / "clv" / "clv_log.jsonl"
+        self.clv_state_path = root / "clv" / "state.json"
+        self.ab_log = root / "soccer_ab" / "ab_log.jsonl"
+        self.ab_state_path = root / "soccer_ab" / "state.json"
+        self.sharp_log = root / "sharp" / "sharp_log.jsonl"
+        self.sharp_state_path = root / "sharp" / "state.json"
+        self.state = load_state(self.clv_state_path, {
+            "started_at": iso(now_utc()), "signals": {}, "coverage": {},
+            "note": "read-only CLV recorder; no orders; see sports_shadow.py header"})
+        self.ab_state = load_state(self.ab_state_path, {
+            "started_at": self.state["started_at"], "counted": {},
+            "judgement_lines": {
+                "preliminary_settled_per_group": JUDGE_PRELIMINARY,
+                "formal_settled_per_group": JUDGE_FORMAL,
+                "restore_live_gate": "winner 100 settled, avg clv_signal>=+0.01, "
+                "95% CI low>-0.005, ROI>0, Brier<=entry price; flat 5sh only",
+                "stop_line": "either group 50 settled avg CLV<-0.01 or ROI<-20% -> stop group"},
+            "caveat": "A arm is raw-edge reconstruction; BSD input not removed "
+                      "(pure no-BSD arm needs a second LLM loop, not started)"})
+        self.sharp_state = load_state(self.sharp_state_path, {
+            "started_at": self.state["started_at"], "status": "not_checked",
+            "observations": 0, "matched": 0, "seen": {}})
+
+    @property
+    def client(self):
+        if self._client is None:
+            import httpx
+            self._client = httpx.Client(proxy=PROXY, timeout=10, trust_env=False)
+        return self._client
+
+    def save_all(self):
+        self.state["updated_at"] = iso(now_utc())
+        self._summarize_clv()
+        save_state(self.clv_state_path, self.state)
+        save_state(self.ab_state_path, self.ab_state)
+        save_state(self.sharp_state_path, self.sharp_state)
+
+    # -- registration ---------------------------------------------------
+    def scan_signals(self, at: datetime) -> list[dict]:
+        started = parse_ts(self.state["started_at"]) or at
+        new = []
+        for line, dirname in LINES.items():
+            preds = read_jsonl(self.root / dirname / "predictions.jsonl")
+            orders = read_jsonl(self.root / dirname / "live_orders.jsonl")
+            order_by = {(o.get("slug"), o.get("side")): o for o in orders}
+            for pred in preds:
+                kickoff = parse_ts(pred.get("kickoff"))
+                made = parse_ts(pred.get("made_at"))
+                if kickoff is None or made is None:
+                    continue
+                # register future/in-flight signals only; a kickoff already
+                # past at first sight can never yield honest CLV snapshots
+                if kickoff < at and made < started:
+                    continue
+                key = f"{line}|{pred.get('slug')}|{pred.get('side')}|{pred.get('made_at')}"
+                order = order_by.get((pred.get("slug"), pred.get("side")))
+                if key not in self.state["signals"]:
+                    entry = pred.get("entry_price")
+                    if line == "nba_reverse_away":
+                        entry = pred.get("away_ask") or entry
+                    sig = {
+                        "line": line, "slug": pred.get("slug"),
+                        "match": pred.get("match"), "side": pred.get("side"),
+                        "kickoff": pred.get("kickoff"), "made_at": pred.get("made_at"),
+                        "signal_ask": entry, "model_prob": pred.get("model_prob"),
+                        "edge": pred.get("edge"),
+                        "token_id": (order or {}).get("token_id"),
+                        "away_team": pred.get("away_team"),
+                        "home_team": pred.get("home_team"),
+                        "snapshots": {}, "fill": {}, "outcome": pred.get("outcome"),
+                        "registered_at": iso(at),
+                        "preexisting_inflight": made < started,
+                    }
+                    # t_signal snapshot from ledger fields
+                    mid = pred.get("market_prob")
+                    if entry is not None:
+                        sig["snapshots"]["t_signal"] = {
+                            "bid": round(2 * mid - entry, 6) if mid else None,
+                            "ask": entry, "mid": mid, "ts": pred.get("made_at"),
+                            "source": "ledger_entry_and_market_prob"}
+                    self.state["signals"][key] = sig
+                    append_jsonl(self.clv_log, {"record_type": "signal_registered",
+                                                "key": key, **sig})
+                    new.append(sig)
+                sig = self.state["signals"][key]
+                if not sig.get("token_id") and order and order.get("token_id"):
+                    sig["token_id"] = order["token_id"]
+                # fill status transitions (incl. hard-cap blocks)
+                fill = derive_fill_status(order, kickoff, at)
+                if fill != sig.get("fill"):
+                    sig["fill"] = fill
+                    append_jsonl(self.clv_log, {
+                        "record_type": "fill_status", "key": key, "line": line,
+                        "slug": sig["slug"], "side": sig["side"], "ts": iso(at), **fill})
+                # settlement
+                if pred.get("outcome") and sig.get("outcome") != pred["outcome"]:
+                    sig["outcome"] = pred["outcome"]
+                    sig["won"] = pred["outcome"] == pred.get("side")
+                    append_jsonl(self.clv_log, {
+                        "record_type": "settlement", "key": key, "line": line,
+                        "slug": sig["slug"], "side": sig["side"],
+                        "outcome": pred["outcome"], "won": sig["won"], "ts": iso(at)})
+                if line == "soccer":
+                    self._ab_count(key, pred, made, started)
+        return new
+
+    def _ab_count(self, key: str, pred: dict, made: datetime, started: datetime):
+        if made < started:  # A/B counting starts at deployment, same window
+            return
+        ev = ab_evaluate(pred)
+        if ev is None:
+            return
+        counted = self.ab_state["counted"]
+        if key not in counted:
+            counted[key] = ev
+            append_jsonl(self.ab_log, {"record_type": "ab_selection", "key": key, **ev})
+        row = counted[key]
+        if pred.get("outcome") and "outcome" not in row:
+            row["outcome"] = pred["outcome"]
+            row["won"] = pred["outcome"] == "home"
+            for group in ("A", "B"):
+                if row[group]["selected"]:
+                    row[group]["flat10_pnl"] = flat_pnl(row["entry_ask"], row["won"])
+            append_jsonl(self.ab_log, {"record_type": "ab_settlement", "key": key,
+                                       "slug": row["slug"], "outcome": row["outcome"],
+                                       "won": row["won"], "A": row["A"], "B": row["B"]})
+        self._ab_summarize()
+
+    def _ab_summarize(self):
+        summary = {}
+        for group in ("A", "B"):
+            rows = [r for r in self.ab_state["counted"].values() if r[group]["selected"]]
+            settled = [r for r in rows if "outcome" in r]
+            pnl = sum(r[group].get("flat10_pnl", 0) for r in settled)
+            cost = sum(AB_FLAT_SHARES * r["entry_ask"] for r in settled)
+            summary[group] = {
+                "selected": len(rows), "settled": len(settled),
+                "wins": sum(1 for r in settled if r["won"]),
+                "flat10_pnl": round(pnl, 4),
+                "roi": round(pnl / cost, 4) if cost else None,
+                "preliminary_at": JUDGE_PRELIMINARY, "formal_at": JUDGE_FORMAL}
+        overlap = sum(1 for r in self.ab_state["counted"].values()
+                      if r["A"]["selected"] and r["B"]["selected"])
+        self.ab_state["summary"] = {**summary, "overlap_selected": overlap}
+
+    # -- snapshots --------------------------------------------------------
+    def take_snapshots(self, at: datetime) -> int:
+        taken = 0
+        for key, sig in self.state["signals"].items():
+            kickoff = parse_ts(sig["kickoff"])
+            if kickoff is None:
+                continue
+            mins_to = (kickoff - at).total_seconds() / 60.0
+            for name, (hi, lo) in WINDOWS.items():
+                if name in sig["snapshots"]:
+                    continue
+                if lo <= mins_to <= hi:
+                    snap = self._fetch_snapshot(sig, at)
+                    sig["snapshots"][name] = snap
+                    append_jsonl(self.clv_log, {
+                        "record_type": "snapshot", "key": key, "line": sig["line"],
+                        "slug": sig["slug"], "side": sig["side"], "window": name,
+                        "minutes_to_kickoff": round(mins_to, 2), **snap})
+                    taken += 1
+                elif mins_to < lo:
+                    sig["snapshots"][name] = {
+                        "bid": None, "ask": None, "mid": None, "ts": iso(at),
+                        "source": "missing", "missing_reason": "window_passed"}
+                    append_jsonl(self.clv_log, {
+                        "record_type": "snapshot", "key": key, "line": sig["line"],
+                        "slug": sig["slug"], "side": sig["side"], "window": name,
+                        "minutes_to_kickoff": round(mins_to, 2),
+                        **sig["snapshots"][name]})
+        return taken
+
+    def _fetch_snapshot(self, sig: dict, at: datetime) -> dict:
+        try:
+            if not sig.get("token_id"):
+                sig["token_id"] = resolve_token(sig["line"], sig, self.client)
+            if not sig.get("token_id"):
+                return {"bid": None, "ask": None, "mid": None, "ts": iso(at),
+                        "source": "missing", "missing_reason": "token_unresolved"}
+            book = fetch_book(sig["token_id"], self.client)
+            return {**book, "ts": iso(at)}
+        except Exception as exc:  # record, never crash the recorder
+            return {"bid": None, "ask": None, "mid": None, "ts": iso(at),
+                    "source": "missing", "missing_reason": f"{type(exc).__name__}: {exc}"[:200]}
+
+    def _summarize_clv(self):
+        per_line: dict[str, dict] = {}
+        for sig in self.state["signals"].values():
+            bucket = per_line.setdefault(sig["line"], {
+                "signals": 0, "t5_captured": 0, "t5_missing": 0,
+                "clv_signal_values": [], "by_fill_status": {}})
+            bucket["signals"] += 1
+            t5 = sig["snapshots"].get("t_5")
+            if t5 and t5.get("mid") is not None:
+                bucket["t5_captured"] += 1
+                if sig.get("signal_ask") is not None:
+                    clv = round(t5["mid"] - sig["signal_ask"], 6)
+                    sig["clv_signal"] = clv
+                    bucket["clv_signal_values"].append(clv)
+                    fill = sig.get("fill", {})
+                    if fill.get("fill_price") is not None:
+                        sig["clv_fill"] = round(t5["mid"] - fill["fill_price"], 6)
+                    fs = fill.get("fill_status", "unknown")
+                    bucket["by_fill_status"].setdefault(fs, []).append(clv)
+            elif t5:
+                bucket["t5_missing"] += 1
+        for bucket in per_line.values():
+            vals = bucket.pop("clv_signal_values")
+            bucket["avg_clv_signal"] = round(sum(vals) / len(vals), 6) if vals else None
+            bucket["clv_n"] = len(vals)
+            decided = bucket["t5_captured"] + bucket["t5_missing"]
+            bucket["t5_coverage"] = (round(bucket["t5_captured"] / decided, 4)
+                                     if decided else None)
+            bucket["by_fill_status"] = {
+                k: {"n": len(v), "avg_clv_signal": round(sum(v) / len(v), 6)}
+                for k, v in bucket["by_fill_status"].items()}
+        self.state["coverage"] = per_line
+
+    # -- sharp ------------------------------------------------------------
+    def sharp_cycle(self, at: datetime) -> str:
+        key = odds_api_key()
+        if not key:
+            if self.sharp_state.get("status") != "blocked_no_key":
+                self.sharp_state["status"] = "blocked_no_key"
+                self.sharp_state["blocked_reason"] = (
+                    "The Odds API free tier requires an API key (registration). "
+                    "Not registered per instructions. User step: register free at "
+                    "the-odds-api.com and put ODDS_API_KEY in ~/workspace/ssp/.env; "
+                    "recorder picks it up automatically, no code change.")
+                append_jsonl(self.sharp_log, {
+                    "record_type": "sharp_status", "status": "blocked_no_key",
+                    "ts": iso(at), "reason": self.sharp_state["blocked_reason"]})
+            return "blocked_no_key"
+        # key present: fetch once per cycle only if an NBA signal is upcoming
+        upcoming = [s for s in self.state["signals"].values()
+                    if s["line"].startswith("nba")
+                    and parse_ts(s["kickoff"]) and parse_ts(s["kickoff"]) > at]
+        if not upcoming:
+            self.sharp_state["status"] = "key_present_no_upcoming_nba_signal"
+            return self.sharp_state["status"]
+        started_fetch = time.monotonic()
+        try:
+            resp = self.client.get(ODDS_API, params={
+                "apiKey": key, "regions": "eu", "markets": "h2h",
+                "bookmakers": "pinnacle", "oddsFormat": "decimal"}, timeout=15)
+            resp.raise_for_status()
+            events = resp.json()
+            latency = round(time.monotonic() - started_fetch, 3)
+            remaining = resp.headers.get("x-requests-remaining")
+        except Exception as exc:
+            self.sharp_state["status"] = f"fetch_error:{type(exc).__name__}"
+            append_jsonl(self.sharp_log, {"record_type": "sharp_status",
+                                          "status": self.sharp_state["status"],
+                                          "ts": iso(at), "detail": str(exc)[:200]})
+            return self.sharp_state["status"]
+        for sig in upcoming:
+            obs_key = f"{sig['slug']}|{sig['side']}|{iso(at)[:13]}"  # hourly dedupe
+            if obs_key in self.sharp_state["seen"]:
+                continue
+            self.sharp_state["seen"][obs_key] = True
+            matched = match_sharp_event(sig, events)
+            self.sharp_state["observations"] += 1
+            row = {"record_type": "sharp_observation", "ts": iso(at),
+                   "slug": sig["slug"], "side": sig["side"],
+                   "signal_ask": sig.get("signal_ask"),
+                   "fetch_latency_sec": latency,
+                   "credits_remaining": remaining, "matched": bool(matched)}
+            if matched:
+                self.sharp_state["matched"] += 1
+                fair = matched["sharp_fair_away" if sig["side"] == "away"
+                               else "sharp_fair_home"]
+                row.update(matched)
+                row["sharp_fair"] = fair
+                if sig.get("signal_ask") is not None:
+                    row["ask_minus_sharp_fair"] = round(sig["signal_ask"] - fair, 6)
+                row["clv_signal"] = sig.get("clv_signal")  # filled later via state join
+            append_jsonl(self.sharp_log, row)
+        obs = self.sharp_state["observations"]
+        self.sharp_state["match_rate"] = (
+            round(self.sharp_state["matched"] / obs, 4) if obs else None)
+        self.sharp_state["status"] = "active"
+        return "active"
+
+    def cycle(self, at: datetime | None = None) -> dict:
+        at = at or now_utc()
+        new = self.scan_signals(at)
+        taken = self.take_snapshots(at)
+        sharp = self.sharp_cycle(at)
+        self.save_all()
+        return {"new_signals": len(new), "snapshots_taken": taken, "sharp": sharp,
+                "total_signals": len(self.state["signals"])}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--once", action="store_true", help="single cycle then exit")
+    ap.add_argument("--interval", type=float, default=45.0)
+    args = ap.parse_args()
+    shadow = Shadow()
+    while True:
+        try:
+            result = shadow.cycle()
+            print(f"{iso(now_utc())} sports_shadow {result}", flush=True)
+        except Exception as exc:  # recorder must not die on one bad cycle
+            print(f"{iso(now_utc())} sports_shadow cycle error "
+                  f"{type(exc).__name__}: {exc}", flush=True)
+        if args.once:
+            return 0
+        time.sleep(args.interval)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

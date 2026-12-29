@@ -3,7 +3,7 @@
 # this repo (persistent home storage); /etc/systemd/system copies may be lost
 # on VM replacement, so re-run this after a replacement if services are down.
 set -e
-for u in ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim ssp-wechat-notify openclaw-gateway; do
+for u in ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-sports-shadow ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim ssp-wechat-notify openclaw-gateway; do
   cp /home/hatch/workspace/ssp/deploy/$u.service /etc/systemd/system/$u.service
 done
 rm -f /home/hatch/workspace/ssp/signals/loop.pid \
@@ -29,13 +29,13 @@ if ! systemctl is-active --quiet ssp-tunnel; then
 fi
 # ssp-copytrade runs again since 2026-12-23 15:44 CST user decision:
 # Ronaldinfung 5-share trial only (former targets stay shadow-only).
-systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-wechat-notify openclaw-gateway
+systemctl enable --now ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-sports-shadow ssp-wechat-notify openclaw-gateway
 # Stopped lines must stay stopped even if a previous enable state survived:
 # explicitly disable, then assert both lists (2026-12-21 audit).
 systemctl disable --now ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim 2>/dev/null || true
 sleep 2
 fail=0
-for u in ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-wechat-notify openclaw-gateway; do
+for u in ssp-tunnel ssp-soccer ssp-nba ssp-shadow ssp-btc-shadow ssp-wallet-track ssp-copytrade ssp-sports-shadow ssp-wechat-notify openclaw-gateway; do
   systemctl is-active --quiet "$u" || { echo "INSTALL FAIL: $u not active"; fail=1; }
 done
 for u in ssp-lottery ssp-ws-monitor ssp-wallet-watch ssp-shadow-sim; do
