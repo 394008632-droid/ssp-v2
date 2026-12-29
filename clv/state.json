@@ -148,6 +148,15 @@
      "ask_size": 44669.829988,
      "source": "clob_book",
      "ts": "2026-12-29T23:25:23.844485+00:00"
+    },
+    "t_5": {
+     "bid": 0.34,
+     "ask": 0.35,
+     "mid": 0.345,
+     "bid_size": 659562.205764,
+     "ask_size": 93931.281419,
+     "source": "clob_book",
+     "ts": "2026-12-29T23:53:24.719543+00:00"
     }
    },
    "fill": {
@@ -156,7 +165,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T18:55:37.210726+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": -0.005
   },
   "nba_reverse_away|nba-orl-cha-2026-12-29|away|2026-12-29T18:55:12.031200+00:00": {
    "line": "nba_reverse_away",
@@ -187,6 +197,15 @@
      "ask_size": 134859.011155,
      "source": "clob_book",
      "ts": "2026-12-29T23:25:23.844485+00:00"
+    },
+    "t_5": {
+     "bid": 0.49,
+     "ask": 0.5,
+     "mid": 0.495,
+     "bid_size": 224654.58,
+     "ask_size": 611661.09,
+     "source": "clob_book",
+     "ts": "2026-12-29T23:53:24.719543+00:00"
     }
    },
    "fill": {
@@ -195,7 +214,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T18:55:37.210726+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": 0.005
   },
   "nba_reverse_away|nba-lac-ind-2026-12-29|away|2026-12-29T18:55:12.031200+00:00": {
    "line": "nba_reverse_away",
@@ -226,6 +246,15 @@
      "ask_size": 19277.465795,
      "source": "clob_book",
      "ts": "2026-12-29T23:25:23.844485+00:00"
+    },
+    "t_5": {
+     "bid": 0.23,
+     "ask": 0.24,
+     "mid": 0.235,
+     "bid_size": 738756.698078,
+     "ask_size": 71168.942441,
+     "source": "clob_book",
+     "ts": "2026-12-29T23:53:24.719543+00:00"
     }
    },
    "fill": {
@@ -234,7 +263,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T18:55:37.210726+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": -0.005
   },
   "nba|nba-mia-dal-2026-12-29|home|2026-12-29T19:02:28.759073+00:00": {
    "line": "nba",
@@ -482,16 +512,20 @@
  "coverage": {
   "nba_reverse_away": {
    "signals": 10,
-   "t5_captured": 1,
+   "t5_captured": 4,
    "t5_missing": 0,
    "by_fill_status": {
     "sim_only": {
+     "n": 3,
+     "avg_clv_signal": -0.015
+    },
+    "pending": {
      "n": 1,
-     "avg_clv_signal": -0.035
+     "avg_clv_signal": 0.005
     }
    },
-   "avg_clv_signal": -0.035,
-   "clv_n": 1,
+   "avg_clv_signal": -0.01,
+   "clv_n": 4,
    "t5_coverage": 1.0
   },
   "soccer": {
@@ -519,5 +553,5 @@
   }
  },
  "note": "read-only CLV recorder; no orders; see sports_shadow.py header",
- "updated_at": "2026-12-29T23:48:54.286749+00:00"
+ "updated_at": "2026-12-29T23:54:16.331276+00:00"
 }
