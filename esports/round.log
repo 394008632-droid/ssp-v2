@@ -10495,3 +10495,39 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
 17:34:13 | INFO    | [6/8] CS2 [nodata] | Lynn Vision vs Wept Xyloid Melancholy | 市價=0.820
 17:34:18 | INFO    | [7/8] CS2 [nodata] | TOOBISIE vs BALU TEAM | 市價=0.875
 17:34:23 | INFO    | [8/8] CS2 [nodata] | South Park vs WIMOK | 市價=0.625
+17:34:28 | INFO    | ========================================================================
+17:34:28 | INFO    | 預測摘要
+17:34:28 | INFO    | ========================================================================
+17:34:28 | INFO    |   [DOTA2 BO3 real] Yellow Submarine vs Zero Tenacity | 市價 0.001 → 模型 0.545 (edge +0.544) | conf 0.38 | AVOID
+17:34:28 | INFO    |      兩隊近期交手互有勝負，Yellow Submarine 近10場 7勝3負並在近期對戰中取得2勝1負，實力接近，因此首圖給出略高於五五波的真實勝率。市場價格 0.001 與近期交手數據嚴重背離，我判定這屬於異常或未反映的...
+17:34:28 | INFO    |   [DOTA2 BO3 real] PlayTime vs HULIGANI | 市價 0.000 → 模型 0.324 (edge +0.324) | conf 0.30 | AVOID
+17:34:28 | INFO    |      雙方近期戰績接近，HULIGANI 5勝5負略優於 PlayTime 4勝6負，且 PlayTime 近期連敗給 DO KONCA，因此給予 HULIGANI 輕微優勢。市場價格 0.000 過於極端且可能異常，不直接採...
+17:34:28 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.002 → 模型 0.050 (edge +0.049) | conf 0.38 | AVOID
+17:34:28 | INFO    |      兩隊均無可查證的近期戰績，唯一可靠訊號是市場價格：A 勝系列賽僅 0.002，隱含單圖勝率約 0.03，屬極度劣勢方。受限於 0.08 下限，輸出取最低值以貼近市場，但仍可能高估 A。資料嚴重不足，confidence ...
+17:34:28 | INFO    |   [CS2 BO3 nodata] KOMANDA vs Fortress | 市價 0.925 → 模型 0.914 (edge -0.011) | conf 0.35 | AVOID
+17:34:28 | INFO    |      本場無任何真實戰績或地圖數據, 唯一可信訊號是市場價格 0.925 與約 5.1 萬美元成交量。考量低層級賽事資訊不透明、市場定價常有過度自信傾向, 將隱含勝率向 0.5 適度回縮至約 0.82。BO3 賽制使實力較強者...
+17:34:28 | INFO    |   [CS2 BO3 nodata] Prestige Academy vs Bad Beavers | 市價 0.180 → 模型 0.179 (edge -0.001) | conf 0.30 | AVOID
+17:34:28 | INFO    |      本場完全缺乏真實戰績或地圖數據，唯一可依據的是 Polymarket 系列賽價格 0.18，換算為 BO3 單圖勝率約 0.27，因此以該值作為基準，不額外調整。由於流動性低且雙方資訊空白，僅做小幅校準，維持在市場隱含值...
+17:34:28 | INFO    |   [CS2 BO3 nodata] Lynn Vision vs Wept Xyloid Melancholy | 市價 0.820 → 模型 0.821 (edge +0.001) | conf 0.55 | HOLD
+17:34:28 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以 Polymarket 系列賽價格 0.820 為主要依據。將系列賽勝率反推至 BO3 單圖，約對應 0.73 的單圖勝率。市場顯示 Lynn Vision 明顯佔優，但因資料品...
+17:34:28 | INFO    |   [CS2 BO3 nodata] TOOBISIE vs BALU TEAM | 市價 0.875 → 模型 0.876 (edge +0.001) | conf 0.38 | AVOID
+17:34:28 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以 Polymarket 系列賽價格為主要依據。將 0.875 的 BO3 系列勝率按獨立同勝率模型反推，單圖勝率約落在 0.78。由於資料品質為 nodata 且成交量偏低，對校準...
+17:34:28 | INFO    |   [CS2 BO3 nodata] South Park vs WIMOK | 市價 0.625 → 模型 0.648 (edge +0.023) | conf 0.35 | AVOID
+17:34:28 | INFO    |      本場完全缺乏真實戰績與地圖數據，唯一可參考訊號是 Polymarket 價格 0.625，隱含 A 隊約六成勝率。考量成交量為零、資訊品質極低，將機率向 0.5 微調以降低對單一價格的過度信任。整體判斷把握度低，僅供參考...
+17:34:28 | INFO    | ------------------------------------------------------------------------
+17:34:28 | INFO    | 總場次: 8 | 價值單: 0
+17:34:28 | INFO    | 平均 |edge|: 0.1191 | 最大 |edge|: 0.5444
+17:34:28 | INFO    | JSON → outputs/predictions_20261229_173315.json
+17:34:28 | INFO    | CSV  → outputs/predictions_20261229_173315.csv
+17:34:28 | INFO    | 完成 | run_id=20261229_173315 | 預測 8 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
