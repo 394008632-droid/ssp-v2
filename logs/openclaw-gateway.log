@@ -49845,3 +49845,17 @@ Run `openclaw plugins update --all` to retry.
 2026-12-29T10:11:51.071+08:00 [health] SQLite snapshot cleanup failed: SQLite read-only worker No safe directory is available. Preferred directory: Error: Directory "/home/hatch/.cache" is writable by group or others and has no sticky bit. Have its owner run chmod go-w '/home/hatch/.cache' for a private directory or chmod +t '/home/hatch/.cache' for a shared temp directory. State fallback "/home/hatch/.openclaw": Error: Directory $HOME is writable by group or others and has no sticky bit. Have its owner run chmod go-w "$HOME" for a private directory or chmod +t "$HOME" for a shared temp directory. | Command failed: /usr/bin/node /home/hatch/workspace/openclaw/node_modules/openclaw/dist/infra/sqlite-readonly-location.worker.js --openclaw-sqlite-readonly-child staging-sweep
  | 1
 2026-12-29T10:24:23.077+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=222.2 outcome=ok threadId=8 isMainThread=false
+2026-12-29T10:24:49.352+08:00 [gateway] startup phase: post-ready.startup-maintenance starting total=4564241.1ms
+2026-12-29T10:24:49.353+08:00 [gateway] startup phase: startup.maintenance.plugin-registry starting total=4564243.0ms
+2026-12-29T10:24:49.353+08:00 [gateway] startup phase: startup.maintenance.channels starting total=4564243.4ms
+2026-12-29T10:24:49.358+08:00 [gateway] startup phase: startup.maintenance.sessions starting total=4564247.6ms
+2026-12-29T10:24:49.379+08:00 [gateway] startup phase: startup.maintenance.pairing starting total=4564268.4ms
+2026-12-29T10:24:49.389+08:00 [gateway] startup phase: startup.maintenance.plugin-registry 35.7ms total=4564278.7ms rssMb=789.6 heapUsedMb=237.9 workers=9 workerHeapSamples=9/9 workerHeapMb=311.3 workerHeapSource=cached
+2026-12-29T10:24:49.393+08:00 [gateway] startup phase: startup.maintenance.channels 39.2ms total=4564282.6ms rssMb=789.7 heapUsedMb=238.2 workers=9 workerHeapSamples=9/9 workerHeapMb=311.3 workerHeapSource=cached
+2026-12-29T10:24:49.395+08:00 [gateway] startup phase: startup.maintenance.pairing 16.0ms total=4564284.5ms rssMb=789.7 heapUsedMb=238.3 workers=9 workerHeapSamples=9/9 workerHeapMb=311.3 workerHeapSource=cached
+2026-12-29T10:24:49.398+08:00 [gateway] startup phase: startup.maintenance.session-transcripts starting total=4564287.7ms
+2026-12-29T10:24:49.511+08:00 [gateway] startup phase: startup.maintenance.session-transcripts 112.6ms total=4564400.3ms rssMb=815.8 heapUsedMb=237.0 workers=10 workerHeapSamples=9/10 workerHeapMb=311.3 workerHeapSource=cached
+2026-12-29T10:24:49.512+08:00 [gateway] startup phase: startup.maintenance.sessions 153.9ms total=4564401.5ms rssMb=815.8 heapUsedMb=237.1 workers=10 workerHeapSamples=9/10 workerHeapMb=311.3 workerHeapSource=cached
+2026-12-29T10:24:49.512+08:00 [gateway] startup phase: post-ready.startup-maintenance 161.0ms total=4564402.1ms rssMb=815.9 heapUsedMb=237.2 workers=10 workerHeapSamples=9/10 workerHeapMb=311.3 workerHeapSource=cached
+2026-12-29T10:24:54.677+08:00 [gateway] database page-cache residency: database=state scope=file-sample resident=7.4% readBytes=1678701 diskBytes=2392064 payloadBytes=0 payloadMessages=0 elapsedMs=172.6 projectionQueryMs=n/a->n/a limited=false
+2026-12-29T10:24:54.903+08:00 [gateway] database page-cache residency: database=agent scope=file-sample resident=17.2% readBytes=130437 diskBytes=57344 payloadBytes=0 payloadMessages=0 elapsedMs=44.8 projectionQueryMs=6.38->0.21 limited=false
