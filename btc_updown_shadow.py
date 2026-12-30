@@ -439,6 +439,8 @@ def main():
                                    "strike": strike, "ptb": w["ptb"],
                                    "strike_source": strike_source, "est": w["est"],
                                    "sigma_1m": f.sigma_1m, "basis": round(basis(), 2), "tilt": round(tilt, 3),
+                                   "depth_imbalance": round((sum(q for _, q in bids[:5]) - sum(q for _, q in asks[:5]))
+                                                            / max(sum(q for _, q in bids[:5]) + sum(q for _, q in asks[:5]), 1e-9), 4),
                                    "ask_sz": ask_sz,
                                    "factors": {k: round(v, 6) for k, v in factors.items()},
                                    "trend_aligned": (side == "Up") == (factors["mom_5m"] > 0),
