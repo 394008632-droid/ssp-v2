@@ -227,14 +227,15 @@
     }
    },
    "fill": {
-    "fill_status": "unfilled",
-    "fill_price": null,
-    "filled_shares": null
+    "fill_status": "filled",
+    "fill_price": 0.48,
+    "filled_shares": 5.0
    },
    "outcome": null,
    "registered_at": "2026-12-29T18:55:37.210726+00:00",
    "preexisting_inflight": false,
-   "clv_signal": 0.005
+   "clv_signal": 0.005,
+   "clv_fill": 0.015
   },
   "nba_reverse_away|nba-lac-ind-2026-12-29|away|2026-12-29T18:55:12.031200+00:00": {
    "line": "nba_reverse_away",
@@ -332,6 +333,15 @@
      "ask_size": 149836.188874,
      "source": "clob_book",
      "ts": "2026-12-30T00:53:24.547306+00:00"
+    },
+    "t_0": {
+     "bid": 0.44,
+     "ask": 0.45,
+     "mid": 0.445,
+     "bid_size": 304743.242124,
+     "ask_size": 12434.52554,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:58:10.853465+00:00"
     }
    },
    "fill": {
@@ -383,10 +393,20 @@
      "ask_size": 234749.430696,
      "source": "clob_book",
      "ts": "2026-12-30T00:53:24.547306+00:00"
+    },
+    "t_0": {
+     "bid": 0.55,
+     "ask": 0.56,
+     "mid": 0.555,
+     "bid_size": 2433.52554,
+     "ask_size": 304743.242124,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:58:10.853465+00:00"
     }
    },
    "fill": {
-    "fill_status": "pending",
+    "fill_status": "convert_blocked",
+    "convert_blocked_reason": "convert_ask_above_hard_cap",
     "fill_price": null
    },
    "outcome": null,
@@ -432,6 +452,15 @@
      "ask_size": 901377.700027,
      "source": "clob_book",
      "ts": "2026-12-30T00:53:24.547306+00:00"
+    },
+    "t_0": {
+     "bid": 0.67,
+     "ask": 0.68,
+     "mid": 0.675,
+     "bid_size": 456611.85181,
+     "ask_size": 887741.946501,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:58:10.853465+00:00"
     }
    },
    "fill": {
@@ -481,6 +510,15 @@
      "ask_size": 134470.888823,
      "source": "clob_book",
      "ts": "2026-12-30T00:53:24.547306+00:00"
+    },
+    "t_0": {
+     "bid": 0.16,
+     "ask": 0.17,
+     "mid": 0.165,
+     "bid_size": 507028.265235,
+     "ask_size": 130037.708822,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:58:10.853465+00:00"
     }
    },
    "fill": {
@@ -624,13 +662,17 @@
      "n": 4,
      "avg_clv_signal": -0.0125
     },
-    "unfilled": {
+    "filled": {
      "n": 1,
      "avg_clv_signal": 0.005
     },
+    "convert_blocked": {
+     "n": 1,
+     "avg_clv_signal": 0.015
+    },
     "pending": {
-     "n": 2,
-     "avg_clv_signal": 0.035
+     "n": 1,
+     "avg_clv_signal": 0.055
     }
    },
    "avg_clv_signal": 0.003571,
@@ -667,5 +709,5 @@
   }
  },
  "note": "read-only CLV recorder; no orders; see sports_shadow.py header",
- "updated_at": "2026-12-30T00:55:43.607563+00:00"
+ "updated_at": "2026-12-30T00:58:13.249654+00:00"
 }
