@@ -55412,3 +55412,8 @@ Run `openclaw plugins update --all` to retry.
 2026-12-30T09:33:38.005+08:00 [openclaw-weixin] weixin getUpdates: 3 consecutive failures, backing off 30s
 2026-12-30T09:37:20.617+08:00 [state/agent-db] agent database clean-close receipt: written; agent=main
 2026-12-30T09:37:21.085+08:00 [database] slow database statement engine=sqlite id=8f501ad33c477965 operation=PRAGMA durationMs=200.86 rows=1 outcome=ok threadId=9 isMainThread=false
+2026-12-30T09:44:25.307+08:00 [database] slow database statement engine=sqlite id=174b50015efecec3 operation=PRAGMA durationMs=181.8 rows=1 outcome=ok threadId=8 isMainThread=false
+2026-12-30T09:44:26.874+08:00 [database] slow database statement engine=sqlite id=ad784bd8c1324260 operation=PRAGMA durationMs=1404.34 outcome=ok threadId=8 isMainThread=false
+2026-12-30T09:44:27.178+08:00 [database] slow database statement engine=sqlite id=f0899172222ae93f operation=SELECT durationMs=277.59 rows=339 outcome=ok threadId=8 isMainThread=false
+2026-12-30T09:44:27.193+08:00 [database] slow database statement engine=sqlite id=79663c1d3b43ceaf operation=COMMIT durationMs=299.52 outcome=ok threadId=8 isMainThread=false
+2026-12-30T09:44:27.201+08:00 [sqlite/transaction] slow SQLite transaction hold async=false callbackKind=application-transaction isMainThread=false mode=immediate pid=2372 threadId=8 transactionId=9b20bbcd-22b0-465d-bce2-de9e64ba901d database=/home/hatch/.openclaw/state/openclaw.sqlite operation=state.planner-statistics startedAt=2026-12-30T01:44:25.377Z elapsedMs=1816 phases={"prepareMs":367,"beginMs":5,"sqlMs":1491,"hostAdmissionWaitMs":19,"databaseAdmissionWaitMs":0,"commitMs":306,"prepareCommitMs":0,"nativeCommitMs":306} thresholdMs=1000
