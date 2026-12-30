@@ -35,7 +35,7 @@
    "market_slug": "nba-chi-atl-2026-12-29-total-234pt5",
    "line": 234.5,
    "under_token_id": "703741764710990545212140402401048426061068524128615552130041296386221146113",
-   "settlement_last_error": "ProtocolError: Malformed reply"
+   "settlement_last_error": "ConnectError: [Errno 111] Connection refused"
   },
   "nba-orl-cha-2026-12-29": {
    "slug": "nba-orl-cha-2026-12-29",
@@ -251,7 +251,7 @@
    "market_slug": "nba-bkn-por-2026-12-29-total-223pt5",
    "line": 223.5,
    "under_token_id": "711843029710486785742247774169250230163792389887417430916456216660746960897",
-   "settlement_last_error": "ConnectError: [Errno 111] Connection refused"
+   "settlement_last_error": "RemoteProtocolError: Server disconnected without sending a response."
   },
   "nba-phi-sac-2026-12-29": {
    "slug": "nba-phi-sac-2026-12-29",
@@ -461,7 +461,7 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2026-12-30T17:18:17.047092+00:00",
+ "last_discovery_at": "2026-12-30T17:28:54.991360+00:00",
  "summary": {
   "all": {
    "recorded": 9,
@@ -521,5 +521,6 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-30T17:24:11.830057+00:00"
+ "updated_at": "2026-12-30T17:31:12.462224+00:00",
+ "last_discovery_error": "ConnectError: [Errno 111] Connection refused"
 }
