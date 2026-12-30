@@ -464,14 +464,15 @@
     }
    },
    "fill": {
-    "fill_status": "unfilled",
-    "fill_price": null,
-    "filled_shares": null
+    "fill_status": "filled",
+    "fill_price": 0.61,
+    "filled_shares": 5.0
    },
    "outcome": null,
    "registered_at": "2026-12-29T19:56:26.435674+00:00",
    "preexisting_inflight": false,
-   "clv_signal": 0.055
+   "clv_signal": 0.055,
+   "clv_fill": 0.065
   },
   "nba_reverse_away|nba-mil-okc-2026-12-29|away|2026-12-29T19:55:14.474424+00:00": {
    "line": "nba_reverse_away",
@@ -645,8 +646,9 @@
     }
    },
    "fill": {
-    "fill_status": "pending",
-    "fill_price": null
+    "fill_status": "filled",
+    "fill_price": 0.53,
+    "filled_shares": 5.0
    },
    "outcome": null,
    "registered_at": "2026-12-29T21:56:13.584506+00:00",
@@ -664,16 +666,12 @@
      "avg_clv_signal": -0.0125
     },
     "filled": {
-     "n": 1,
-     "avg_clv_signal": 0.005
+     "n": 2,
+     "avg_clv_signal": 0.03
     },
     "convert_blocked": {
      "n": 1,
      "avg_clv_signal": 0.015
-    },
-    "unfilled": {
-     "n": 1,
-     "avg_clv_signal": 0.055
     }
    },
    "avg_clv_signal": 0.003571,
@@ -710,5 +708,5 @@
   }
  },
  "note": "read-only CLV recorder; no orders; see sports_shadow.py header",
- "updated_at": "2026-12-30T01:55:31.116046+00:00"
+ "updated_at": "2026-12-30T01:56:16.308131+00:00"
 }
