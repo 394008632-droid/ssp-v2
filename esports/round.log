@@ -10984,3 +10984,53 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
   "roi": 1.487
 }
 === round done ===
+=== esports round 2026-12-30T13:33:07Z ===
+13:33:11 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261230_133311 ===
+13:33:11 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+13:33:11 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+13:33:12 | INFO    | [CS2] API 返回 6 個事件
+13:33:14 | INFO    | [LOL] API 返回 0 個事件
+13:33:16 | INFO    | [DOTA2] API 返回 1 個事件
+13:33:18 | INFO    | [VALORANT] API 返回 0 個事件
+13:33:18 | INFO    | 流動性過濾後: 7/7 場
+13:33:24 | INFO    | [1/7] DOTA2 [nodata] | Pandilo Brothers vs Troll Division | 市價=0.001
+13:33:30 | INFO    | [2/7] CS2 [nodata] | Mira vs underw0rld | 市價=1.000
+13:33:36 | INFO    | [3/7] CS2 [nodata] | Passion Academy vs HDC LAB | 市價=0.580
+13:33:40 | INFO    | [4/7] CS2 [nodata] | South Park vs WIMOK | 市價=0.580
+13:33:47 | INFO    | [5/7] CS2 [nodata] | BIG vs 1113 | 市價=0.930
+13:33:53 | INFO    | [6/7] CS2 [nodata] | OldMix vs TheChampionGG | 市價=0.645
+13:33:58 | INFO    | [7/7] CS2 [nodata] | Inner Circle Esports vs Movistar KOI | 市價=0.535
+13:34:06 | INFO    | ========================================================================
+13:34:06 | INFO    | 預測摘要
+13:34:06 | INFO    | ========================================================================
+13:34:06 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.30 | AVOID
+13:34:06 | INFO    |      本場完全缺乏真實近期戰績與地圖數據，唯一可依據的是 Polymarket 系列賽價格 0.001，顯示市場認為 Pandilo Brothers 幾乎必敗。單圖勝率通常高於系列賽勝率，因此給予略高於市場隱含值的估計，但仍...
+13:34:06 | INFO    |   [CS2 BO3 nodata] Mira vs underw0rld | 市價 1.000 → 模型 0.950 (edge -0.050) | conf 0.45 | AVOID
+13:34:06 | INFO    |      市場對 Mira 勝出系列賽的定價已達 1.000，隱含單圖勝率極高，故將單圖勝率上調至上限附近。惟本場數據品質為 nodata，雙方皆無真實近期戰績可驗證，無法排除價格失真或流動性偏差。因此採信市場方向但壓低信心至 0...
+13:34:06 | INFO    |   [CS2 BO3 nodata] Passion Academy vs HDC LAB | 市價 0.580 → 模型 0.575 (edge -0.005) | conf 0.45 | AVOID
+13:34:06 | INFO    |      在無真實戰績與地圖數據下，只能以市場系列賽價格反推。0.580 的 BO3 系列賽勝率大致對應單圖約 0.55 的勝率，因此給出略高於五成的校準值。由於資料品質為 nodata，信心度壓低至 0.45，避免過度自信。
+13:34:06 | INFO    |   [CS2 BO3 nodata] South Park vs WIMOK | 市價 0.580 → 模型 0.575 (edge -0.005) | conf 0.32 | AVOID
+13:34:06 | INFO    |      本場沒有真實近期戰績或地圖數據可用，唯一可信訊號是 Polymarket 的系列賽價格 0.58。以 BO3 獨立圖模型回推，單圖勝率約落在 0.55，因此作為校準後的中心值。由於資料品質為 nodata 且成交量偏低，...
+13:34:06 | INFO    |   [CS2 BO3 nodata] BIG vs 1113 | 市價 0.930 → 模型 0.914 (edge -0.015) | conf 0.45 | AVOID
+13:34:06 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，只能以市場價格與隊伍名氣作保守校準。系列賽 0.93 隱含 BIG 單圖約 0.84，但考量資料品質為 nodata 且成交量偏低，下調至 0.82 並壓低信心。
+13:34:06 | INFO    |   [CS2 BO3 nodata] OldMix vs TheChampionGG | 市價 0.645 → 模型 0.648 (edge +0.003) | conf 0.35 | AVOID
+13:34:06 | INFO    |      本場無任何真實近期戰績或地圖數據，僅能以 Polymarket 系列賽價格反推。BO3 系列賽勝率 0.645 在獨立地圖假設下約對應單圖勝率 0.60。由於資料嚴重不足，信心度壓低至 0.35，並提醒成交量偏低與無數據...
+13:34:06 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs Movistar KOI | 市價 0.535 → 模型 0.500 (edge -0.035) | conf 0.35 | AVOID
+13:34:06 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場價格與隊伍名氣作錨定。市場定價 0.535 近乎五五波，但成交量極低，參考價值有限；Movistar KOI 組織規模與知名度較高，故將 A 隊勝率微調至略低於市場的 0.50...
+13:34:06 | INFO    | ------------------------------------------------------------------------
+13:34:06 | INFO    | 總場次: 7 | 價值單: 0
+13:34:06 | INFO    | 平均 |edge|: 0.0233 | 最大 |edge|: 0.0500
+13:34:06 | INFO    | JSON → outputs/predictions_20261230_133311.json
+13:34:06 | INFO    | CSV  → outputs/predictions_20261230_133311.csv
+13:34:06 | INFO    | 完成 | run_id=20261230_133311 | 預測 7 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
