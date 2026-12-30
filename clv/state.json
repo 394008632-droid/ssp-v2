@@ -323,6 +323,15 @@
      "ask_size": 135323.552215,
      "source": "clob_book",
      "ts": "2026-12-30T00:25:21.376045+00:00"
+    },
+    "t_5": {
+     "bid": 0.44,
+     "ask": 0.45,
+     "mid": 0.445,
+     "bid_size": 234749.430696,
+     "ask_size": 149836.188874,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:53:24.547306+00:00"
     }
    },
    "fill": {
@@ -332,7 +341,9 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T19:02:43.703093+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": -0.025,
+   "clv_fill": -0.015
   },
   "nba_reverse_away|nba-mia-dal-2026-12-29|away|2026-12-29T19:55:14.474424+00:00": {
    "line": "nba_reverse_away",
@@ -363,6 +374,15 @@
      "ask_size": 95777.467851,
      "source": "clob_book",
      "ts": "2026-12-30T00:25:21.376045+00:00"
+    },
+    "t_5": {
+     "bid": 0.55,
+     "ask": 0.56,
+     "mid": 0.555,
+     "bid_size": 149836.188874,
+     "ask_size": 234749.430696,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:53:24.547306+00:00"
     }
    },
    "fill": {
@@ -371,7 +391,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T19:56:26.435674+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": 0.015
   },
   "nba_reverse_away|nba-sas-mem-2026-12-29|away|2026-12-29T19:55:14.474424+00:00": {
    "line": "nba_reverse_away",
@@ -402,6 +423,15 @@
      "ask_size": 628413.955075,
      "source": "clob_book",
      "ts": "2026-12-30T00:25:21.376045+00:00"
+    },
+    "t_5": {
+     "bid": 0.67,
+     "ask": 0.68,
+     "mid": 0.675,
+     "bid_size": 389106.705145,
+     "ask_size": 901377.700027,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:53:24.547306+00:00"
     }
    },
    "fill": {
@@ -410,7 +440,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T19:56:26.435674+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": 0.055
   },
   "nba_reverse_away|nba-mil-okc-2026-12-29|away|2026-12-29T19:55:14.474424+00:00": {
    "line": "nba_reverse_away",
@@ -441,6 +472,15 @@
      "ask_size": 164326.036532,
      "source": "clob_book",
      "ts": "2026-12-30T00:25:21.376045+00:00"
+    },
+    "t_5": {
+     "bid": 0.16,
+     "ask": 0.17,
+     "mid": 0.165,
+     "bid_size": 512304.309522,
+     "ask_size": 134470.888823,
+     "source": "clob_book",
+     "ts": "2026-12-30T00:53:24.547306+00:00"
     }
    },
    "fill": {
@@ -449,7 +489,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-29T19:56:26.435674+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": -0.005
   },
   "nba|nba-bkn-por-2026-12-29|away|2026-12-29T21:05:49.012366+00:00": {
    "line": "nba",
@@ -576,20 +617,24 @@
  "coverage": {
   "nba_reverse_away": {
    "signals": 10,
-   "t5_captured": 4,
+   "t5_captured": 7,
    "t5_missing": 0,
    "by_fill_status": {
     "sim_only": {
-     "n": 3,
-     "avg_clv_signal": -0.015
+     "n": 4,
+     "avg_clv_signal": -0.0125
     },
     "unfilled": {
      "n": 1,
      "avg_clv_signal": 0.005
+    },
+    "pending": {
+     "n": 2,
+     "avg_clv_signal": 0.035
     }
    },
-   "avg_clv_signal": -0.01,
-   "clv_n": 4,
+   "avg_clv_signal": 0.003571,
+   "clv_n": 7,
    "t5_coverage": 1.0
   },
   "soccer": {
@@ -608,14 +653,19 @@
   },
   "nba": {
    "signals": 2,
-   "t5_captured": 0,
+   "t5_captured": 1,
    "t5_missing": 0,
-   "by_fill_status": {},
-   "avg_clv_signal": null,
-   "clv_n": 0,
-   "t5_coverage": null
+   "by_fill_status": {
+    "filled": {
+     "n": 1,
+     "avg_clv_signal": -0.025
+    }
+   },
+   "avg_clv_signal": -0.025,
+   "clv_n": 1,
+   "t5_coverage": 1.0
   }
  },
  "note": "read-only CLV recorder; no orders; see sports_shadow.py header",
- "updated_at": "2026-12-30T00:48:54.278262+00:00"
+ "updated_at": "2026-12-30T00:54:13.458994+00:00"
 }
