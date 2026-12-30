@@ -7245,3 +7245,25 @@
 [32m01:30:23[0m | [33m[1mWARNING[0m | [33m[1mlive reconcile: nba-mia-dal-2026-12-29: PolyApiException[status_code=None, error_message=Request exception!][0m
 [32m01:30:28[0m | [1mINFO   [0m | [1mcycle 1: 6 match(es) in window, 0 due for analysis (discovery+settle took 91s)[0m
 [32m01:30:28[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m02:00:37[0m | [1mINFO   [0m | [1mfound 7 match(es) within 24h (swept 1 tags)[0m
+[32m02:01:03[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 51 order(s)[0m
+[32m02:01:03[0m | [1mINFO   [0m | [1mcycle 2: 7 match(es) in window, 1 due for analysis (discovery+settle took 36s)[0m
+[32m02:01:05[0m | [1mINFO   [0m | [1mresolved NBA event nba-nop-det-2026-12-30 -> {'home': 'nba-nop-det-2026-12-30', 'away': 'nba-nop-det-2026-12-30'}[0m
+[32m02:01:10[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m02:01:11[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m02:01:19[0m | [1mINFO   [0m | [1mstats ok in 8450 ms[0m
+[32m02:01:28[0m | [1mINFO   [0m | [1minjury ok in 8488 ms[0m
+[32m02:01:50[0m | [1mINFO   [0m | [1mtactics ok in 21681 ms[0m
+[32m02:01:53[0m | [1mINFO   [0m | [1mverify ok in 3690 ms[0m
+[32m02:01:53[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.200); mean used[0m
+[32m02:02:06[0m | [1mINFO   [0m | [1mreconciled in 13165 ms: confidence medium (capped at medium), max gap 0.038[0m
+[32m02:02:08[0m | [1mINFO   [0m | [1mresolved NBA event nba-nop-det-2026-12-30 -> {'home': 'nba-nop-det-2026-12-30', 'away': 'nba-nop-det-2026-12-30'}[0m
+[32m02:02:11[0m | [1mINFO   [0m | [1mbook home: bid 0.7700 x24032 | ask 0.7800 x2851 | mid 0.7750 | spread 0.0100[0m
+[32m02:02:11[0m | [1mINFO   [0m | [1mbook away: bid 0.2200 x2851 | ask 0.2300 x24032 | mid 0.2250 | spread 0.0100[0m
+[32m02:02:11[0m | [1mINFO   [0m | [1mchose away: model 0.262 vs entry costs, edge +0.0165 (fee 0.010 + slip 0.005), kelly 0.0205 (cap 0.030)[0m
+[32m02:02:11[0m | [1mINFO   [0m | [1msignal side=away edge=+0.0165 kelly=0.0205 confidence=medium[0m
+[32m02:02:11[0m | [1mINFO   [0m | [1mrecorded prediction: Pistons vs Pelicans -> away @ 0.230 (edge +0.0165, conf medium)[0m
+[32m02:02:11[0m | [1mINFO   [0m | [1mPistons vs Pelicans -> away edge +0.0165 (kicks off in 6.0h)[0m
+[32m02:02:12[0m | [1mINFO   [0m | [1mresolved NBA event nba-nop-det-2026-12-30 -> {'home': 'nba-nop-det-2026-12-30', 'away': 'nba-nop-det-2026-12-30'}[0m
+[32m02:02:13[0m | [1mINFO   [0m | [1mlive intent (log_only): Pistons vs Pelicans -> away @ 0.220 x 5.00 shares ($1.10)[0m
+[32m02:02:13[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
