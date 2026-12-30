@@ -11184,3 +11184,53 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
   "roi": 1.487
 }
 === round done ===
+=== esports round 2026-12-30T21:33:07Z ===
+21:33:09 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261230_213309 ===
+21:33:09 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+21:33:09 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+21:33:10 | INFO    | [CS2] API 返回 6 個事件
+21:33:12 | INFO    | [LOL] API 返回 0 個事件
+21:33:14 | INFO    | [DOTA2] API 返回 1 個事件
+21:33:16 | INFO    | [VALORANT] API 返回 0 個事件
+21:33:16 | INFO    | 流動性過濾後: 7/7 場
+21:33:21 | INFO    | [1/7] CS2 [nodata] | BIG vs 1113 | 市價=0.925
+21:33:28 | INFO    | [2/7] DOTA2 [nodata] | Pandilo Brothers vs Troll Division | 市價=0.001
+21:33:34 | INFO    | [3/7] CS2 [nodata] | Inner Circle Esports vs Movistar KOI | 市價=0.575
+21:33:40 | INFO    | [4/7] CS2 [nodata] | ShindeN vs tao toma | 市價=0.790
+21:33:46 | INFO    | [5/7] CS2 [nodata] | DENDELE CS vs FAKEDOI | 市價=0.900
+21:33:53 | INFO    | [6/7] CS2 [nodata] | fnatic vs Johnny Speeds | 市價=0.825
+21:33:58 | INFO    | [7/7] CS2 [nodata] | Imperial vs DKR | 市價=0.860
+21:34:06 | INFO    | ========================================================================
+21:34:06 | INFO    | 預測摘要
+21:34:06 | INFO    | ========================================================================
+21:34:06 | INFO    |   [CS2 BO3 nodata] BIG vs 1113 | 市價 0.925 → 模型 0.914 (edge -0.011) | conf 0.35 | AVOID
+21:34:06 | INFO    |      本場無任何真實近期戰績或地圖數據，只能以市場價格與隊伍層級作為依據。將系列賽 0.925 依 BO3 公式反推，單圖勝率約 0.83；考量資料完全缺失與流動性偏低，向下微調至 0.82 並將信心壓在 0.35。若後續取得...
+21:34:06 | INFO    |   [DOTA2 BO3 nodata] Pandilo Brothers vs Troll Division | 市價 0.001 → 模型 0.050 (edge +0.050) | conf 0.35 | AVOID
+21:34:06 | INFO    |      本場無任何真實戰績或地圖數據可參考，唯一有效訊號是市場對 A 隊系列賽僅給 0.001，顯示其被視為極端弱勢。依此推估單圖勝率應貼近下限，故取 0.08。由於缺乏狀態與地圖資訊、成交量偏低，判斷把握度不高，confide...
+21:34:06 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs Movistar KOI | 市價 0.575 → 模型 0.560 (edge -0.015) | conf 0.35 | AVOID
+21:34:06 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，因此只能以市場價格為主要錨點。將系列賽 0.575 依 BO3 公式回推，單圖勝率約 0.55，再因資料品質為 nodata 而略微向 0.5 收縮至 0.54。Movistar K...
+21:34:06 | INFO    |   [CS2 BO3 nodata] ShindeN vs tao toma | 市價 0.790 → 模型 0.745 (edge -0.045) | conf 0.33 | AVOID
+21:34:06 | INFO    |      以市場系列賽價格 0.79 反推，BO3 單圖勝率約在 0.70 附近，但成交量僅 46 且無任何真實戰績或地圖數據佐證，訊號可信度低。因此向 0.5 方向收縮，取 0.67 作為校準後單圖勝率，並將 confidenc...
+21:34:06 | INFO    |   [CS2 BO3 nodata] DENDELE CS vs FAKEDOI | 市價 0.900 → 模型 0.821 (edge -0.079) | conf 0.35 | AVOID
+21:34:06 | INFO    |      本場完全沒有真實戰績或地圖數據，唯一訊號是 Polymarket 對 A 隊的系列賽定價 0.90；依 BO3 公式反推，單圖勝率約為 0.80。但成交量僅 46，流動性極低，且缺乏任何可驗證資訊，因此我把數值向 0.5...
+21:34:06 | INFO    |   [CS2 BO3 nodata] fnatic vs Johnny Speeds | 市價 0.825 → 模型 0.821 (edge -0.004) | conf 0.38 | AVOID
+21:34:06 | INFO    |      在無真實近期戰績下，只能以市場系列賽價格反推單圖勝率；BO3 公式約得 fnatic 單圖 0.73。市場明顯偏向 fnatic，但成交量低且資料不足，因此僅給中等偏低信心，不編造任何戰績或地圖數據。
+21:34:06 | INFO    |   [CS2 BO3 nodata] Imperial vs DKR | 市價 0.860 → 模型 0.855 (edge -0.005) | conf 0.45 | AVOID
+21:34:06 | INFO    |      本場無任何真實近期戰績或地圖數據，無法依近期狀態權重進行細部校準，因此主要以市場系列賽價格反推單圖勝率。0.860 的系列賽價若以 BO3 獨立圖模型換算，A 的單圖勝率約在 0.76 附近。但成交量極低且資料品質為 n...
+21:34:06 | INFO    | ------------------------------------------------------------------------
+21:34:06 | INFO    | 總場次: 7 | 價值單: 0
+21:34:06 | INFO    | 平均 |edge|: 0.0298 | 最大 |edge|: 0.0793
+21:34:06 | INFO    | JSON → outputs/predictions_20261230_213309.json
+21:34:06 | INFO    | CSV  → outputs/predictions_20261230_213309.csv
+21:34:06 | INFO    | 完成 | run_id=20261230_213309 | 預測 7 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
