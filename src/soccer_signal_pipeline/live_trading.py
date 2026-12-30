@@ -1023,6 +1023,19 @@ class LiveTrader:
                 f"token already held by {cross}; skipping to avoid stacked "
                 "exposure (cross-line dedupe 2026-12-21)",
             )
+        # Opposite-side hedge block (user 2026-12-30): whichever line
+        # placed first on a slug keeps the exposure; a later line on the
+        # opposite side records sim only. Two filled sides lock in the
+        # spread and contaminate both lines' trial samples.
+        opposite = self._cross_line_opposite_holder(
+            prediction.slug, prediction.side)
+        if opposite is not None:
+            return blocked(
+                "cross_line_opposite_hedge",
+                f"opposite side of this slug already held by {opposite}; "
+                "skipping live to avoid a hedged pair (user 2026-12-30), "
+                "sim only",
+            )
         if token_id is None:
             return blocked(
                 "token_unresolved",
@@ -1624,6 +1637,45 @@ class LiveTrader:
                             and str(row.get("order_status") or "").strip().lower()
                             not in self.DEAD_ORDER_STATUSES):
                         return rel
+            except Exception:
+                continue
+        return None
+
+    def _cross_line_opposite_holder(
+            self, slug: str, side: str) -> str | None:
+        """Name of another line holding the opposite side of ``slug``.
+
+        A dead order confirmed unfilled (filled_shares == 0) holds no
+        exposure and does not block. A dead order that filled, or whose
+        fill is still unknown, does block: canceled makers can have
+        filled (reverse-away trial #5/#8/#13), so unknown stays unknown
+        and fails closed.
+        """
+        if not slug or not side:
+            return None
+        root = self.out_dir.parent
+        for rel in self.CROSS_LINE_DIRS:
+            path = root / rel / LIVE_ORDERS_NAME
+            if path.parent == self.out_dir or not path.is_file():
+                continue
+            try:
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if slug not in line:
+                        continue
+                    row = json.loads(line)
+                    if (row.get("slug") != slug
+                            or not row.get("order_id")
+                            or row.get("realized_pnl_usdc") is not None
+                            or not row.get("side")
+                            or row.get("side") == side):
+                        continue
+                    status = str(row.get("order_status") or "").strip().lower()
+                    filled = row.get("filled_shares")
+                    if (status in self.DEAD_ORDER_STATUSES
+                            and filled is not None
+                            and float(filled) == 0.0):
+                        continue
+                    return rel
             except Exception:
                 continue
         return None

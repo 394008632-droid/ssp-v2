@@ -335,7 +335,10 @@ def main():
         elif bet:
             # 0.35-0.65 main-band live trial (user 2026-12-25, see
             # MAIN_TRIAL_LIMIT above). Denominator = signals generated,
-            # incl. dedupe/cap-blocked, same as the ask trial.
+            # incl. dedupe/cap-blocked, same as the ask trial -- except
+            # opposite-side hedge blocks (user 2026-12-30): a signal the
+            # hedge rule stands down never tested the strategy, so it
+            # records sim only and does not consume a trial slot.
             trial_seq = 1 + sum(1 for r in rows if r.get("main_trial_seq"))
             rec["main_trial_seq"] = trial_seq
             rec["edge_basis"] = "hardcoded_0.06"
@@ -372,9 +375,18 @@ def main():
                     rec["live_main"] = True
                     rec["live_order_id"] = intent.order_id if intent else None
                     rec["live_blocked"] = intent.blocked_reason if intent else "no intent"
-                    print(f"LIVE MAIN {rec['match']}: away {MAIN_TRIAL_SHARES:g} "
-                          f"@ {entry} trial {trial_seq}/{MAIN_TRIAL_LIMIT} "
-                          f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
+                    if rec["live_blocked"] == "cross_line_opposite_hedge":
+                        # Hedge-blocked: sim only, no trial slot consumed
+                        # (user 2026-12-30). Removing main_trial_seq makes
+                        # the next qualifying signal reuse this number.
+                        rec.pop("main_trial_seq", None)
+                        rec["hedge_blocked_no_trial_quota"] = True
+                        print(f"HEDGE BLOCKED (sim only, no trial quota) "
+                              f"{rec['match']}: away @ {entry}")
+                    else:
+                        print(f"LIVE MAIN {rec['match']}: away {MAIN_TRIAL_SHARES:g} "
+                              f"@ {entry} trial {trial_seq}/{MAIN_TRIAL_LIMIT} "
+                              f"order={rec['live_order_id']} blocked={rec['live_blocked']}")
                 except Exception as exc:
                     rec["live_main"] = True
                     rec["live_blocked"] = f"error: {exc}"

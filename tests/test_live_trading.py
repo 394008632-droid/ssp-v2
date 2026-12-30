@@ -1507,3 +1507,54 @@ def test_max_order_usdc_caps_tiered_shares(tmp_path: Path, settings) -> None:
     assert intent is not None
     assert intent.shares == 18.0
     assert intent.size_usdc <= 7.0
+
+
+def _hedge_setup(tmp_path: Path, **opposite_fields):
+    """Reverse-away line dir + NBA main line holding the opposite side."""
+    main_dir = tmp_path / "signals_nba"
+    away_dir = tmp_path / "signals_nba_away_shadow"
+    main_dir.mkdir()
+    away_dir.mkdir()
+    row = {
+        "slug": "nba-mia-dal-2026-12-29", "match": "Heat vs Mavericks",
+        "side": "home", "token_id": "home-token", "order_id": "main-1",
+        "order_status": "matched", "filled_shares": 5.0,
+        "realized_pnl_usdc": None,
+    }
+    row.update(opposite_fields)
+    (main_dir / LIVE_ORDERS_NAME).write_text(json.dumps(row) + "\n")
+    fake = FakeClobClient()
+    trader = _live_trader(away_dir, fake)
+    pred = _prediction(
+        slug="nba-mia-dal-2026-12-29", match="Heat vs Mavericks",
+        side="away", entry_price=0.54, edge=0.06)
+    return fake, trader, pred
+
+
+def test_opposite_side_hedge_blocked(tmp_path: Path) -> None:
+    """User 2026-12-30: later line on the opposite side stands down."""
+    fake, trader, pred = _hedge_setup(tmp_path)
+    intent = trader.on_signal(pred, make_market(0.54), token_id="away-token")
+    assert intent is not None
+    assert intent.order_id is None
+    assert intent.blocked_reason == "cross_line_opposite_hedge"
+    assert fake.posted == []
+
+
+def test_opposite_side_dead_unfilled_does_not_block(tmp_path: Path) -> None:
+    fake, trader, pred = _hedge_setup(
+        tmp_path, order_status="canceled", filled_shares=0.0)
+    intent = trader.on_signal(pred, make_market(0.54), token_id="away-token")
+    assert intent is not None
+    assert intent.blocked_reason != "cross_line_opposite_hedge"
+    assert len(fake.posted) == 1
+
+
+def test_opposite_side_dead_but_filled_still_blocks(tmp_path: Path) -> None:
+    """Canceled makers can have filled; that exposure still hedges."""
+    fake, trader, pred = _hedge_setup(
+        tmp_path, order_status="canceled", filled_shares=5.0)
+    intent = trader.on_signal(pred, make_market(0.54), token_id="away-token")
+    assert intent is not None
+    assert intent.blocked_reason == "cross_line_opposite_hedge"
+    assert fake.posted == []
