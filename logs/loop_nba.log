@@ -7318,3 +7318,43 @@
 [32m03:40:06[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 52 order(s)[0m
 [32m03:40:06[0m | [1mINFO   [0m | [1mcycle 2: 7 match(es) in window, 0 due for analysis (discovery+settle took 34s)[0m
 [32m03:40:06[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
+[32m04:10:09[0m | [1mINFO   [0m | [1mfound 10 match(es) within 24h (swept 1 tags)[0m
+[32m04:10:39[0m | [1mINFO   [0m | [1mlive reconcile: refreshed 52 order(s)[0m
+[32m04:10:39[0m | [1mINFO   [0m | [1mcycle 3: 10 match(es) in window, 3 due for analysis (discovery+settle took 33s)[0m
+[32m04:10:39[0m | [1mINFO   [0m | [1mPistons vs Pelicans skipped: already has a prediction (no model calls)[0m
+[32m04:10:41[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-phx-2026-12-30 -> {'home': 'nba-phi-phx-2026-12-30', 'away': 'nba-phi-phx-2026-12-30'}[0m
+[32m04:10:44[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m04:10:44[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m04:10:49[0m | [1mINFO   [0m | [1mstats ok in 5525 ms[0m
+[32m04:10:56[0m | [1mINFO   [0m | [1minjury ok in 6954 ms[0m
+[32m04:11:02[0m | [1mINFO   [0m | [1mtactics ok in 5920 ms[0m
+[32m04:11:07[0m | [1mINFO   [0m | [1mverify ok in 5308 ms[0m
+[32m04:11:07[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.086); mean used[0m
+[32m04:11:20[0m | [1mINFO   [0m | [1mreconciled in 12742 ms: confidence medium (capped at medium), max gap 0.010[0m
+[32m04:11:22[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-phx-2026-12-30 -> {'home': 'nba-phi-phx-2026-12-30', 'away': 'nba-phi-phx-2026-12-30'}[0m
+[32m04:11:24[0m | [1mINFO   [0m | [1mbook home: bid 0.6000 x23150 | ask 0.6100 x67192 | mid 0.6050 | spread 0.0100[0m
+[32m04:11:24[0m | [1mINFO   [0m | [1mbook away: bid 0.3900 x67192 | ask 0.4000 x23150 | mid 0.3950 | spread 0.0100[0m
+[32m04:11:24[0m | [1mINFO   [0m | [1mchose away: model 0.440 vs entry costs, edge +0.0250 (fee 0.010 + slip 0.005), kelly 0.0300 (cap 0.030)[0m
+[32m04:11:24[0m | [1mINFO   [0m | [1msignal side=away edge=+0.0250 kelly=0.0300 confidence=medium[0m
+[32m04:11:24[0m | [1mINFO   [0m | [1mrecorded prediction: Suns vs 76ers -> away @ 0.400 (edge +0.0250, conf medium)[0m
+[32m04:11:24[0m | [1mINFO   [0m | [1mSuns vs 76ers -> away edge +0.0250 (kicks off in 5.8h)[0m
+[32m04:11:26[0m | [1mINFO   [0m | [1mresolved NBA event nba-phi-phx-2026-12-30 -> {'home': 'nba-phi-phx-2026-12-30', 'away': 'nba-phi-phx-2026-12-30'}[0m
+[32m04:11:30[0m | [1mINFO   [0m | [1mlive order placed for nba-phi-phx-2026-12-30: 0x08bc8faa9b4e0a5227a979632c5125f9d72c84bc3104958d9ccde536242c5dfa @ 0.390 x 5.00 shares ($1.95)[0m
+[32m04:11:30[0m | [1mINFO   [0m | [1mlive intent (live): Suns vs 76ers -> away @ 0.390 x 5.00 shares ($1.95)[0m
+[32m04:11:31[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-uta-2026-12-30 -> {'home': 'nba-nyk-uta-2026-12-30', 'away': 'nba-nyk-uta-2026-12-30'}[0m
+[32m04:11:33[0m | [1mINFO   [0m | [1mpipeline start (fail_fast=True, mode=simulate, sport=nba)[0m
+[32m04:11:33[0m | [1mINFO   [0m | [1mreal stats: source=espn_standings matched=True[0m
+[32m04:11:36[0m | [1mINFO   [0m | [1mstats ok in 2647 ms[0m
+[32m04:11:37[0m | [33m[1mWARNING[0m | [33m[1mmodel 'meta-llama/llama-4-maverick' unusable ([openrouter] rate limited: Error code: 429 - Provider returned error); retrying with 'meta-llama/llama-3.3-70b-instruct'[0m
+[32m04:11:41[0m | [1mINFO   [0m | [1minjury ok in 4926 ms[0m
+[32m04:11:55[0m | [1mINFO   [0m | [1mtactics ok in 14220 ms[0m
+[32m04:12:00[0m | [1mINFO   [0m | [1mverify ok in 4772 ms[0m
+[32m04:12:00[0m | [1mINFO   [0m | [1manalysts disagree, running one reconcile round: analysts disagree on home, away (max gap 0.094); mean used[0m
+[32m04:12:16[0m | [1mINFO   [0m | [1mreconciled in 15785 ms: confidence low (capped at medium), max gap 0.116[0m
+[32m04:12:17[0m | [1mINFO   [0m | [1mresolved NBA event nba-nyk-uta-2026-12-30 -> {'home': 'nba-nyk-uta-2026-12-30', 'away': 'nba-nyk-uta-2026-12-30'}[0m
+[32m04:12:20[0m | [1mINFO   [0m | [1mbook home: bid 0.3400 x39858 | ask 0.3500 x60815 | mid 0.3450 | spread 0.0100[0m
+[32m04:12:20[0m | [1mINFO   [0m | [1mbook away: bid 0.6500 x60815 | ask 0.6600 x39858 | mid 0.6550 | spread 0.0100[0m
+[32m04:12:20[0m | [1mINFO   [0m | [1mno trade: edge is not positive after costs[0m
+[32m04:12:20[0m | [1mINFO   [0m | [1msignal side=none edge=-0.0332 kelly=0.0000 confidence=low[0m
+[32m04:12:20[0m | [1mINFO   [0m | [1mJazz vs Knicks -> no trade[0m
+[32m04:12:20[0m | [1mINFO   [0m | [1msleeping 1800s before the next cycle[0m
