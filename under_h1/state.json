@@ -673,10 +673,18 @@
     "source": "missing",
     "missing_reason": "window_passed"
    },
-   "settlement": null,
+   "settlement": {
+    "outcome": "over_won",
+    "under_won": false,
+    "ts": "2026-12-31T21:07:59.701107+00:00",
+    "flat10_pnl": -5.2,
+    "entry_ask": 0.52,
+    "qualified": true
+   },
    "market_slug": "nba-sas-cha-2026-12-31-total-206pt5",
    "line": 206.5,
-   "under_token_id": "689179283943617172366506280949170267227323999762960866158485579448448974849"
+   "under_token_id": "689179283943617172366506280949170267227323999762960866158485579448448974849",
+   "settlement_last_error": "ConnectError: [Errno 111] Connection refused"
   },
   "nba-mil-atl-2026-12-31": {
    "slug": "nba-mil-atl-2026-12-31",
@@ -922,27 +930,27 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2026-12-31T20:48:50.439351+00:00",
+ "last_discovery_at": "2026-12-31T21:07:13.661335+00:00",
  "summary": {
   "all": {
    "recorded": 20,
-   "settled": 15,
+   "settled": 16,
    "wins": 9,
-   "win_rate": 0.6,
+   "win_rate": 0.5625,
    "avg_ask": 0.507,
-   "flat10_pnl": 14.2,
-   "roi": 0.1873,
+   "flat10_pnl": 9.0,
+   "roi": 0.1111,
    "clv_n": 19,
    "avg_clv": -0.010526
   },
   "qualified": {
    "recorded": 20,
-   "settled": 15,
+   "settled": 16,
    "wins": 9,
-   "win_rate": 0.6,
+   "win_rate": 0.5625,
    "avg_ask": 0.507,
-   "flat10_pnl": 14.2,
-   "roi": 0.1873,
+   "flat10_pnl": 9.0,
+   "roi": 0.1111,
    "clv_n": 19,
    "avg_clv": -0.010526
   },
@@ -982,5 +990,6 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-31T20:57:56.996456+00:00"
+ "updated_at": "2026-12-31T21:10:16.383183+00:00",
+ "last_discovery_error": "ConnectError: [Errno 111] Connection refused"
 }
