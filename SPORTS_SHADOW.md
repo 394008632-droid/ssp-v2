@@ -4,9 +4,15 @@
 
 ## 保留
 
-### 足球主队中价 fresh 模拟
-- 早期优势来自足球主队中价，不以 VM 期小样本一笔勾销。
-- 规格：只做主队、入场 ask 0.35–0.65、无客队/平局/低价、绝不上实盘。
+### 足球早期原配置 fresh 模拟（log_only）
+- 按用户 2026-12-31 指示恢复 commit `40a699df` 早期信号配置：home+draw
+  （draw 需 high confidence）、prefer home/draw、entry 0.35–0.65、
+  min_edge 0.02、fee/slippage 0.02/0.01、无 model_shrinkage、15 个
+  discovery tags、赛前 6 小时分析、原四 agent/模型。
+- 后来加入的真实伤病与 BSD real stats 喂入已关闭；原 injury agent 结构保留，
+  prompt 只收到 no-data/model-only 说明。soccer A/B、影子宽带保持停用。
+- 足球仍 `log_only`，绝不下单；原实盘/仓位是否恢复待用户确认，当前
+  $7 单笔上限、edge>0.15、转换 cap +0.01 等后加实盘护栏未擅自撤除。
 - fresh 样本从 2026-12-31 16:07:26 CST 后单独计数，独立账本
   `soccer_home_midband_v2/log.jsonl` 与 `state.json`，flat 5 股。
 - 判定：50 笔已结算后同时看 ROI>0、平均 CLV>=0、Brier(model)<Brier(entry)。

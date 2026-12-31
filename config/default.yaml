@@ -99,8 +99,8 @@ market:
   round_decimals: 4
 
 decision:
-  fee: 0.01
-  slippage: 0.005
+  fee: 0.02
+  slippage: 0.01
   slippage_high_spread: 0.03
   high_spread_threshold: 0.02
   min_liquidity: 500
@@ -129,19 +129,17 @@ decision:
   # Temporary guardrail while the track record is being rebuilt. Measured on 27
   # settled signals: away 0/9 (loss 9.0 units), the 0.20-0.35 band 1/11, while
   # home 5/11 and the 0.35-0.50 band 4/8 were the only profitable slices.
-  allow_sides: [home]
+  allow_sides: [home, draw]  # restored 2026-12-31 from 40a699df early config
   min_confidence_by_side: {draw: high}
-  prefer_sides: [home]
+  prefer_sides: [home, draw]
   # User 2026-12-20: revert to home-only 0.35-0.65 live (early history:
   # home +$48.9/60, away 0/10, draw 1/8, entry<0.35 -$24.4/21 at flat 10sh).
   # Away/draw/low-price go to shadow sim only.
   min_entry_price: 0.35
   # Measured on 42 settled signals: edge < 0.02 returned ROI -2.5% while every band
   # above it was positive. A near-zero edge is noise, not opportunity.
-  min_edge: 0.005
-  # Calibrated edge (see DecisionCfg.model_shrinkage): raw LLM gap is
-  # shrunk 75% toward the market before edge/Kelly are computed.
-  model_shrinkage: 0.25
+  min_edge: 0.02
+  # model_shrinkage absent = 1.0 (early config; restored 2026-12-31)
   max_entry_price: 0.65
 
 runtime:
@@ -158,6 +156,10 @@ runtime:
   # few hours out, so analysing a fixture a day early gives the injury agent stale
   # evidence. Set to null to disable the cap (the earlier behaviour).
   analyse_within_hours: 6.0
+  # User 2026-12-31: restore early soccer config; later real injury/BSD stats feeds off.
+  # Agent structure/models remain; prompts get no-data blocks instead of real feeds.
+  use_real_stats: false
+  use_real_injuries: false
 
 live:
   # Real-money trading. Log-only until the CLOB trader is built and reviewed:

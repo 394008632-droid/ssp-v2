@@ -435,7 +435,7 @@ class Shadow:
         self.soccer_fresh_state_path = root / "soccer_home_midband_v2" / "state.json"
         self.soccer_fresh_state = load_state(self.soccer_fresh_state_path, {
             "started_at": iso(SLIM_CUTOFF), "samples": {}, "summary": {},
-            "spec": {"side": "home", "entry_band": list(SOCCER_FRESH_BAND),
+            "spec": {"sides": ["home", "draw"], "draw_min_confidence": "high", "config_source": "40a699df early soccer, log_only", "entry_band": list(SOCCER_FRESH_BAND),
                      "flat_shares": SOCCER_FRESH_FLAT_SHARES, "live": False,
                      "fresh_from": iso(SLIM_CUTOFF),
                      "judgement": "50 settled; ROI>0, avg CLV>=0 and Brier(model)<Brier(entry) jointly"},
@@ -494,6 +494,13 @@ class Shadow:
         self.ab_state["status"] = "stopped_2026-12-31_slimming"
         save_state(self.ab_state_path, self.ab_state)
         self._soccer_fresh_summarize()
+        self.soccer_fresh_state["spec"] = {
+            "sides": ["home", "draw"], "draw_min_confidence": "high",
+            "entry_band": list(SOCCER_FRESH_BAND),
+            "flat_shares": SOCCER_FRESH_FLAT_SHARES, "live": False,
+            "fresh_from": iso(SLIM_CUTOFF),
+            "config_source": "40a699df early soccer signal config, log_only; real injury/BSD stats feeds off",
+            "judgement": "50 settled; ROI>0, avg CLV>=0 and Brier(model)<Brier(entry) jointly"}
         self.soccer_fresh_state["updated_at"] = iso(now_utc())
         save_state(self.soccer_fresh_state_path, self.soccer_fresh_state)
         self._nba_rv_summarize()
@@ -516,9 +523,12 @@ class Shadow:
                 made = parse_ts(pred.get("made_at"))
                 if kickoff is None or made is None or made < SLIM_CUTOFF:
                     continue
-                if pred.get("side") != "home" or not (
+                side = pred.get("side")
+                if side not in {"home", "draw"} or not (
                         SOCCER_FRESH_BAND[0] <= float(pred.get("entry_price") or 0)
                         <= SOCCER_FRESH_BAND[1]):
+                    continue
+                if side == "draw" and pred.get("confidence") != "high":
                     continue
                 # register future/in-flight signals only; a kickoff already
                 # past at first sight can never yield honest CLV snapshots

@@ -234,7 +234,8 @@ def _run_data_layer(
     state.injury = _run_one(  # type: ignore[assignment]
         state, "injury", req, fail_fast, pairs,
         lambda p: run_injury(p, req, state.stats, sport=settings.sport,
-                             meta_out=state.injuries_meta),
+                             meta_out=state.injuries_meta,
+                             use_real_injuries=settings.runtime.use_real_injuries),
     )
     return state
 
@@ -488,7 +489,7 @@ def run_pipeline_full(
     # simulate+live_book), so they need the real stats feed too; gating on
     # mode == "live" alone left every loop prediction stats-less.
     state = _run_data_layer(
-        req, settings, pairs, fetch_real_stats=(mode == "live" or live_book))
+        req, settings, pairs, fetch_real_stats=((mode == "live" or live_book) and settings.runtime.use_real_stats))
     _run_analysis_layer(req, settings, pairs, state)
     consensus = _build_consensus(req, settings, pairs, state)
     markets = _fetch_markets(req, client)

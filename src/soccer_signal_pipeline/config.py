@@ -295,6 +295,8 @@ class RuntimeCfg(BaseModel):
     # League tags swept during discovery. ``None`` keeps the built-in list. Adding
     # a tag is how coverage grows; an unknown tag simply returns no fixtures.
     discovery_tags: list[str] | None = None
+    use_real_stats: bool = True
+    use_real_injuries: bool = True
 
 
 class LiveCfg(BaseModel):

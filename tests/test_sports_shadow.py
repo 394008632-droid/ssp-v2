@@ -264,3 +264,20 @@ def test_nba_relative_value_batches_odds_once(tmp_path, monkeypatch):
     shadow.save_all()
     assert shadow.nba_rv_state["summary"]["candidates"] == 1
     assert shadow.nba_rv_state["summary"]["credits_remaining"] == "14"
+
+
+def test_soccer_early_config_restored_and_real_feeds_off():
+    from soccer_signal_pipeline.config import load_settings
+    s = load_settings(Path(__file__).parents[1] / "config" / "default.yaml")
+    assert s.decision.allow_sides == ["home", "draw"]
+    assert s.decision.prefer_sides == ["home", "draw"]
+    assert s.decision.min_confidence_by_side == {"draw": "high"}
+    assert (s.decision.min_entry_price, s.decision.max_entry_price) == (0.35, 0.65)
+    assert s.decision.min_edge == 0.02
+    assert (s.decision.fee, s.decision.slippage) == (0.02, 0.01)
+    assert s.decision.model_shrinkage == 1.0
+    assert s.runtime.analyse_within_hours == 6.0
+    assert len(s.runtime.discovery_tags) == 15
+    assert s.runtime.use_real_stats is False
+    assert s.runtime.use_real_injuries is False
+    assert s.live.mode == "log_only"

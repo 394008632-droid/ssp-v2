@@ -18,6 +18,7 @@ def run(
     competition: str = "unknown",
     sport: Sport = "soccer",
     meta_out: dict | None = None,
+    use_real_injuries: bool = True,
 ) -> InjuryResult:
     """Report absences, expected starters and the overall availability trend.
 
@@ -38,7 +39,11 @@ def run(
     """
     context = match_context(match, competition)
     context["stats_block"] = _context_stats(upstream) if upstream else "No statistics report available."
-    if sport == "soccer":
+    if not use_real_injuries:
+        context["injuries_block"] = "No real injury feed for this run; model-only injury assessment."
+        if meta_out is not None:
+            meta_out.update({"source": "disabled_early_config", "matched": False, "entries": 0})
+    elif sport == "soccer":
         from ..injuries_api import injuries_block_with_meta
         context["injuries_block"], meta = injuries_block_with_meta(
             match.home_team, match.away_team, match.polymarket_slug)
