@@ -835,9 +835,25 @@
    "title": "Nets vs. Kings",
    "tipoff": "2026-12-31T23:00:00+00:00",
    "discovered_at": "2026-12-29T23:00:27.747136+00:00",
-   "t30": null,
+   "t30": {
+    "bid": 0.49,
+    "ask": 0.5,
+    "mid": 0.495,
+    "bid_size": 39562.016666,
+    "ask_size": 16247.92,
+    "source": "clob_book",
+    "ts": "2026-12-31T22:27:56.685851+00:00",
+    "minutes_to_tipoff": 32.06,
+    "line": 224.5,
+    "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5",
+    "qualified": true
+   },
    "t5": null,
-   "settlement": null
+   "settlement": null,
+   "t30_last_error": "ConnectError: [Errno 111] Connection refused",
+   "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5",
+   "line": 224.5,
+   "under_token_id": "532765516685273816850667082311536658026644275211801804830353015754687774721"
   },
   "nba-lal-nop-2026-12-31": {
    "slug": "nba-lal-nop-2026-12-31",
@@ -939,25 +955,25 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2026-12-31T22:09:25.101881+00:00",
+ "last_discovery_at": "2026-12-31T22:19:59.864662+00:00",
  "summary": {
   "all": {
-   "recorded": 20,
+   "recorded": 21,
    "settled": 16,
    "wins": 9,
    "win_rate": 0.5625,
-   "avg_ask": 0.507,
+   "avg_ask": 0.5067,
    "flat10_pnl": 9.0,
    "roi": 0.1111,
    "clv_n": 19,
    "avg_clv": -0.010526
   },
   "qualified": {
-   "recorded": 20,
+   "recorded": 21,
    "settled": 16,
    "wins": 9,
    "win_rate": 0.5625,
-   "avg_ask": 0.507,
+   "avg_ask": 0.5067,
    "flat10_pnl": 9.0,
    "roi": 0.1111,
    "clv_n": 19,
@@ -999,5 +1015,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-31T22:17:44.707429+00:00"
+ "updated_at": "2026-12-31T22:29:29.461097+00:00"
 }
