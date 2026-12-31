@@ -99,6 +99,59 @@ def test_sell_placed_and_pnl_booked(monkeypatch):
     assert state["positions"] == {}
 
 
+class FakeHttp:
+    def __init__(self, market):
+        self.market = market
+
+    def get_json(self, url, params=None):
+        return [self.market]
+
+
+def _totals_market():
+    # Gamma shape for a Totals market (2026-12-31 Ronald #6):
+    # outcomes/outcomePrices/clobTokenIds are JSON strings.
+    return {"closed": True, "outcomes": '["Over", "Under"]',
+            "outcomePrices": '["0", "1"]',
+            "clobTokenIds": '["111", "222"]'}
+
+
+def test_settle_under_with_sentinel_outcome_index(monkeypatch):
+    # Data API activity reports outcomeIndex=999 for Totals Under;
+    # settle must resolve index 1 from clobTokenIds, not hang forever.
+    entries = []
+    monkeypatch.setattr(ct, "append_ledger", entries.append)
+    state = _state()
+    state["positions"]["222"] = {
+        "title": "Magic vs. Hornets: O/U 203.5", "outcome": "Under",
+        "slug": "nba-orl-cha-2026-12-29-total-203pt5",
+        "outcome_index": 999, "shares": 25.5, "avg_cost": 0.50,
+        "wallet": "Ronaldinfung"}
+    assert ct.settle_check(FakeHttp(_totals_market()), state) is True
+    assert state["positions"] == {}
+    assert entries[0]["action"] == "settled"
+    assert entries[0]["payout"] == 1.0
+    assert entries[0]["est_pnl"] == 12.75
+
+
+def test_settle_over_and_unresolvable(monkeypatch):
+    entries = []
+    monkeypatch.setattr(ct, "append_ledger", entries.append)
+    state = _state()
+    state["positions"]["111"] = {
+        "title": "T: O/U 1.5", "outcome": "Over", "slug": "s",
+        "outcome_index": 0, "shares": 25.0, "avg_cost": 0.55,
+        "wallet": "Ronaldinfung"}
+    assert ct.settle_check(FakeHttp(_totals_market()), state) is True
+    assert entries[0]["payout"] == 0.0
+    assert entries[0]["est_pnl"] == -13.75
+    # Unknown token + unknown outcome + sentinel index: never guess.
+    state["positions"]["999"] = {
+        "title": "T", "outcome": "???", "slug": "s",
+        "outcome_index": 999, "shares": 1.0, "avg_cost": 0.5}
+    assert ct.settle_check(FakeHttp(_totals_market()), state) is False
+    assert "999" in state["positions"]
+
+
 def test_daily_loss_cap_excludes_legacy_wallets():
     import datetime as _dt
     day = _dt.datetime.now(ct.CST).strftime("%Y-%m-%d")

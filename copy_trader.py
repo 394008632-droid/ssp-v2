@@ -526,6 +526,42 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
     return entry
 
 
+def _json_list(value) -> list | None:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except Exception:
+            return None
+    return value if isinstance(value, list) else None
+
+
+def resolve_outcome_index(market: dict, token: str, pos: dict,
+                          n_prices: int) -> int | None:
+    """Outcome index for payout lookup.
+
+    The Data API activity feed reports outcomeIndex=999 (sentinel) for
+    some outcomes (e.g. Totals "Under", 2026-12-31 Ronald #6), so the
+    stored index cannot be trusted. Resolve from the Gamma market:
+    clobTokenIds match first (exact), then outcome name, then a stored
+    index only if it is in range.
+    """
+    token_ids = _json_list(market.get("clobTokenIds"))
+    if token_ids:
+        for i, tid in enumerate(token_ids):
+            if str(tid) == str(token) and i < n_prices:
+                return i
+    outcomes = _json_list(market.get("outcomes"))
+    name = str(pos.get("outcome") or "").strip().lower()
+    if outcomes and name:
+        for i, outcome in enumerate(outcomes):
+            if str(outcome).strip().lower() == name and i < n_prices:
+                return i
+    idx = pos.get("outcome_index")
+    if isinstance(idx, int) and 0 <= idx < n_prices:
+        return idx
+    return None
+
+
 def settle_check(http: Http, state: dict) -> bool:
     """Mark copy positions settled when Gamma says the market closed."""
     changed = False
@@ -540,16 +576,12 @@ def settle_check(http: Http, state: dict) -> bool:
             continue
         if not market.get("closed"):
             continue
-        prices = market.get("outcomePrices")
-        if isinstance(prices, str):
-            try:
-                prices = json.loads(prices)
-            except Exception:
-                prices = None
-        idx = pos.get("outcome_index")
+        prices = _json_list(market.get("outcomePrices"))
         payout = None
-        if isinstance(prices, list) and isinstance(idx, int) and idx < len(prices):
-            payout = float(prices[idx])
+        if prices:
+            idx = resolve_outcome_index(market, token, pos, len(prices))
+            if idx is not None:
+                payout = float(prices[idx])
         if payout is None:
             continue
         pnl = pos["shares"] * (payout - pos["avg_cost"])
