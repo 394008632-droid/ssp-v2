@@ -258,7 +258,12 @@
     "ts": "2026-12-31T19:53:22.676847+00:00"
    },
    "clv_signal": 0.015,
-   "settlement": null
+   "settlement": {
+    "won": false,
+    "void": false,
+    "ts": "2026-12-31T23:00:15.455185+00:00",
+    "flat5_pnl": -0.9
+   }
   }
  },
  "odds_fetches": {
@@ -553,14 +558,14 @@
  "summary": {
   "evaluations": 6,
   "candidates": 1,
-  "settled": 0,
+  "settled": 1,
   "wins": 0,
-  "flat5_pnl": 0,
-  "roi": null,
+  "flat5_pnl": -0.9,
+  "roi": -1.0,
   "clv_n": 1,
   "avg_clv": 0.015,
-  "brier_sharp": null,
-  "brier_entry": null,
+  "brier_sharp": 0.038573,
+  "brier_entry": 0.0324,
   "odds_batch_fetches": 1,
   "credits_remaining": "14",
   "judgement_at_settled": 50
@@ -577,5 +582,5 @@
   "credit_constraint": "about 15 credits at start; one batch/date may exhaust credits before 50 candidates, then pause rather than fabricate samples"
  },
  "status": "waiting_for_slate_window",
- "updated_at": "2026-12-31T22:58:00.402801+00:00"
+ "updated_at": "2026-12-31T23:07:53.791926+00:00"
 }
