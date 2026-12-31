@@ -848,7 +848,18 @@
     "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5",
     "qualified": true
    },
-   "t5": null,
+   "t5": {
+    "bid": 0.49,
+    "ask": 0.5,
+    "mid": 0.495,
+    "bid_size": 18262.921371,
+    "ask_size": 490.94,
+    "source": "clob_book",
+    "ts": "2026-12-31T22:53:09.939790+00:00",
+    "minutes_to_tipoff": 6.83,
+    "line": 224.5,
+    "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5"
+   },
    "settlement": null,
    "t30_last_error": "ConnectError: [Errno 111] Connection refused",
    "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5",
@@ -955,7 +966,7 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2026-12-31T22:30:14.463457+00:00",
+ "last_discovery_at": "2026-12-31T22:47:08.966650+00:00",
  "summary": {
   "all": {
    "recorded": 21,
@@ -965,8 +976,8 @@
    "avg_ask": 0.5067,
    "flat10_pnl": 9.0,
    "roi": 0.1111,
-   "clv_n": 19,
-   "avg_clv": -0.010526
+   "clv_n": 20,
+   "avg_clv": -0.01025
   },
   "qualified": {
    "recorded": 21,
@@ -976,8 +987,8 @@
    "avg_ask": 0.5067,
    "flat10_pnl": 9.0,
    "roi": 0.1111,
-   "clv_n": 19,
-   "avg_clv": -0.010526
+   "clv_n": 20,
+   "avg_clv": -0.01025
   },
   "ineligible": {
    "recorded": 0,
@@ -1015,5 +1026,6 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-31T22:37:48.352123+00:00"
+ "updated_at": "2026-12-31T22:53:11.197256+00:00",
+ "last_discovery_error": "ConnectError: [Errno 111] Connection refused"
 }
