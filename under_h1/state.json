@@ -791,9 +791,25 @@
    "title": "Nuggets vs. Timberwolves",
    "tipoff": "2026-12-31T21:00:00+00:00",
    "discovered_at": "2026-12-29T21:04:04.918840+00:00",
-   "t30": null,
+   "t30": {
+    "bid": 0.51,
+    "ask": 0.52,
+    "mid": 0.515,
+    "bid_size": 122541.067752,
+    "ask_size": 107098.258459,
+    "source": "clob_book",
+    "ts": "2026-12-31T20:27:54.522065+00:00",
+    "minutes_to_tipoff": 32.09,
+    "line": 230.5,
+    "market_slug": "nba-den-min-2026-12-31-total-230pt5",
+    "qualified": true
+   },
    "t5": null,
-   "settlement": null
+   "settlement": null,
+   "t30_last_error": "ConnectError: [Errno 111] Connection refused",
+   "market_slug": "nba-den-min-2026-12-31-total-230pt5",
+   "line": 230.5,
+   "under_token_id": "557677948534100635996423883190151124147388821151318822138367293082658930689"
   },
   "nba-bkn-sac-2026-12-31": {
    "slug": "nba-bkn-sac-2026-12-31",
@@ -895,25 +911,25 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2026-12-31T20:17:48.326184+00:00",
+ "last_discovery_at": "2026-12-31T20:27:54.522065+00:00",
  "summary": {
   "all": {
-   "recorded": 19,
+   "recorded": 20,
    "settled": 15,
    "wins": 9,
    "win_rate": 0.6,
-   "avg_ask": 0.5063,
+   "avg_ask": 0.507,
    "flat10_pnl": 14.2,
    "roi": 0.1873,
    "clv_n": 18,
    "avg_clv": -0.010833
   },
   "qualified": {
-   "recorded": 19,
+   "recorded": 20,
    "settled": 15,
    "wins": 9,
    "win_rate": 0.6,
-   "avg_ask": 0.5063,
+   "avg_ask": 0.507,
    "flat10_pnl": 14.2,
    "roi": 0.1873,
    "clv_n": 18,
@@ -955,5 +971,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-31T20:17:51.539734+00:00"
+ "updated_at": "2026-12-31T20:32:18.613157+00:00"
 }
