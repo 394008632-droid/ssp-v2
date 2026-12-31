@@ -864,6 +864,15 @@
      "ts": "2026-12-30T23:58:47.904306+00:00",
      "source": "missing",
      "missing_reason": "ConnectError: [Errno 111] Connection refused"
+    },
+    "t_5": {
+     "bid": 0.28,
+     "ask": 0.29,
+     "mid": 0.285,
+     "bid_size": 140815.727225,
+     "ask_size": 8334.49,
+     "source": "clob_book",
+     "ts": "2026-12-31T00:23:03.615946+00:00"
     }
    },
    "fill": {
@@ -873,7 +882,9 @@
    },
    "outcome": null,
    "registered_at": "2026-12-30T18:34:26.907121+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": 0.015,
+   "clv_fill": 0.025
   },
   "nba_reverse_away|nba-nop-det-2026-12-30|away|2026-12-30T18:55:15.042447+00:00": {
    "line": "nba_reverse_away",
@@ -942,7 +953,7 @@
    "signal_ask": 0.27,
    "model_prob": 0.32,
    "edge": null,
-   "token_id": null,
+   "token_id": "622590269678198819577919369433224029975370548777552082704823937721612369920",
    "away_team": "Wizards",
    "home_team": "Raptors",
    "snapshots": {
@@ -960,6 +971,15 @@
      "ts": "2026-12-30T23:58:47.904306+00:00",
      "source": "missing",
      "missing_reason": "ConnectError: [Errno 111] Connection refused"
+    },
+    "t_5": {
+     "bid": 0.28,
+     "ask": 0.29,
+     "mid": 0.285,
+     "bid_size": 140510.727225,
+     "ask_size": 8334.49,
+     "source": "clob_book",
+     "ts": "2026-12-31T00:23:03.615946+00:00"
     }
    },
    "fill": {
@@ -968,7 +988,8 @@
    },
    "outcome": null,
    "registered_at": "2026-12-30T18:56:03.624858+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": 0.015
   },
   "nba_reverse_away|nba-bos-chi-2026-12-30|away|2026-12-30T19:55:34.605851+00:00": {
    "line": "nba_reverse_away",
@@ -1126,12 +1147,12 @@
  "coverage": {
   "nba_reverse_away": {
    "signals": 16,
-   "t5_captured": 11,
+   "t5_captured": 12,
    "t5_missing": 0,
    "by_fill_status": {
     "sim_only": {
-     "n": 7,
-     "avg_clv_signal": -0.005
+     "n": 8,
+     "avg_clv_signal": -0.0025
     },
     "filled": {
      "n": 3,
@@ -1142,8 +1163,8 @@
      "avg_clv_signal": 0.015
     }
    },
-   "avg_clv_signal": 0.003182,
-   "clv_n": 11,
+   "avg_clv_signal": 0.004167,
+   "clv_n": 12,
    "t5_coverage": 1.0
   },
   "soccer": {
@@ -1162,23 +1183,23 @@
   },
   "nba": {
    "signals": 5,
-   "t5_captured": 3,
+   "t5_captured": 4,
    "t5_missing": 0,
    "by_fill_status": {
     "filled": {
-     "n": 1,
-     "avg_clv_signal": -0.025
+     "n": 2,
+     "avg_clv_signal": -0.005
     },
     "blocked": {
      "n": 2,
      "avg_clv_signal": -0.015
     }
    },
-   "avg_clv_signal": -0.018333,
-   "clv_n": 3,
+   "avg_clv_signal": -0.01,
+   "clv_n": 4,
    "t5_coverage": 1.0
   }
  },
  "note": "read-only CLV recorder; no orders; see sports_shadow.py header",
- "updated_at": "2026-12-31T00:18:54.000376+00:00"
+ "updated_at": "2026-12-31T00:24:02.846352+00:00"
 }
