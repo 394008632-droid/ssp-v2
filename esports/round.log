@@ -11332,3 +11332,50 @@ LIVE BUY val-gm-sge-2026-12-20 B 5 @ 0.33 order=0x597de0204905f6653acca612c19148
   "roi": 1.487
 }
 === round done ===
+=== esports round 2026-12-31T03:33:13Z ===
+03:33:15 | INFO    | === Polymarket Esports Predictor v3 | run_id=20261231_033315 ===
+03:33:15 | INFO    | 模式=sim | 遊戲=['cs2', 'lol', 'dota2', 'valorant'] | limit=3
+03:33:15 | INFO    | 模型=deepseek/deepseek-v4.1-flash-1017 | Edge閾值=0.06 | 使用數學系列賽轉換=True
+03:33:16 | INFO    | [CS2] API 返回 6 個事件
+03:33:18 | INFO    | [LOL] API 返回 0 個事件
+03:33:20 | INFO    | [DOTA2] API 返回 0 個事件
+03:33:21 | INFO    | [VALORANT] API 返回 0 個事件
+03:33:21 | INFO    | 流動性過濾後: 6/6 場
+03:33:25 | INFO    | [1/6] CS2 [nodata] | BIG vs 1113 | 市價=0.920
+03:33:34 | INFO    | [2/6] CS2 [nodata] | Inner Circle Esports vs Movistar KOI | 市價=0.580
+03:33:40 | INFO    | [3/6] CS2 [nodata] | Virtus.pro vs LUNTIKI | 市價=0.670
+03:33:45 | INFO    | [4/6] CS2 [nodata] | DENDELE CS vs FAKEDOI | 市價=0.895
+03:33:50 | INFO    | [5/6] CS2 [nodata] | ShindeN vs tao toma | 市價=0.775
+03:33:56 | INFO    | [6/6] CS2 [nodata] | fnatic vs Johnny Speeds | 市價=0.825
+03:34:01 | INFO    | ========================================================================
+03:34:01 | INFO    | 預測摘要
+03:34:01 | INFO    | ========================================================================
+03:34:01 | INFO    |   [CS2 BO3 nodata] BIG vs 1113 | 市價 0.920 → 模型 0.896 (edge -0.024) | conf 0.35 | AVOID
+03:34:01 | INFO    |      僅有市場價格可參考，0.92 的系列賽勝率在獨立同質假設下約對應單圖 0.82。由於完全沒有近期戰績與地圖數據，無法驗證 BIG 狀態或 1113 實力。為避免直接複製市場可能過度自信的定價，將單圖勝率校准至 0.80，...
+03:34:01 | INFO    |   [CS2 BO3 nodata] Inner Circle Esports vs Movistar KOI | 市價 0.580 → 模型 0.575 (edge -0.005) | conf 0.42 | AVOID
+03:34:01 | INFO    |      本場無任何可驗證的近期戰績或地圖數據，因此不編造隊伍狀態，僅以市場系列賽價格 0.580 作為主要依據。將系列賽勝率近似換算為單圖勝率後，A 約為 0.55，屬於小幅優勢而非明顯強隊。資料品質為 nodata 且成交量偏...
+03:34:01 | INFO    |   [CS2 BO3 nodata] Virtus.pro vs LUNTIKI | 市價 0.670 → 模型 0.648 (edge -0.022) | conf 0.40 | AVOID
+03:34:01 | INFO    |      在無真實近期戰績下，僅能以 Polymarket 價格與隊伍名氣推斷，Virtus.pro 系列賽約 0.67 隱含單圖勝率約 0.61。考量資料完全缺失，將單圖勝率向 0.5 適度收縮至 0.60，並壓低信心度。LUN...
+03:34:01 | INFO    |   [CS2 BO3 nodata] DENDELE CS vs FAKEDOI | 市價 0.895 → 模型 0.896 (edge +0.001) | conf 0.45 | AVOID
+03:34:01 | INFO    |      本場缺乏任何真實近期戰績與地圖數據，無法進行狀態或地圖池層面的獨立驗證。以 Polymarket 系列賽 0.895 反推 BO3 單圖勝率約 0.80，故給予接近該值的校準估計。惟成交量偏低且資料品質為 nodata，...
+03:34:01 | INFO    |   [CS2 BO3 nodata] ShindeN vs tao toma | 市價 0.775 → 模型 0.745 (edge -0.030) | conf 0.32 | AVOID
+03:34:01 | INFO    |      本場無任何真實戰績或地圖數據，唯一訊號是市場價格 0.775，反推單圖勝率約 0.69。由於成交量極低且資料品質為 nodata，我對市場價格做適度回歸至 0.67，避免過度信任薄市價格。整體判斷把握度低，僅供參考。
+03:34:01 | INFO    |   [CS2 BO3 nodata] fnatic vs Johnny Speeds | 市價 0.825 → 模型 0.809 (edge -0.016) | conf 0.45 | AVOID
+03:34:01 | INFO    |      本場無任何真實近期戰績或地圖數據，僅能以 Polymarket 系列賽價格 0.825 作為主要訊號，反推 BO3 單圖勝率約 0.72-0.73。fnatic 名氣與組織層級明顯較高，但成交量極低使價格參考性打折。因此...
+03:34:01 | INFO    | ------------------------------------------------------------------------
+03:34:01 | INFO    | 總場次: 6 | 價值單: 0
+03:34:01 | INFO    | 平均 |edge|: 0.0164 | 最大 |edge|: 0.0298
+03:34:01 | INFO    | JSON → outputs/predictions_20261231_033315.json
+03:34:01 | INFO    | CSV  → outputs/predictions_20261231_033315.csv
+03:34:01 | INFO    | 完成 | run_id=20261231_033315 | 預測 6 場, 跳過 0 場 | 日誌與結果已寫入 logs/ 與 outputs/
+{
+  "checked_open": 0,
+  "newly_settled": 0,
+  "total_settled": 11,
+  "wins": 3,
+  "losses": 8,
+  "win_rate": 0.273,
+  "total_pnl_per_unit": 16.36,
+  "roi": 1.487
+}
+=== round done ===
