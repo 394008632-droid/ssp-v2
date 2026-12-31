@@ -1,0 +1,35 @@
+{
+ "started_at": "2026-12-31T08:07:26+00:00",
+ "evaluations": {},
+ "candidates": {},
+ "odds_fetches": {},
+ "credits_remaining": null,
+ "summary": {
+  "evaluations": 0,
+  "candidates": 0,
+  "settled": 0,
+  "wins": 0,
+  "flat5_pnl": 0,
+  "roi": null,
+  "clv_n": 0,
+  "avg_clv": null,
+  "brier_sharp": null,
+  "brier_entry": null,
+  "odds_batch_fetches": 0,
+  "credits_remaining": null,
+  "judgement_at_settled": 50
+ },
+ "spec": {
+  "anchor": "Pinnacle h2h devigged fair",
+  "discount_min": 0.015,
+  "rule": "candidate iff Polymarket ask <= sharp_fair-0.015; max one candidate/game",
+  "flat_shares": 5.0,
+  "live": false,
+  "llm": "not used",
+  "odds_batching": "one Odds API request per NBA slate date, cached; evaluates all games in slate",
+  "judgement": "50 settled candidates; ROI>0, avg CLV>=0 and Brier(sharp)<Brier(entry) jointly",
+  "credit_constraint": "about 15 credits at start; one batch/date may exhaust credits before 50 candidates, then pause rather than fabricate samples"
+ },
+ "status": "waiting_for_slate_window",
+ "updated_at": "2026-12-31T08:16:20.587120+00:00"
+}

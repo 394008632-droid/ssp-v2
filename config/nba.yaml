@@ -189,7 +189,8 @@ live:
   # per bet is 10 x the entry price: $3.50-$6.50 across the 0.35-0.65 entry
   # band, $3.90 at 0.39. 10 shares clears the >= 5-share minimum everywhere.
   enabled: true
-  mode: live
+  mode: log_only  # user 2026-12-31: pause NBA model live; relative-value sim only
+  log_only_reason: nba_model_live_paused_user_20261231
   shares_per_order: 5.0
   tiered_sizing: false
   max_edge_live: 0.15  # user 2026-12-21: edge>0.15 skip live, sim only (large edge = defect signal)

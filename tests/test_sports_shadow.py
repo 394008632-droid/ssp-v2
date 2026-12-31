@@ -1,4 +1,4 @@
-"""Tests for sports_shadow (read-only CLV / soccer A/B / NBA sharp skeleton)."""
+"""Tests for slimmed sports_shadow measurement lines."""
 import json
 import sys
 from datetime import UTC, datetime, timedelta
@@ -93,39 +93,26 @@ def _write(path: Path, rows: list[dict]):
     path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
 
 
-def test_end_to_end_snapshot_and_ab(tmp_path):
-    kickoff = NOW + timedelta(minutes=5)  # inside t_5 window
+def test_slimming_stops_reverse_and_ab_and_registers_soccer_fresh(tmp_path):
+    kickoff = datetime(2026, 12, 31, 10, 0, tzinfo=UTC)
     _write(tmp_path / "signals_nba_away_shadow" / "predictions.jsonl", [{
-        "slug": "nba-min-den-2026-12-28", "match": "Timberwolves vs Nuggets",
+        "slug": "nba-min-den-2026-12-31", "match": "Timberwolves vs Nuggets",
         "away_team": "Timberwolves", "home_team": "Nuggets", "side": "away",
         "away_ask": 0.35, "entry_price": 0.34, "model_prob": 0.40,
-        "made_at": "2026-12-29T02:40:00+00:00", "kickoff": kickoff.isoformat()}])
-    _write(tmp_path / "signals_nba_away_shadow" / "live_orders.jsonl", [{
-        "slug": "nba-min-den-2026-12-28", "side": "away", "token_id": "tok1",
-        "convert_blocked_reason": "convert_ask_above_hard_cap"}])
+        "made_at": "2026-12-31T08:10:00+00:00", "kickoff": kickoff.isoformat()}])
     _write(tmp_path / "signals" / "predictions.jsonl", [{
-        "slug": "epl-a-b-2026-12-29", "match": "A vs B", "side": "home",
+        "slug": "epl-a-b-2026-12-31", "match": "A vs B", "side": "home",
         "entry_price": 0.43, "model_prob": 0.4589, "market_prob": 0.425,
-        "edge": 0.0139, "made_at": "2026-12-29T02:46:00+00:00",
-        "kickoff": (NOW + timedelta(hours=3)).isoformat(),
-        "stats_source": "bsd"}])
+        "edge": 0.0139, "made_at": "2026-12-31T08:10:00+00:00",
+        "kickoff": kickoff.isoformat(), "stats_source": "bsd"}])
     shadow = Shadow(root=tmp_path, client=FakeClient())
-    shadow.state["started_at"] = "2026-12-29T02:45:00+00:00"
-    result = shadow.cycle(at=NOW + timedelta(minutes=1))
-    assert result["snapshots_taken"] >= 1
-    sig = next(iter(shadow.state["signals"].values()))
-    nba_sig = [s for s in shadow.state["signals"].values()
-               if s["line"] == "nba_reverse_away"][0]
-    assert nba_sig["snapshots"]["t_5"]["mid"] == 0.34
-    assert nba_sig["fill"]["fill_status"] == "convert_blocked"
-    assert shadow.ab_state["summary"]["A"]["selected"] == 1
-    assert shadow.ab_state["summary"]["B"]["selected"] == 1
-    assert (tmp_path / "clv" / "clv_log.jsonl").exists()
-    assert (tmp_path / "soccer_ab" / "state.json").exists()
-    # sharp: no key in tmp env -> blocked, skeleton records reason
-    assert shadow.sharp_state["status"] in ("blocked_no_key", "active",
-                                            "key_present_no_upcoming_nba_signal")
-    _ = sig
+    result = shadow.cycle(at=datetime(2026, 12, 31, 8, 11, tzinfo=UTC))
+    assert result["new_signals"] == 1
+    assert [x["line"] for x in shadow.state["signals"].values()] == ["soccer"]
+    assert shadow.ab_state["status"] == "stopped_2026-12-31_slimming"
+    assert shadow.ab_state.get("counted", {}) == {}
+    assert shadow.soccer_fresh_state["summary"]["registered"] == 1
+    assert (tmp_path / "soccer_home_midband_v2" / "state.json").exists()
 
 
 def _total_market(line, under_price, volume=100):
@@ -184,6 +171,7 @@ class H1FakeClient:
                 _total_market(228.5, 0.39), _total_market(232.5, 0.475, 4815),
                 _total_market(236.5, 0.57)]}])
         if url.endswith("/markets"):
+            assert params.get("closed") == "true"
             return FakeResp([{**_total_market(232.5, 1.0), "closed": True}])
         raise AssertionError(url)
 
@@ -225,3 +213,54 @@ def test_h1_missing_when_discovered_late(tmp_path):
     game = shadow.h1_state["games"]["nba-chi-atl-2026-12-29"]
     assert game["t30"]["source"] == "missing"
     assert game["t30"]["missing_reason"] == "discovered_after_window"
+
+
+class NbaRvFakeClient(H1FakeClient):
+    def __init__(self, tipoff):
+        super().__init__(tipoff); self.odds_calls = 0
+    def get(self, url, params=None, timeout=None):
+        params = params or {}
+        if "the-odds-api.com" in url:
+            self.odds_calls += 1
+            resp = FakeResp([{"id": "e1", "away_team": "Chicago Bulls",
+                              "home_team": "Atlanta Hawks",
+                              "commence_time": self.tipoff.isoformat(),
+                              "bookmakers": [{"key": "pinnacle", "last_update": "x",
+                                  "markets": [{"key": "h2h", "outcomes": [
+                                      {"name": "Chicago Bulls", "price": 2.0},
+                                      {"name": "Atlanta Hawks", "price": 2.0}]}]}]}])
+            resp.headers = {"x-requests-remaining": "14"}
+            return resp
+        if url.endswith("/events") and params.get("slug"):
+            return FakeResp([{"slug": params["slug"], "markets": [
+                _total_market(232.5, 0.475, 4815),
+                {"slug": params["slug"], "sportsMarketType": "moneyline",
+                 "outcomes": '["Bulls", "Hawks"]',
+                 "outcomePrices": '["0.48", "0.52"]',
+                 "clobTokenIds": '["bulls", "hawks"]', "closed": False}]}])
+        if url.endswith("/book"):
+            # Under t30/t5 and moneyline books: ask 0.48 gives Bulls discount .02
+            self.book_calls += 1
+            return FakeResp({"bids": [{"price": "0.46", "size": "100"}],
+                             "asks": [{"price": "0.48", "size": "100"}]})
+        return super().get(url, params=params, timeout=timeout)
+
+
+def test_nba_relative_value_batches_odds_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("ODDS_API_KEY", "test-only")
+    tipoff = NOW + timedelta(minutes=60)
+    client = NbaRvFakeClient(tipoff)
+    shadow = Shadow(root=tmp_path, client=client)
+    shadow.h1_cycle(NOW)
+    out = shadow.nba_rv_cycle(NOW)
+    assert out["evaluated"] == 1 and out["candidates"] == 1
+    assert client.odds_calls == 1
+    cand = shadow.nba_rv_state["candidates"]["nba-chi-atl-2026-12-29"]
+    assert cand["team"] == "Bulls" and cand["discount"] == 0.02
+    assert cand["live"] is False
+    # second cycle: already evaluated, no extra Odds credit
+    shadow.nba_rv_cycle(NOW + timedelta(minutes=1))
+    assert client.odds_calls == 1
+    shadow.save_all()
+    assert shadow.nba_rv_state["summary"]["candidates"] == 1
+    assert shadow.nba_rv_state["summary"]["credits_remaining"] == "14"
