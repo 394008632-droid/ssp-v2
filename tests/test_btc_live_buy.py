@@ -44,6 +44,9 @@ class FakeClient:
 
 
 def setup_state(monkeypatch, tmp_path, state=None):
+    # Live stopped by user 2026-12-31 (LIVE_ENABLED=False in prod);
+    # mechanism tests opt back in explicitly.
+    monkeypatch.setattr(btc, "LIVE_ENABLED", True)
     monkeypatch.setattr(btc, "LIVE_STATE", tmp_path / "live_state.json")
     monkeypatch.setattr(btc, "LOG", tmp_path / "shadow.jsonl")
     if state is not None:
@@ -190,3 +193,14 @@ def test_settle_deducts_fee_and_updates_daily_pnl(monkeypatch, tmp_path):
     rec = read_log(tmp_path)[-1]
     assert rec["type"] == "live_settle" and rec["won"] is True
     assert rec["pnl_basis"] == "fill_price"
+
+
+def test_live_disabled_by_default_no_order(monkeypatch, tmp_path):
+    # User stopped BTC live 2026-12-31: default must refuse orders.
+    assert btc.LIVE_ENABLED is False
+    monkeypatch.setattr(btc, "LIVE_STATE", tmp_path / "live_state.json")
+    monkeypatch.setattr(btc, "LOG", tmp_path / "shadow.jsonl")
+    fake = FakeClient()
+    btc.live_buy("slug-off", "Up", "tok", 0.55, _client=fake, _sleep=NO_SLEEP)
+    assert fake.calls == []
+    assert read_log(tmp_path)[-1]["why"] == "live_disabled_user"

@@ -43,6 +43,11 @@ def log(rec):
 
 # v6 live $1 execution test (user decision 2026-12-29): FAK ~$1.10/order,
 # price cap ask+0.02, daily-loss cap $5, stop after 50 placed.
+# STOPPED by user 2026-12-31 10:21 CST ("BTC 实盘停掉") at placed 14/50:
+# no new live orders; shadow recording continues. Do not re-enable
+# without an explicit user decision. live_settle stays callable so any
+# pre-existing open position would still be booked (none open at stop).
+LIVE_ENABLED = False
 LIVE_STATE = OUT / "live_state.json"
 _live_client = None
 class LiveStateCorrupt(RuntimeError):
@@ -84,6 +89,8 @@ def live_client():
     return _live_client
 LIVE_AMOUNT_USDC = 1.10
 def live_buy(slug, side, token, ask, _client=None, _sleep=None):
+    if not LIVE_ENABLED:
+        log({"type": "live_skip", "slug": slug, "why": "live_disabled_user"}); return
     import datetime as _dt
     try:
         st = live_state()
