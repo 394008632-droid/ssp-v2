@@ -107,7 +107,7 @@
    "market_slug": "nba-lac-ind-2026-12-29-total-220pt5",
    "line": 220.5,
    "under_token_id": "642549568631873325924106851142551307699595014065680916692905311996615852033",
-   "settlement_last_error": "RemoteProtocolError: Server disconnected without sending a response."
+   "settlement_last_error": "ConnectError: [Errno 111] Connection refused"
   },
   "nba-mia-dal-2026-12-29": {
    "slug": "nba-mia-dal-2026-12-29",
@@ -650,9 +650,18 @@
    "t30": null,
    "t5": null,
    "settlement": null
+  },
+  "nba-bos-uta-2027-01-01": {
+   "slug": "nba-bos-uta-2027-01-01",
+   "title": "Celtics vs. Jazz",
+   "tipoff": "2027-01-02T02:30:00+00:00",
+   "discovered_at": "2026-12-31T02:35:17.918137+00:00",
+   "t30": null,
+   "t5": null,
+   "settlement": null
   }
  },
- "last_discovery_at": "2026-12-31T02:25:06.719278+00:00",
+ "last_discovery_at": "2026-12-31T02:35:17.918137+00:00",
  "summary": {
   "all": {
    "recorded": 15,
@@ -712,5 +721,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-31T02:34:32.884970+00:00"
+ "updated_at": "2026-12-31T02:41:41.095501+00:00"
 }
