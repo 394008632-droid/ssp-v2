@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only sports shadow measurement: CLV recorder + soccer A/B + NBA sharp anchor.
+"""Read-only sports shadow measurement after 2026-12-31 slimming.
+
+Retained: strict soccer home 0.35-0.65 fresh sim, NBA Pinnacle relative-value
+sim, H1 Under, and CLV/sharp measurement. Soccer A/B, NBA reverse-away and
+old NBA model registration are stopped; historical ledgers remain untouched.
 
 Approved 2026-12-29 (sports audit order). Hard boundaries:
 - NEVER places orders, never touches live config/guardrails/sizing.
@@ -52,16 +56,19 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent
-PROXY = "socks5://127.0.0.1:1080"
+PROXY = "socks5h://127.0.0.1:1080"
 CLOB = "https://clob.polymarket.com"
 GAMMA = "https://gamma-api.polymarket.com"
 ODDS_API = "https://api.the-odds-api.com/v4/sports/basketball_nba/odds"
 
-LINES = {
-    "soccer": "signals",
-    "nba": "signals_nba",
-    "nba_reverse_away": "signals_nba_away_shadow",
-}
+LINES = {"soccer": "signals"}  # stopped lines get no new CLV registrations
+SLIM_CUTOFF = datetime(2026, 12, 31, 8, 7, 26, tzinfo=UTC)  # user approval 16:07 CST
+SOCCER_FRESH_BAND = (0.35, 0.65)
+SOCCER_FRESH_FLAT_SHARES = 5.0
+NBA_RV_DISCOUNT = 0.015
+NBA_RV_FLAT_SHARES = 5.0
+NBA_RV_TRIGGER_MINUTES = 90.0
+NBA_RV_SLATE_HORIZON_H = 8.0
 WINDOWS = {  # name: (minutes_before_start, minutes_before_end) inclusive-ish
     "t_30": (35.0, 25.0),
     "t_5": (7.0, 3.0),
@@ -424,6 +431,27 @@ class Shadow:
         self.sharp_state = load_state(self.sharp_state_path, {
             "started_at": self.state["started_at"], "status": "not_checked",
             "observations": 0, "matched": 0, "seen": {}})
+        self.soccer_fresh_log = root / "soccer_home_midband_v2" / "log.jsonl"
+        self.soccer_fresh_state_path = root / "soccer_home_midband_v2" / "state.json"
+        self.soccer_fresh_state = load_state(self.soccer_fresh_state_path, {
+            "started_at": iso(SLIM_CUTOFF), "samples": {}, "summary": {},
+            "spec": {"side": "home", "entry_band": list(SOCCER_FRESH_BAND),
+                     "flat_shares": SOCCER_FRESH_FLAT_SHARES, "live": False,
+                     "fresh_from": iso(SLIM_CUTOFF),
+                     "judgement": "50 settled; ROI>0, avg CLV>=0 and Brier(model)<Brier(entry) jointly"},
+            "status": "active"})
+        self.nba_rv_log = root / "nba_relative_value_v2" / "log.jsonl"
+        self.nba_rv_state_path = root / "nba_relative_value_v2" / "state.json"
+        self.nba_rv_state = load_state(self.nba_rv_state_path, {
+            "started_at": iso(SLIM_CUTOFF), "evaluations": {}, "candidates": {},
+            "odds_fetches": {}, "credits_remaining": None, "summary": {},
+            "spec": {"anchor": "Pinnacle h2h devigged fair", "discount_min": NBA_RV_DISCOUNT,
+                     "rule": "candidate iff Polymarket ask <= sharp_fair-0.015; max one candidate/game",
+                     "flat_shares": NBA_RV_FLAT_SHARES, "live": False, "llm": "not used",
+                     "odds_batching": "one Odds API request per NBA slate date, cached; evaluates all games in slate",
+                     "judgement": "50 settled candidates; ROI>0, avg CLV>=0 and Brier(sharp)<Brier(entry) jointly",
+                     "credit_constraint": "about 15 credits at start; one batch/date may exhaust credits before 50 candidates, then pause rather than fabricate samples"},
+            "status": "active"})
         self.h1_log = root / "under_h1" / "under_h1_log.jsonl"
         self.h1_state_path = root / "under_h1" / "state.json"
         self.h1_state = load_state(self.h1_state_path, {
@@ -463,6 +491,14 @@ class Shadow:
         save_state(self.clv_state_path, self.state)
         save_state(self.ab_state_path, self.ab_state)
         save_state(self.sharp_state_path, self.sharp_state)
+        self.ab_state["status"] = "stopped_2026-12-31_slimming"
+        save_state(self.ab_state_path, self.ab_state)
+        self._soccer_fresh_summarize()
+        self.soccer_fresh_state["updated_at"] = iso(now_utc())
+        save_state(self.soccer_fresh_state_path, self.soccer_fresh_state)
+        self._nba_rv_summarize()
+        self.nba_rv_state["updated_at"] = iso(now_utc())
+        save_state(self.nba_rv_state_path, self.nba_rv_state)
         self.h1_state["updated_at"] = iso(now_utc())
         self._h1_summarize()
         save_state(self.h1_state_path, self.h1_state)
@@ -478,7 +514,11 @@ class Shadow:
             for pred in preds:
                 kickoff = parse_ts(pred.get("kickoff"))
                 made = parse_ts(pred.get("made_at"))
-                if kickoff is None or made is None:
+                if kickoff is None or made is None or made < SLIM_CUTOFF:
+                    continue
+                if pred.get("side") != "home" or not (
+                        SOCCER_FRESH_BAND[0] <= float(pred.get("entry_price") or 0)
+                        <= SOCCER_FRESH_BAND[1]):
                     continue
                 # register future/in-flight signals only; a kickoff already
                 # past at first sight can never yield honest CLV snapshots
@@ -488,8 +528,6 @@ class Shadow:
                 order = order_by.get((pred.get("slug"), pred.get("side")))
                 if key not in self.state["signals"]:
                     entry = pred.get("entry_price")
-                    if line == "nba_reverse_away":
-                        entry = pred.get("away_ask") or entry
                     sig = {
                         "line": line, "slug": pred.get("slug"),
                         "match": pred.get("match"), "side": pred.get("side"),
@@ -532,8 +570,7 @@ class Shadow:
                         "record_type": "settlement", "key": key, "line": line,
                         "slug": sig["slug"], "side": sig["side"],
                         "outcome": pred["outcome"], "won": sig["won"], "ts": iso(at)})
-                if line == "soccer":
-                    self._ab_count(key, pred, made, started)
+                self._soccer_fresh_count(key, pred)
         return new
 
     def _ab_count(self, key: str, pred: dict, made: datetime, started: datetime):
@@ -574,6 +611,188 @@ class Shadow:
         overlap = sum(1 for r in self.ab_state["counted"].values()
                       if r["A"]["selected"] and r["B"]["selected"])
         self.ab_state["summary"] = {**summary, "overlap_selected": overlap}
+
+
+    def _soccer_fresh_count(self, key: str, pred: dict):
+        samples = self.soccer_fresh_state["samples"]
+        if key not in samples:
+            row = {"key": key, "slug": pred.get("slug"), "match": pred.get("match"),
+                   "side": "home", "entry_ask": pred.get("entry_price"),
+                   "model_prob": pred.get("model_prob"), "market_prob": pred.get("market_prob"),
+                   "edge": pred.get("edge"), "made_at": pred.get("made_at"),
+                   "kickoff": pred.get("kickoff"), "flat_shares": SOCCER_FRESH_FLAT_SHARES,
+                   "live": False, "outcome": None, "won": None, "flat5_pnl": None}
+            samples[key] = row
+            append_jsonl(self.soccer_fresh_log, {"record_type": "sample_registered", **row})
+        row = samples[key]
+        if pred.get("outcome") and row.get("outcome") != pred["outcome"]:
+            row["outcome"] = pred["outcome"]
+            row["won"] = pred["outcome"] == "home"
+            row["flat5_pnl"] = flat_pnl(float(row["entry_ask"]), row["won"],
+                                        SOCCER_FRESH_FLAT_SHARES)
+            append_jsonl(self.soccer_fresh_log, {"record_type": "settlement", **row})
+
+    def _soccer_fresh_summarize(self):
+        rows = list(self.soccer_fresh_state["samples"].values())
+        settled = [r for r in rows if r.get("won") is not None]
+        pnl = sum(r.get("flat5_pnl") or 0 for r in settled)
+        cost = sum(SOCCER_FRESH_FLAT_SHARES * float(r["entry_ask"]) for r in settled)
+        clvs = []
+        for r in rows:
+            sig = self.state["signals"].get(r["key"], {})
+            if sig.get("clv_signal") is not None:
+                clvs.append(sig["clv_signal"])
+                r["clv_signal"] = sig["clv_signal"]
+        def brier(field):
+            vals = [(float(r[field]) - (1.0 if r["won"] else 0.0)) ** 2
+                    for r in settled if r.get(field) is not None]
+            return round(sum(vals) / len(vals), 6) if vals else None
+        self.soccer_fresh_state["summary"] = {
+            "registered": len(rows), "settled": len(settled),
+            "wins": sum(1 for r in settled if r["won"]),
+            "flat5_pnl": round(pnl, 4), "roi": round(pnl / cost, 4) if cost else None,
+            "clv_n": len(clvs), "avg_clv": round(sum(clvs) / len(clvs), 6) if clvs else None,
+            "brier_model": brier("model_prob"), "brier_entry": brier("entry_ask"),
+            "judgement_at_settled": 50}
+
+    # -- NBA Pinnacle relative-value sim ----------------------------------
+    def _nba_moneyline(self, slug: str) -> dict | None:
+        resp = self.client.get(f"{GAMMA}/events", params={"slug": slug}, timeout=15)
+        resp.raise_for_status(); events = resp.json()
+        if not events: return None
+        for m in events[0].get("markets") or []:
+            if m.get("sportsMarketType") == "moneyline" and m.get("slug") == slug:
+                outcomes = _loads_maybe(m.get("outcomes")); tokens = _loads_maybe(m.get("clobTokenIds"))
+                if len(outcomes) == 2 and len(tokens) == 2:
+                    return {"market_slug": slug, "outcomes": outcomes, "tokens": [str(x) for x in tokens]}
+        return None
+
+    def nba_rv_cycle(self, at: datetime) -> dict:
+        # t5 + settlement for existing candidates (no Odds credits)
+        for cand in self.nba_rv_state["candidates"].values():
+            tip = parse_ts(cand["tipoff"])
+            if tip is None: continue
+            mins = (tip - at).total_seconds() / 60
+            if cand.get("t5") is None and 3 <= mins <= 7:
+                try:
+                    cand["t5"] = {**fetch_book(cand["token_id"], self.client), "ts": iso(at)}
+                    cand["clv_signal"] = round(cand["t5"]["mid"] - cand["entry_ask"], 6)
+                    append_jsonl(self.nba_rv_log, {"record_type": "t5_snapshot", **cand})
+                except Exception as exc:
+                    cand["t5_last_error"] = f"{type(exc).__name__}: {exc}"[:200]
+            if cand.get("settlement") is None and at >= tip + timedelta(hours=3):
+                try:
+                    resp = self.client.get(f"{GAMMA}/markets", params={"slug": cand["slug"], "closed": "true"}, timeout=15)
+                    resp.raise_for_status(); rows = resp.json()
+                    if rows:
+                        outcomes = _loads_maybe(rows[0].get("outcomes")); prices = _loads_maybe(rows[0].get("outcomePrices"))
+                        if cand["team"] in outcomes and len(prices) == len(outcomes):
+                            price = float(prices[outcomes.index(cand["team"])])
+                            won = True if price >= 0.99 else False if price <= 0.01 else None
+                            if won is not None or abs(price - 0.5) < 0.01:
+                                cand["settlement"] = {"won": won, "void": won is None, "ts": iso(at),
+                                    "flat5_pnl": 0.0 if won is None else flat_pnl(cand["entry_ask"], won, NBA_RV_FLAT_SHARES)}
+                                append_jsonl(self.nba_rv_log, {"record_type": "settlement", **cand})
+                except Exception as exc:
+                    cand["settlement_last_error"] = f"{type(exc).__name__}: {exc}"[:200]
+        games = []
+        for g in self.h1_state["games"].values():
+            tip = parse_ts(g.get("tipoff"))
+            if tip and g["slug"] not in self.nba_rv_state["evaluations"] and tip > at:
+                games.append((tip, g))
+        games.sort(key=lambda x: x[0])
+        if not games or (games[0][0] - at).total_seconds() / 60 > NBA_RV_TRIGGER_MINUTES:
+            self.nba_rv_state["status"] = "waiting_for_slate_window"
+            return {"status": self.nba_rv_state["status"], "evaluated": 0, "candidates": 0}
+        slate_date = games[0][1]["slug"][-10:]
+        fetch = self.nba_rv_state["odds_fetches"].get(slate_date)
+        if fetch is None:
+            key = odds_api_key(self.root)
+            if not key:
+                self.nba_rv_state["status"] = "blocked_no_odds_key"; return {"status": self.nba_rv_state["status"], "evaluated": 0, "candidates": 0}
+            if self.nba_rv_state.get("credits_remaining") is not None and int(self.nba_rv_state["credits_remaining"]) <= 0:
+                self.nba_rv_state["status"] = "paused_no_odds_credits"; return {"status": self.nba_rv_state["status"], "evaluated": 0, "candidates": 0}
+            started_fetch = time.monotonic()
+            resp = self.client.get(ODDS_API, params={"apiKey": key, "regions": "eu", "markets": "h2h", "bookmakers": "pinnacle", "oddsFormat": "decimal"}, timeout=15)
+            resp.raise_for_status(); events = resp.json()
+            remaining = resp.headers.get("x-requests-remaining")
+            fetch = {"fetched_at": iso(at), "credits_remaining": remaining,
+                     "latency_sec": round(time.monotonic() - started_fetch, 3), "events": events}
+            self.nba_rv_state["odds_fetches"][slate_date] = fetch
+            self.nba_rv_state["credits_remaining"] = remaining
+            self.sharp_state["credits_remaining"] = remaining
+            append_jsonl(self.nba_rv_log, {"record_type": "odds_batch_fetch", "slate_date": slate_date,
+                                           "fetched_at": fetch["fetched_at"], "credits_remaining": remaining,
+                                           "events_returned": len(events) if isinstance(events, list) else None})
+        events = fetch.get("events") or []
+        evaluated = candidates = 0
+        for tip, game in games:
+            if tip > at + timedelta(hours=NBA_RV_SLATE_HORIZON_H): continue
+            title = str(game.get("title") or ""); parts = [x.strip() for x in re.split(r"\s+vs\.?\s+", title) if x.strip()]
+            if len(parts) != 2: continue
+            away, home = parts
+            matched = match_sharp_event({"away_team": away, "home_team": home}, events)
+            row = {"slug": game["slug"], "title": title, "tipoff": game["tipoff"],
+                   "evaluated_at": iso(at), "minutes_to_tipoff": round((tip-at).total_seconds()/60, 2),
+                   "matched": bool(matched), "sides": []}
+            if matched:
+                try: ml = self._nba_moneyline(game["slug"])
+                except Exception as exc:
+                    row["error"] = f"{type(exc).__name__}: {exc}"[:200]; ml = None
+                if ml:
+                    for idx, team in enumerate(ml["outcomes"]):
+                        side = "away" if norm_team(team) == norm_team(away) else "home" if norm_team(team) == norm_team(home) else None
+                        if side is None: continue
+                        fair = matched[f"sharp_fair_{side}"]
+                        try: book = fetch_book(ml["tokens"][idx], self.client)
+                        except Exception as exc:
+                            row["sides"].append({"team": team, "side": side, "sharp_fair": fair, "error": str(exc)[:200]}); continue
+                        discount = round(fair - book["ask"], 6)
+                        side_row = {"team": team, "side": side, "token_id": ml["tokens"][idx],
+                                    "sharp_fair": fair, **book, "discount": discount,
+                                    "candidate": discount >= NBA_RV_DISCOUNT and book["ask_size"] >= NBA_RV_FLAT_SHARES and 0.05 <= book["ask"] <= 0.95}
+                        row["sides"].append(side_row)
+                    cand_sides = [x for x in row["sides"] if x.get("candidate")]
+                    if cand_sides:
+                        best = max(cand_sides, key=lambda x: x["discount"])
+                        cand = {"slug": game["slug"], "title": title, "tipoff": game["tipoff"],
+                                "team": best["team"], "side": best["side"], "token_id": best["token_id"],
+                                "entry_ask": best["ask"], "entry_bid": best["bid"], "entry_mid": best["mid"],
+                                "ask_size": best["ask_size"], "sharp_fair": best["sharp_fair"],
+                                "discount": best["discount"], "evaluated_at": iso(at),
+                                "minutes_to_tipoff": row["minutes_to_tipoff"], "flat_shares": NBA_RV_FLAT_SHARES,
+                                "live": False, "t5": None, "clv_signal": None, "settlement": None}
+                        self.nba_rv_state["candidates"][game["slug"]] = cand; candidates += 1
+                        append_jsonl(self.nba_rv_log, {"record_type": "candidate_registered", **cand})
+            self.nba_rv_state["evaluations"][game["slug"]] = row; evaluated += 1
+            append_jsonl(self.nba_rv_log, {"record_type": "evaluation", **row})
+            self.sharp_state["observations"] = self.sharp_state.get("observations", 0) + 1
+            if matched: self.sharp_state["matched"] = self.sharp_state.get("matched", 0) + 1
+        obs = self.sharp_state.get("observations", 0)
+        self.sharp_state["match_rate"] = round(self.sharp_state.get("matched", 0)/obs, 4) if obs else None
+        self.sharp_state["status"] = "batched_nba_relative_value"
+        self.nba_rv_state["status"] = "active_batched"
+        return {"status": self.nba_rv_state["status"], "evaluated": evaluated, "candidates": candidates,
+                "credits_remaining": self.nba_rv_state.get("credits_remaining")}
+
+    def _nba_rv_summarize(self):
+        cands = list(self.nba_rv_state["candidates"].values())
+        settled = [c for c in cands if c.get("settlement") and c["settlement"].get("won") is not None]
+        pnl = sum(c["settlement"]["flat5_pnl"] for c in settled)
+        cost = sum(NBA_RV_FLAT_SHARES * c["entry_ask"] for c in settled)
+        clvs = [c["clv_signal"] for c in cands if c.get("clv_signal") is not None]
+        def brier(field):
+            vals = [(float(c[field]) - (1.0 if c["settlement"]["won"] else 0.0))**2 for c in settled]
+            return round(sum(vals)/len(vals), 6) if vals else None
+        self.nba_rv_state["summary"] = {
+            "evaluations": len(self.nba_rv_state["evaluations"]), "candidates": len(cands),
+            "settled": len(settled), "wins": sum(1 for c in settled if c["settlement"]["won"]),
+            "flat5_pnl": round(pnl, 4), "roi": round(pnl/cost, 4) if cost else None,
+            "clv_n": len(clvs), "avg_clv": round(sum(clvs)/len(clvs), 6) if clvs else None,
+            "brier_sharp": brier("sharp_fair"), "brier_entry": brier("entry_ask"),
+            "odds_batch_fetches": len(self.nba_rv_state["odds_fetches"]),
+            "credits_remaining": self.nba_rv_state.get("credits_remaining"),
+            "judgement_at_settled": 50}
 
     # -- snapshots --------------------------------------------------------
     def take_snapshots(self, at: datetime) -> int:
@@ -835,7 +1054,7 @@ class Shadow:
                 try:
                     resp = self.client.get(
                         f"{GAMMA}/markets",
-                        params={"slug": game["market_slug"]}, timeout=15)
+                        params={"slug": game["market_slug"], "closed": "true"}, timeout=15)
                     resp.raise_for_status()
                     rows = resp.json()
                     parsed = parse_total_settlement(rows[0]) if rows else None
@@ -906,13 +1125,18 @@ class Shadow:
         at = at or now_utc()
         new = self.scan_signals(at)
         taken = self.take_snapshots(at)
-        sharp = self.sharp_cycle(at)
         try:
             h1 = self.h1_cycle(at)
-        except Exception as exc:  # H1 must never break CLV recording
+        except Exception as exc:
             h1 = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+        try:
+            nba_rv = self.nba_rv_cycle(at)
+        except Exception as exc:
+            nba_rv = {"status": f"error:{type(exc).__name__}", "detail": str(exc)[:200]}
+            self.nba_rv_state["status"] = nba_rv["status"]
         self.save_all()
-        return {"new_signals": len(new), "snapshots_taken": taken, "sharp": sharp,
+        return {"new_signals": len(new), "snapshots_taken": taken,
+                "sharp": nba_rv.get("status"), "nba_rv": nba_rv,
                 "h1": h1, "total_signals": len(self.state["signals"])}
 
 
