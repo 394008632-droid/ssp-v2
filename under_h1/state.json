@@ -1037,9 +1037,25 @@
    "title": "Spurs vs. Wizards",
    "tipoff": "2027-01-01T22:00:00+00:00",
    "discovered_at": "2026-12-30T22:00:23.016622+00:00",
-   "t30": null,
+   "t30": {
+    "bid": 0.49,
+    "ask": 0.5,
+    "mid": 0.495,
+    "bid_size": 38046.31,
+    "ask_size": 14062.15,
+    "source": "clob_book",
+    "ts": "2027-01-01T21:28:02.156302+00:00",
+    "minutes_to_tipoff": 31.96,
+    "line": 216.5,
+    "market_slug": "nba-sas-was-2027-01-01-total-216pt5",
+    "qualified": true
+   },
    "t5": null,
-   "settlement": null
+   "settlement": null,
+   "t30_last_error": "ConnectError: [Errno 111] Connection refused",
+   "market_slug": "nba-sas-was-2027-01-01-total-216pt5",
+   "line": 216.5,
+   "under_token_id": "820101112803512064721890675323969201603920313217939769863014972283982708737"
   },
   "nba-orl-det-2027-01-01": {
    "slug": "nba-orl-det-2027-01-01",
@@ -1177,25 +1193,25 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2027-01-01T21:08:50.257840+00:00",
+ "last_discovery_at": "2027-01-01T21:29:35.123800+00:00",
  "summary": {
   "all": {
-   "recorded": 24,
+   "recorded": 25,
    "settled": 24,
    "wins": 10,
    "win_rate": 0.4167,
-   "avg_ask": 0.5062,
+   "avg_ask": 0.506,
    "flat10_pnl": -21.5,
    "roi": -0.177,
    "clv_n": 23,
    "avg_clv": -0.007826
   },
   "qualified": {
-   "recorded": 24,
+   "recorded": 25,
    "settled": 24,
    "wins": 10,
    "win_rate": 0.4167,
-   "avg_ask": 0.5062,
+   "avg_ask": 0.506,
    "flat10_pnl": -21.5,
    "roi": -0.177,
    "clv_n": 23,
@@ -1237,5 +1253,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2027-01-01T21:18:40.205206+00:00"
+ "updated_at": "2027-01-01T21:31:08.722051+00:00"
 }
