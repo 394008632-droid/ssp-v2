@@ -889,7 +889,14 @@
     "line": 224.5,
     "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5"
    },
-   "settlement": null,
+   "settlement": {
+    "outcome": "over_won",
+    "under_won": false,
+    "ts": "2027-01-01T02:00:22.913043+00:00",
+    "flat10_pnl": -5.0,
+    "entry_ask": 0.5,
+    "qualified": true
+   },
    "t30_last_error": "ConnectError: [Errno 111] Connection refused",
    "market_slug": "nba-bkn-sac-2026-12-31-total-224pt5",
    "line": 224.5,
@@ -1127,29 +1134,38 @@
    "t30": null,
    "t5": null,
    "settlement": null
+  },
+  "nba-sac-phx-2027-01-02": {
+   "slug": "nba-sac-phx-2027-01-02",
+   "title": "Kings vs. Suns",
+   "tipoff": "2027-01-03T02:00:00+00:00",
+   "discovered_at": "2027-01-01T02:01:54.762619+00:00",
+   "t30": null,
+   "t5": null,
+   "settlement": null
   }
  },
- "last_discovery_at": "2027-01-01T01:51:16.505648+00:00",
+ "last_discovery_at": "2027-01-01T02:01:54.762619+00:00",
  "summary": {
   "all": {
    "recorded": 24,
-   "settled": 20,
+   "settled": 21,
    "wins": 9,
-   "win_rate": 0.45,
+   "win_rate": 0.4286,
    "avg_ask": 0.5062,
-   "flat10_pnl": -11.4,
-   "roi": -0.1124,
+   "flat10_pnl": -16.4,
+   "roi": -0.1541,
    "clv_n": 23,
    "avg_clv": -0.007826
   },
   "qualified": {
    "recorded": 24,
-   "settled": 20,
+   "settled": 21,
    "wins": 9,
-   "win_rate": 0.45,
+   "win_rate": 0.4286,
    "avg_ask": 0.5062,
-   "flat10_pnl": -11.4,
-   "roi": -0.1124,
+   "flat10_pnl": -16.4,
+   "roi": -0.1541,
    "clv_n": 23,
    "avg_clv": -0.007826
   },
@@ -1189,5 +1205,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2027-01-01T01:58:07.865112+00:00"
+ "updated_at": "2027-01-01T02:08:07.932959+00:00"
 }
