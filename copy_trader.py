@@ -47,14 +47,37 @@ sys.path.insert(0, str(ROOT / "src"))
 # wallet; report at 20 placed for a keep/stop decision.
 # Former targets 0x45f15151 / 0x71e04ffee stay shadow-only (report
 # 2026-12-23 20:00 CST); do not add them back without user decision.
+# DolphinBaller subset trial (user decision 2027-01-01 10:35 CST, after
+# re-audit: tracked-window main 59 settled flat5 +$39.81 but full-history
+# ROI +8.7% with ~-$72.6 equal-share max drawdown, so subset only):
+# 5 shares, main positions only (cum >= $500/token), trigger (his fill)
+# price 0.35-0.50 only, ask <= his + 0.02, exclude markets settling
+# >7 days out, hold to settlement (ignore his sells, matching the audit),
+# max 20 placed, own exposure cap $12 inside the shared caps, hard stop
+# (trial ends, no new buys) at cumulative realized -$8, single-day
+# realized -$6, or 7 straight settled losses. Historical trades are
+# re-baselined under a fresh baseline id so only new positions count.
 TARGETS = {"Ronaldinfung": "0x5091f69b787e121e036d865cd1c4d55ad61e215c",
-           "bouncyotter3565": "0xe46c0743f750c11a6c95e9472ffdbea825232080"}
+           "bouncyotter3565": "0xe46c0743f750c11a6c95e9472ffdbea825232080",
+           "DolphinBaller": "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"}
 # per-wallet spec: shares, max his price, min his cumulative buy USDC
 TARGET_SPEC = {"Ronaldinfung": {"shares": 25.0, "max_his_price": 0.85,
                                 "min_his_usdc": 500.0, "max_trial_trades": 60},
                "bouncyotter3565": {"shares": 5.0, "max_his_price": 0.85,
                                     "min_his_usdc": 500.0,
-                                    "max_trial_trades": 60}}
+                                    "max_trial_trades": 60},
+               "DolphinBaller": {"shares": 5.0, "min_his_price": 0.35,
+                                 "max_his_price": 0.50,
+                                 "min_his_usdc": 500.0,
+                                 "max_trial_trades": 20,
+                                 "max_exposure_usdc": 12.0,
+                                 "max_settle_days": 7.0,
+                                 "hold_to_settlement": True,
+                                 "count_cum_before_price_filter": True,
+                                 "stop_cum_loss_usdc": 8.0,
+                                 "stop_daily_loss_usdc": 6.0,
+                                 "stop_losing_streak": 7,
+                                 "baseline_id": "DolphinBaller_subset_20270101"}}
 TARGET_WALLET = "0xf60aac5de7b026ab4a06670f7f182b9f05d780f4"
 SOCKS_PROXY = "socks5://127.0.0.1:1080"
 DATA_API = "https://data-api.polymarket.com"
@@ -196,6 +219,75 @@ def open_exposure(state: dict) -> float:
     return sum(p["shares"] * p["avg_cost"] for p in state["positions"].values())
 
 
+def wallet_open_exposure(state: dict, wallet: str | None) -> float:
+    return sum(p["shares"] * p["avg_cost"]
+               for p in state["positions"].values()
+               if p.get("wallet") == wallet)
+
+
+def trial_stats(state: dict, wallet: str | None) -> dict:
+    """Per-wallet trial P&L/streak bookkeeping for hard-stop specs.
+
+    Starts empty for a fresh trial (legacy P&L of a wallet copied in an
+    earlier era must not count toward the new trial's stop rules).
+    """
+    return state.setdefault("trial_stats_by_wallet", {}).setdefault(
+        wallet, {"realized_pnl": 0.0, "daily_pnl": {}, "settled": 0,
+                 "wins": 0, "losses": 0, "losing_streak": 0,
+                 "stopped_reason": None})
+
+
+def record_trial_result(state: dict, wallet: str | None, pnl: float) -> None:
+    """Book a settled/sold copy result into the wallet's trial stats and
+    latch the hard stop when a stop rule trips."""
+    spec = TARGET_SPEC.get(wallet or "", {})
+    if not any(k in spec for k in ("stop_cum_loss_usdc",
+                                   "stop_daily_loss_usdc",
+                                   "stop_losing_streak")):
+        return
+    stats = trial_stats(state, wallet)
+    day = datetime.now(CST).strftime("%Y-%m-%d")
+    stats["realized_pnl"] = round(stats["realized_pnl"] + pnl, 4)
+    stats["daily_pnl"][day] = round(
+        float(stats["daily_pnl"].get(day, 0.0)) + pnl, 4)
+    stats["settled"] += 1
+    if pnl < 0:
+        stats["losses"] += 1
+        stats["losing_streak"] += 1
+    elif pnl > 0:
+        stats["wins"] += 1
+        stats["losing_streak"] = 0
+    reason = trial_stop_reason(state, wallet)
+    if reason and not stats.get("stopped_reason"):
+        stats["stopped_reason"] = reason
+        stats["stopped_at"] = now_iso()
+        log(f"TRIAL HARD STOP {wallet}: {reason} "
+            f"(cum ${stats['realized_pnl']:.2f}, "
+            f"today ${stats['daily_pnl'][day]:.2f}, "
+            f"streak {stats['losing_streak']})")
+
+
+def trial_stop_reason(state: dict, wallet: str | None) -> str | None:
+    spec = TARGET_SPEC.get(wallet or "", {})
+    stats = (state.get("trial_stats_by_wallet") or {}).get(wallet)
+    if not stats:
+        return None
+    if stats.get("stopped_reason"):
+        return str(stats["stopped_reason"])
+    day = datetime.now(CST).strftime("%Y-%m-%d")
+    if ("stop_cum_loss_usdc" in spec
+            and stats["realized_pnl"] <= -float(spec["stop_cum_loss_usdc"])):
+        return "stop_cum_loss"
+    if ("stop_daily_loss_usdc" in spec
+            and float(stats["daily_pnl"].get(day, 0.0))
+            <= -float(spec["stop_daily_loss_usdc"])):
+        return "stop_daily_loss"
+    if ("stop_losing_streak" in spec
+            and stats["losing_streak"] >= int(spec["stop_losing_streak"])):
+        return "stop_losing_streak"
+    return None
+
+
 def realized_today(state: dict) -> float:
     """Today's realized P&L counting only current target wallets.
 
@@ -283,6 +375,34 @@ def fetch_activity(http: Http, limit: int = 50, wallet: str = TARGET_WALLET) -> 
 
 def fetch_book(http: Http, token_id: str) -> dict:
     return http.get_json(f"{CLOB_API}/book", {"token_id": token_id})
+
+
+def parse_gamma_dt(value) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def fetch_market_end(http: Http, slug: str | None) -> datetime | None:
+    """Market end/start datetime from Gamma for the settle-horizon guard.
+
+    Open markets need closed=false (slug-only queries return [] for open
+    markets, verified 2027-01-01). gameStartTime is preferred, endDate
+    (= game start for sports) is the fallback. None = unverified.
+    """
+    if not slug:
+        return None
+    try:
+        payload = http.get_json(f"{GAMMA_API}/markets",
+                                {"slug": slug, "closed": "false"})
+    except Exception:
+        return None
+    market = payload[0] if isinstance(payload, list) and payload else {}
+    return (parse_gamma_dt(market.get("gameStartTime"))
+            or parse_gamma_dt(market.get("endDate")))
 
 
 def best_prices(book: dict) -> tuple[float | None, float | None, float]:
@@ -409,18 +529,33 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
         entry["result"] = "skipped_pending_unconfirmed"
         return entry
     spec = TARGET_SPEC.get(row.get("_wallet"), {"shares": BASE_SHARES, "max_his_price": MAX_HIS_PRICE})
-    if his > spec["max_his_price"]:
-        entry["result"] = "skipped_poor_risk_reward"
+    stop_reason = trial_stop_reason(state, row.get("_wallet"))
+    if stop_reason:
+        entry["result"] = "skipped_trial_hard_stop"
+        entry["stop_reason"] = stop_reason
         return entry
+    in_band = (float(spec.get("min_his_price", 0.0)) <= his
+               <= float(spec["max_his_price"]))
     # Main-position filter: only copy once his cumulative buys on this
     # token reach min_his_usdc (his small opposite-side hedges stay out).
+    # Subset trials count every buy toward the main threshold (the audit
+    # grouped total position cost); the price band then gates the trigger
+    # fill itself.
     cum = state.setdefault("his_cum_usdc", {})
     cum_key = f"{row.get('_wallet')}:{token}"
     # legacy keys were token-only (Ronaldinfung era); carry them over
     prior = float(cum.get(cum_key, cum.get(token, 0.0)
                           if row.get("_wallet") == "Ronaldinfung" else 0.0))
-    cum[cum_key] = round(prior + float(row.get("usdc_size") or 0.0), 4)
+    if in_band or spec.get("count_cum_before_price_filter"):
+        cum[cum_key] = round(prior + float(row.get("usdc_size") or 0.0), 4)
+    else:
+        cum[cum_key] = prior
     entry["his_cum_usdc"] = cum[cum_key]
+    if not in_band:
+        entry["result"] = ("skipped_outside_price_band"
+                           if "min_his_price" in spec
+                           else "skipped_poor_risk_reward")
+        return entry
     if cum[cum_key] < float(spec.get("min_his_usdc", 0.0)):
         entry["result"] = "skipped_below_main_size"
         return entry
@@ -429,6 +564,12 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
         return entry
     if token in state["positions"]:
         entry["result"] = "skipped_already_copied"
+        return entry
+    if any(p.get("slug") == row.get("slug") and row.get("slug")
+           for t, p in state["positions"].items() if t != token):
+        # Another copy wallet already holds the opposite outcome of this
+        # market: copying would hedge ourselves and pay spread both ways.
+        entry["result"] = "skipped_copy_hedge"
         return entry
     if model_line_holds(token):
         # Same token already bought by a model line: copying would stack
@@ -439,6 +580,18 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     if realized_today(state) <= -MAX_DAILY_LOSS_USDC:
         entry["result"] = "skipped_daily_loss_cap"
         return entry
+    if spec.get("max_settle_days"):
+        end = fetch_market_end(trader.http, row.get("slug"))
+        entry["market_end"] = end.isoformat() if end else None
+        if end is None:
+            # Fail closed: an unverified horizon could park trial capital
+            # in a long-dated future the audit excluded.
+            entry["result"] = "skipped_unverified_settle_date"
+            return entry
+        if (end - datetime.now(timezone.utc)).total_seconds() > float(
+                spec["max_settle_days"]) * 86400:
+            entry["result"] = "skipped_settle_too_far"
+            return entry
     book = fetch_book(trader.http, token)
     _, ask, tick = best_prices(book)
     entry["ask_at_detection"] = ask
@@ -452,7 +605,14 @@ def handle_buy(trader: CopyTrader, state: dict, row: dict) -> dict:
     if open_exposure(state) + cost > MAX_OPEN_EXPOSURE_USDC:
         entry["result"] = "skipped_exposure_cap"
         return entry
-    limit = max(tick, math.floor(cap / tick) * tick)
+    if spec.get("max_exposure_usdc") and (
+            wallet_open_exposure(state, row.get("_wallet")) + cost
+            > float(spec["max_exposure_usdc"])):
+        entry["result"] = "skipped_wallet_exposure_cap"
+        return entry
+    # +1e-9: float floor(0.47/0.01)=46 would put the FAK limit a tick
+    # below the approved cap and guarantee a no-fill at ask == cap.
+    limit = max(tick, math.floor(cap / tick + 1e-9) * tick)
     limit = round(min(limit, 1 - tick), 4)
     reserve_pending(state, row, "BUY", shares, limit)
     placed = trader.place_fak(token, "BUY", limit, shares)
@@ -499,6 +659,11 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
     if not pos or pos["shares"] <= 0:
         entry["result"] = "skipped_no_position"
         return entry
+    if TARGET_SPEC.get(pos.get("wallet") or "", {}).get("hold_to_settlement"):
+        # Subset audit was hold-to-settlement; his partial sells do not
+        # exit our copy early.
+        entry["result"] = "held_to_settlement"
+        return entry
     book = fetch_book(trader.http, token)
     bid, _, tick = best_prices(book)
     entry["bid_at_detection"] = bid
@@ -508,7 +673,7 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
         entry["result"] = "held_bid_too_low"
         return entry
     shares = float(pos["shares"])
-    limit = round(max(tick, math.floor(floor / tick) * tick), 4)
+    limit = round(max(tick, math.floor(floor / tick + 1e-9) * tick), 4)
     reserve_pending(state, row, "SELL", shares, limit)
     placed = trader.place_fak(token, "SELL", limit, shares)
     filled = trader.filled_shares(placed["order_id"], shares)
@@ -520,6 +685,7 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
                   "avg_cost": pos["avg_cost"], "est_pnl": round(pnl, 4)})
     if filled > 0:
         add_realized(state, pnl, pos.get("wallet"))
+        record_trial_result(state, pos.get("wallet"), pnl)
         pos["shares"] = round(shares - filled, 4)
         if pos["shares"] <= 0:
             del state["positions"][token]
@@ -586,6 +752,7 @@ def settle_check(http: Http, state: dict) -> bool:
             continue
         pnl = pos["shares"] * (payout - pos["avg_cost"])
         add_realized(state, pnl, pos.get("wallet"))
+        record_trial_result(state, pos.get("wallet"), pnl)
         append_ledger({"ts": now_iso(), "action": "settled", "title": pos["title"],
                        "outcome": pos["outcome"], "slug": slug, "token_id": token,
                        "shares": pos["shares"], "avg_cost": pos["avg_cost"],
@@ -622,11 +789,16 @@ def main() -> int:
     else:
         done = set(state.get("baselined_targets", ["DolphinBaller"]))
         for name, wallet in TARGETS.items():
-            if name not in done:
+            # A wallet re-entering under a new trial spec carries a fresh
+            # baseline_id: its old-era baseline must not let pre-trial
+            # trades trigger the new trial.
+            baseline_key = TARGET_SPEC.get(name, {}).get("baseline_id", name)
+            if baseline_key not in done:
                 rows = fetch_activity(http, limit=100, wallet=wallet)
                 state["seen"].extend(signal_key(r) for r in rows)
-                done.add(name)
-                log(f"baseline {name}: {len(rows)} historical trades marked seen")
+                done.add(baseline_key)
+                log(f"baseline {name} ({baseline_key}): "
+                    f"{len(rows)} historical trades marked seen")
         state["baselined_targets"] = sorted(done)
         save_state(state)
         log(f"resumed: {len(state['positions'])} open copy position(s), "

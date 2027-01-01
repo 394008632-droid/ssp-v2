@@ -165,3 +165,119 @@ def test_daily_loss_cap_excludes_legacy_wallets():
     assert ct.realized_today(state) == -4.60
     ct.add_realized(state, -2.0, None)
     assert ct.realized_today(state) == -4.60
+
+
+# -- DolphinBaller subset trial (2027-01-01 user decision) -------------------
+
+def _dolphin_row(price, usdc, token="999", slug="game-x", ts=None):
+    return {"token_id": token, "side": "BUY", "price": price,
+            "size": usdc / price, "usdc_size": usdc, "title": "T",
+            "outcome": "Yes", "slug": slug, "outcome_index": 0,
+            "timestamp": ts if ts is not None else time.time(),
+            "transaction_hash": f"0x{token}-{price}-{usdc}",
+            "_wallet": "DolphinBaller"}
+
+
+def _book_at(ask):
+    return lambda http, tok: {"asks": [{"price": str(ask), "size": "500"}],
+                              "bids": [], "tick_size": "0.01"}
+
+
+def test_dolphin_outside_band_skipped_but_cum_counts(monkeypatch):
+    monkeypatch.setattr(ct, "fetch_book", _book_at(0.60))
+    trader = FakeTrader(None)
+    state = _state()
+    # A 0.60 fill is outside the 0.35-0.50 trigger band: no copy, but it
+    # still counts toward the >=$500 main-position threshold.
+    entry = ct.handle_buy(trader, state, _dolphin_row(0.60, 450.0))
+    assert entry["result"] == "skipped_outside_price_band"
+    assert entry["his_cum_usdc"] == 450.0
+    assert trader.placed == []
+    # Next fill inside the band pushes cum over $500 and triggers.
+    monkeypatch.setattr(ct, "fetch_book", _book_at(0.47))
+    monkeypatch.setattr(ct, "fetch_market_end",
+                        lambda http, slug: ct.datetime.now(ct.timezone.utc))
+    entry = ct.handle_buy(trader, state, _dolphin_row(0.45, 100.0))
+    assert entry["result"] == "placed"
+    assert trader.placed == [("999", "BUY", 0.47, 5.0)]
+    assert state["trial_placed_by_wallet"]["DolphinBaller"] == 1
+
+
+def test_dolphin_below_main_and_far_settle_skipped(monkeypatch):
+    monkeypatch.setattr(ct, "fetch_book", _book_at(0.47))
+    trader = FakeTrader(None)
+    state = _state()
+    entry = ct.handle_buy(trader, state, _dolphin_row(0.45, 100.0))
+    assert entry["result"] == "skipped_below_main_size"
+    # Main reached but market settles >7 days out: excluded.
+    far = ct.datetime.now(ct.timezone.utc) + ct.timedelta(days=30)
+    monkeypatch.setattr(ct, "fetch_market_end", lambda http, slug: far)
+    entry = ct.handle_buy(trader, state, _dolphin_row(0.45, 500.0))
+    assert entry["result"] == "skipped_settle_too_far"
+    # Unverified settle date fails closed.
+    monkeypatch.setattr(ct, "fetch_market_end", lambda http, slug: None)
+    entry = ct.handle_buy(trader, state, _dolphin_row(0.45, 10.0))
+    assert entry["result"] == "skipped_unverified_settle_date"
+    assert trader.placed == []
+
+
+def test_dolphin_wallet_exposure_cap(monkeypatch):
+    monkeypatch.setattr(ct, "fetch_book", _book_at(0.47))
+    monkeypatch.setattr(ct, "fetch_market_end",
+                        lambda http, slug: ct.datetime.now(ct.timezone.utc))
+    trader = FakeTrader(None)
+    state = _state()
+    # $10 already open on Dolphin: another ~$2.35 would breach the $12 cap.
+    state["positions"]["111"] = {"title": "A", "outcome": "Yes", "slug": "a",
+                                 "shares": 25.0, "avg_cost": 0.40,
+                                 "wallet": "DolphinBaller"}
+    entry = ct.handle_buy(trader, state, _dolphin_row(0.45, 600.0))
+    assert entry["result"] == "skipped_wallet_exposure_cap"
+    assert trader.placed == []
+
+
+def test_dolphin_hard_stops_latch():
+    state = _state()
+    # Cumulative -$8 ends the trial.
+    ct.record_trial_result(state, "DolphinBaller", -4.0)
+    assert ct.trial_stop_reason(state, "DolphinBaller") is None
+    ct.record_trial_result(state, "DolphinBaller", -4.5)
+    assert ct.trial_stop_reason(state, "DolphinBaller") == "stop_daily_loss" \
+        or ct.trial_stop_reason(state, "DolphinBaller") == "stop_cum_loss"
+    # A stopped trial refuses new buys even inside the band.
+    entry = ct.handle_buy(FakeTrader(None), state, _dolphin_row(0.45, 600.0))
+    assert entry["result"] == "skipped_trial_hard_stop"
+    # 7 straight settled losses stop a fresh trial on their own.
+    state2 = _state()
+    for _ in range(7):
+        ct.record_trial_result(state2, "DolphinBaller", -0.5)
+    assert ct.trial_stats(state2, "DolphinBaller")["losing_streak"] == 7
+    assert ct.trial_stop_reason(state2, "DolphinBaller") == "stop_losing_streak"
+    # A win resets the streak; non-trial wallets record nothing.
+    state3 = _state()
+    ct.record_trial_result(state3, "DolphinBaller", -1.0)
+    ct.record_trial_result(state3, "DolphinBaller", 2.0)
+    assert ct.trial_stats(state3, "DolphinBaller")["losing_streak"] == 0
+    ct.record_trial_result(state3, "Ronaldinfung", -100.0)
+    assert "Ronaldinfung" not in state3["trial_stats_by_wallet"]
+
+
+def test_dolphin_sell_held_to_settlement():
+    state = _state()
+    state["positions"]["999"] = {"title": "T", "outcome": "Yes", "slug": "s",
+                                 "shares": 5.0, "avg_cost": 0.47,
+                                 "wallet": "DolphinBaller"}
+    row = _dolphin_row(0.60, 100.0)
+    row["side"] = "SELL"
+    entry = ct.handle_sell(FakeTrader(None), state, row)
+    assert entry["result"] == "held_to_settlement"
+    assert "999" in state["positions"]
+
+
+def test_dolphin_spec_shape():
+    spec = ct.TARGET_SPEC["DolphinBaller"]
+    assert ct.TARGETS["DolphinBaller"] == ct.TARGET_WALLET
+    assert (spec["shares"], spec["min_his_price"], spec["max_his_price"],
+            spec["min_his_usdc"], spec["max_trial_trades"]) == \
+        (5.0, 0.35, 0.50, 500.0, 20)
+    assert spec["baseline_id"] != "DolphinBaller"
