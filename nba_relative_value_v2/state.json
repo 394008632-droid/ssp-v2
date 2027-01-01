@@ -406,7 +406,13 @@
     "ts": "2027-01-01T01:53:35.532083+00:00"
    },
    "clv_signal": 0.065,
-   "settlement": null
+   "settlement": {
+    "won": false,
+    "void": false,
+    "ts": "2027-01-01T05:08:16.924276+00:00",
+    "flat5_pnl": -2.3
+   },
+   "settlement_last_error": "ConnectError: [Errno 111] Connection refused"
   }
  },
  "odds_fetches": {
@@ -701,14 +707,14 @@
  "summary": {
   "evaluations": 9,
   "candidates": 2,
-  "settled": 1,
+  "settled": 2,
   "wins": 0,
-  "flat5_pnl": -0.9,
+  "flat5_pnl": -3.2,
   "roi": -1.0,
   "clv_n": 2,
   "avg_clv": 0.04,
-  "brier_sharp": 0.038573,
-  "brier_entry": 0.0324,
+  "brier_sharp": 0.176599,
+  "brier_entry": 0.122,
   "odds_batch_fetches": 1,
   "credits_remaining": "14",
   "judgement_at_settled": 50
@@ -725,5 +731,5 @@
   "credit_constraint": "about 15 credits at start; one batch/date may exhaust credits before 50 candidates, then pause rather than fabricate samples"
  },
  "status": "waiting_for_slate_window",
- "updated_at": "2027-01-01T04:57:45.845610+00:00"
+ "updated_at": "2027-01-01T05:12:51.970970+00:00"
 }

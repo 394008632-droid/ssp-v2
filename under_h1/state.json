@@ -1020,7 +1020,14 @@
     "line": 214.5,
     "market_slug": "nba-nyk-phx-2026-12-31-total-214pt5"
    },
-   "settlement": null,
+   "settlement": {
+    "outcome": "over_won",
+    "under_won": false,
+    "ts": "2027-01-01T05:00:00.916136+00:00",
+    "flat10_pnl": -5.0,
+    "entry_ask": 0.5,
+    "qualified": true
+   },
    "market_slug": "nba-nyk-phx-2026-12-31-total-214pt5",
    "line": 214.5,
    "under_token_id": "452746643417189766425810116664372041044044305977121791008604181841921966081"
@@ -1170,27 +1177,27 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2027-01-01T04:49:27.145550+00:00",
+ "last_discovery_at": "2027-01-01T05:10:33.477070+00:00",
  "summary": {
   "all": {
    "recorded": 24,
-   "settled": 23,
+   "settled": 24,
    "wins": 10,
-   "win_rate": 0.4348,
+   "win_rate": 0.4167,
    "avg_ask": 0.5062,
-   "flat10_pnl": -16.5,
-   "roi": -0.1416,
+   "flat10_pnl": -21.5,
+   "roi": -0.177,
    "clv_n": 23,
    "avg_clv": -0.007826
   },
   "qualified": {
    "recorded": 24,
-   "settled": 23,
+   "settled": 24,
    "wins": 10,
-   "win_rate": 0.4348,
+   "win_rate": 0.4167,
    "avg_ask": 0.5062,
-   "flat10_pnl": -16.5,
-   "roi": -0.1416,
+   "flat10_pnl": -21.5,
+   "roi": -0.177,
    "clv_n": 23,
    "avg_clv": -0.007826
   },
@@ -1230,5 +1237,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2027-01-01T04:57:45.847202+00:00"
+ "updated_at": "2027-01-01T05:12:51.972754+00:00"
 }
