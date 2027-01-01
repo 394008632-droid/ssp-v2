@@ -1050,7 +1050,18 @@
     "market_slug": "nba-sas-was-2027-01-01-total-216pt5",
     "qualified": true
    },
-   "t5": null,
+   "t5": {
+    "bid": 0.5,
+    "ask": 0.51,
+    "mid": 0.505,
+    "bid_size": 16085.27,
+    "ask_size": 1085.774705,
+    "source": "clob_book",
+    "ts": "2027-01-01T21:53:07.500907+00:00",
+    "minutes_to_tipoff": 6.87,
+    "line": 216.5,
+    "market_slug": "nba-sas-was-2027-01-01-total-216pt5"
+   },
    "settlement": null,
    "t30_last_error": "ConnectError: [Errno 111] Connection refused",
    "market_slug": "nba-sas-was-2027-01-01-total-216pt5",
@@ -1193,7 +1204,7 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2027-01-01T21:47:05.996197+00:00",
+ "last_discovery_at": "2027-01-01T21:57:38.883831+00:00",
  "summary": {
   "all": {
    "recorded": 25,
@@ -1203,8 +1214,8 @@
    "avg_ask": 0.506,
    "flat10_pnl": -21.5,
    "roi": -0.177,
-   "clv_n": 23,
-   "avg_clv": -0.007826
+   "clv_n": 24,
+   "avg_clv": -0.007292
   },
   "qualified": {
    "recorded": 25,
@@ -1214,8 +1225,8 @@
    "avg_ask": 0.506,
    "flat10_pnl": -21.5,
    "roi": -0.177,
-   "clv_n": 23,
-   "avg_clv": -0.007826
+   "clv_n": 24,
+   "avg_clv": -0.007292
   },
   "ineligible": {
    "recorded": 0,
@@ -1253,6 +1264,5 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2027-01-01T21:49:22.308523+00:00",
- "last_discovery_error": "ConnectError: [Errno 111] Connection refused"
+ "updated_at": "2027-01-01T21:57:43.030475+00:00"
 }
