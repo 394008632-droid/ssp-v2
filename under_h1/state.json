@@ -845,11 +845,19 @@
     "line": 230.5,
     "market_slug": "nba-den-min-2026-12-31-total-230pt5"
    },
-   "settlement": null,
+   "settlement": {
+    "outcome": "over_won",
+    "under_won": false,
+    "ts": "2027-01-01T00:07:57.962583+00:00",
+    "flat10_pnl": -5.2,
+    "entry_ask": 0.52,
+    "qualified": true
+   },
    "t30_last_error": "ConnectError: [Errno 111] Connection refused",
    "market_slug": "nba-den-min-2026-12-31-total-230pt5",
    "line": 230.5,
-   "under_token_id": "557677948534100635996423883190151124147388821151318822138367293082658930689"
+   "under_token_id": "557677948534100635996423883190151124147388821151318822138367293082658930689",
+   "settlement_last_error": "ConnectError: [Errno 111] Connection refused"
   },
   "nba-bkn-sac-2026-12-31": {
    "slug": "nba-bkn-sac-2026-12-31",
@@ -987,27 +995,27 @@
    "settlement": null
   }
  },
- "last_discovery_at": "2026-12-31T23:49:24.730488+00:00",
+ "last_discovery_at": "2027-01-01T00:07:11.775384+00:00",
  "summary": {
   "all": {
    "recorded": 21,
-   "settled": 19,
+   "settled": 20,
    "wins": 9,
-   "win_rate": 0.4737,
+   "win_rate": 0.45,
    "avg_ask": 0.5067,
-   "flat10_pnl": -6.2,
-   "roi": -0.0644,
+   "flat10_pnl": -11.4,
+   "roi": -0.1124,
    "clv_n": 20,
    "avg_clv": -0.01025
   },
   "qualified": {
    "recorded": 21,
-   "settled": 19,
+   "settled": 20,
    "wins": 9,
-   "win_rate": 0.4737,
+   "win_rate": 0.45,
    "avg_ask": 0.5067,
-   "flat10_pnl": -6.2,
-   "roi": -0.0644,
+   "flat10_pnl": -11.4,
+   "roi": -0.1124,
    "clv_n": 20,
    "avg_clv": -0.01025
   },
@@ -1047,5 +1055,6 @@
   "gate": "qualified group ROI>0 AND avg CLV (t5 mid - t30 ask) >=0 at 100 settled before any live discussion; 50 settled preliminary read only",
   "stop_line": "qualified ROI<-10% or avg CLV<-0.01 at 50 settled -> H1 rejected, keep recording only if user says so"
  },
- "updated_at": "2026-12-31T23:58:29.498573+00:00"
+ "updated_at": "2027-01-01T00:12:29.531200+00:00",
+ "last_discovery_error": "ConnectError: [Errno 111] Connection refused"
 }
