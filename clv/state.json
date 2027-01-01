@@ -1340,6 +1340,15 @@
      "ts": "2027-01-01T14:27:18.857236+00:00",
      "source": "missing",
      "missing_reason": "ConnectError: [Errno 111] Connection refused"
+    },
+    "t_5": {
+     "bid": 0.28,
+     "ask": 0.29,
+     "mid": 0.285,
+     "bid_size": 1535.62,
+     "ask_size": 2750.14,
+     "source": "clob_book",
+     "ts": "2027-01-01T14:53:10.443532+00:00"
     }
    },
    "fill": {
@@ -1349,7 +1358,8 @@
    },
    "outcome": null,
    "registered_at": "2027-01-01T11:18:42.000574+00:00",
-   "preexisting_inflight": false
+   "preexisting_inflight": false,
+   "clv_signal": -0.065
   }
  },
  "coverage": {
@@ -1381,16 +1391,16 @@
   },
   "soccer": {
    "signals": 2,
-   "t5_captured": 1,
+   "t5_captured": 2,
    "t5_missing": 0,
    "by_fill_status": {
     "blocked": {
-     "n": 1,
-     "avg_clv_signal": -0.005
+     "n": 2,
+     "avg_clv_signal": -0.035
     }
    },
-   "avg_clv_signal": -0.005,
-   "clv_n": 1,
+   "avg_clv_signal": -0.035,
+   "clv_n": 2,
    "t5_coverage": 1.0
   },
   "nba": {
@@ -1413,5 +1423,5 @@
   }
  },
  "note": "read-only CLV recorder; no orders; see sports_shadow.py header",
- "updated_at": "2027-01-01T14:52:25.434204+00:00"
+ "updated_at": "2027-01-01T14:57:55.616266+00:00"
 }
