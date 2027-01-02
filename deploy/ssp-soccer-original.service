@@ -1,0 +1,22 @@
+[Unit]
+Description=SSP soccer loop (original uploaded config, simulate only)
+After=network-online.target ssp-tunnel.service
+Wants=network-online.target
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/ssp-original-runtime
+Environment=HOME=/home/hatch
+Environment=http_proxy=socks5://127.0.0.1:1080
+Environment=https_proxy=socks5://127.0.0.1:1080
+Environment=HTTP_PROXY=socks5://127.0.0.1:1080
+Environment=HTTPS_PROXY=socks5://127.0.0.1:1080
+Environment=ALL_PROXY=socks5://127.0.0.1:1080
+Environment=all_proxy=socks5://127.0.0.1:1080
+Environment=TZ=Asia/Shanghai
+ExecStart=/home/hatch/workspace/ssp/run_loop_original.sh
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/hatch/workspace/ssp/logs/loop_original.log
+StandardError=append:/home/hatch/workspace/ssp/logs/loop_original.log
+[Install]
+WantedBy=default.target
