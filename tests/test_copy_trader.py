@@ -284,6 +284,7 @@ def test_dolphin_spec_shape():
 
 
 def test_take_profit_sells_at_95(monkeypatch):
+    monkeypatch.setattr(ct, "append_ledger", lambda entry: None)
     monkeypatch.setattr(ct, "fetch_book", lambda http, tok: {
         "asks": [], "bids": [{"price": "0.96", "size": "100"}],
         "tick_size": "0.01"})
