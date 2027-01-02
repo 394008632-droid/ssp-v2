@@ -281,3 +281,31 @@ def test_dolphin_spec_shape():
             spec["min_his_usdc"], spec["max_trial_trades"]) == \
         (5.0, 0.35, 0.50, 500.0, 20)
     assert spec["baseline_id"] != "DolphinBaller"
+
+
+def test_take_profit_sells_at_95(monkeypatch):
+    monkeypatch.setattr(ct, "fetch_book", lambda http, tok: {
+        "asks": [], "bids": [{"price": "0.96", "size": "100"}],
+        "tick_size": "0.01"})
+    trader = FakeTrader(None)
+    state = _state()
+    state["positions"]["123"] = {"title": "T", "outcome": "Bucks", "slug": "s",
+                                 "shares": 5.0, "avg_cost": 0.46,
+                                 "wallet": "DolphinBaller"}
+    assert ct.take_profit_check(trader, state) is True
+    assert trader.placed == [("123", "SELL", 0.95, 5.0)]
+    assert "123" not in state["positions"]
+
+
+def test_take_profit_holds_below_95(monkeypatch):
+    monkeypatch.setattr(ct, "fetch_book", lambda http, tok: {
+        "asks": [], "bids": [{"price": "0.94", "size": "100"}],
+        "tick_size": "0.01"})
+    trader = FakeTrader(None)
+    state = _state()
+    state["positions"]["123"] = {"title": "T", "outcome": "Bucks", "slug": "s",
+                                 "shares": 5.0, "avg_cost": 0.46,
+                                 "wallet": "Ronaldinfung"}
+    assert ct.take_profit_check(trader, state) is False
+    assert trader.placed == []
+    assert state["positions"]["123"]["shares"] == 5.0

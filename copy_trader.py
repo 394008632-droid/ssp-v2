@@ -98,6 +98,10 @@ MAX_OPEN_EXPOSURE_USDC = 80.0
 MAX_DAILY_LOSS_USDC = 50.0
 MAX_HIS_PRICE = 0.65  # poor risk/reward above this, do not copy
 SETTLE_CHECK_SECONDS = 600
+TAKE_PROFIT_BID = 0.95       # user decision 2027-01-02: all three copy
+# wallets sell the whole copy position once best bid >= 0.95 (Bucks +10.5/
+# +11.5 touched 0.98 then reversed to ~0; holding risks 0.95 to gain 0.05)
+TAKE_PROFIT_COOLDOWN_S = 60  # min seconds between TP attempts per token
 
 OUT_DIR = ROOT / "copytrade_dolphin"
 STATE_PATH = OUT_DIR / "state.json"
@@ -694,6 +698,74 @@ def handle_sell(trader: CopyTrader, state: dict, row: dict) -> dict:
     return entry
 
 
+def take_profit_check(trader: CopyTrader, state: dict) -> bool:
+    """Sell whole copy position when best bid >= TAKE_PROFIT_BID.
+
+    Applies to every copy wallet (incl. DolphinBaller subset, whose
+    hold-to-settlement rule only ignores HIS sells; our own 0.95 exit
+    is the user's 2027-01-02 decision and is ledger-tagged separately).
+    Returns True when state changed.
+    """
+    if state.get("pending_intent") or not state.get("positions"):
+        return False
+    changed = False
+    attempts = state.setdefault("take_profit_attempts", {})
+    for token, pos in list(state["positions"].items()):
+        if pos.get("shares", 0) <= 0:
+            continue
+        if time.time() - float(attempts.get(token, 0)) < TAKE_PROFIT_COOLDOWN_S:
+            continue
+        try:
+            book = fetch_book(trader.http, token)
+        except Exception:
+            continue
+        bid, _, tick = best_prices(book)
+        if bid is None or bid < TAKE_PROFIT_BID:
+            continue
+        attempts[token] = time.time()
+        shares = float(pos["shares"])
+        limit = round(max(tick, math.floor(TAKE_PROFIT_BID / tick + 1e-9) * tick), 4)
+        row = {"_wallet": pos.get("wallet"), "token_id": token,
+               "slug": pos.get("slug"), "title": pos.get("title"),
+               "transaction_hash": f"take_profit:{token}:{int(time.time())}",
+               "side": "SELL", "size": shares, "timestamp": time.time()}
+        reserve_pending(state, row, "SELL", shares, limit)
+        try:
+            placed = trader.place_fak(token, "SELL", limit, shares)
+            filled = trader.filled_shares(placed["order_id"], shares)
+        except Exception as exc:
+            clear_pending(state)
+            append_ledger({"ts": now_iso(), "action": "take_profit",
+                           "wallet": pos.get("wallet"), "title": pos.get("title"),
+                           "outcome": pos.get("outcome"), "slug": pos.get("slug"),
+                           "token_id": token, "bid_at_detection": bid,
+                           "result": "error", "error": f"{type(exc).__name__}: {exc}"})
+            changed = True
+            continue
+        clear_pending(state)
+        pnl = filled * (bid - pos["avg_cost"])
+        entry = {"ts": now_iso(), "action": "take_profit",
+                 "wallet": pos.get("wallet"), "title": pos.get("title"),
+                 "outcome": pos.get("outcome"), "slug": pos.get("slug"),
+                 "token_id": token, "bid_at_detection": bid,
+                 "result": "placed" if filled > 0 else "placed_no_fill",
+                 "order_id": placed["order_id"], "status": placed["status"],
+                 "limit": limit, "shares": shares, "filled_shares": filled,
+                 "avg_cost": pos["avg_cost"], "est_pnl": round(pnl, 4)}
+        append_ledger(entry)
+        log(f"take_profit {pos.get('title')} {pos.get('outcome')} "
+            f"bid={bid} filled={filled} pnl ${pnl:.2f}")
+        if filled > 0:
+            add_realized(state, pnl, pos.get("wallet"))
+            pos["shares"] = round(shares - filled, 4)
+            if pos["shares"] <= 0:
+                record_trial_result(state, pos.get("wallet"), pnl)
+                del state["positions"][token]
+                attempts.pop(token, None)
+        changed = True
+    return changed
+
+
 def _json_list(value) -> list | None:
     if isinstance(value, str):
         try:
@@ -858,6 +930,11 @@ def main() -> int:
                     + (f" bid={entry['bid_at_detection']}" if "bid_at_detection" in entry else "")
                     + (f" filled={entry['filled_shares']}" if "filled_shares" in entry else ""))
                 save_state(state)
+            from soccer_signal_pipeline.order_lock import (
+                cross_line_order_lock)
+            with cross_line_order_lock(ROOT):
+                if take_profit_check(trader, state):
+                    save_state(state)
             if time.time() - last_settle > SETTLE_CHECK_SECONDS:
                 last_settle = time.time()
                 if settle_check(http, state):
