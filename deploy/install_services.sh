@@ -8,6 +8,7 @@ for u in ssp-tunnel ssp-soccer ssp-soccer-original ssp-nba ssp-shadow ssp-btc-sh
 done
 rm -f /home/hatch/workspace/ssp/signals/loop.pid \
       /home/hatch/workspace/ssp/signals_original/loop.pid \
+      /home/hatch/workspace/ssp-original-runtime/signals/loop.pid \
       /home/hatch/workspace/ssp/signals_nba/loop.pid \
       /home/hatch/workspace/ssp/signals_shadow/loop.pid
 # OpenClaw gateway needs the egress proxy (direct egress is blocked);
