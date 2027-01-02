@@ -18,8 +18,10 @@ import os
 import urllib.request
 from pathlib import Path
 
-os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
-os.environ.setdefault("no_proxy", "localhost,127.0.0.1")
+# Override (not setdefault): an inherited no_proxy containing ::1 makes
+# httpx fail client build with "Invalid port: ':1]'" (2027-01-02).
+os.environ["NO_PROXY"] = "localhost,127.0.0.1"
+os.environ["no_proxy"] = "localhost,127.0.0.1"
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -68,6 +70,10 @@ def main() -> int:
     from soccer_signal_pipeline.live_trading import LiveTrader
 
     settings = load_settings(PROJECT_ROOT / "config" / "default.yaml")
+    # Soccer live is paused (log_only) but copy-trading still trades this
+    # wallet; funder_cash_usdc() refuses in log_only, so flip the mode
+    # in-memory for this read-only balance check (no order is placed).
+    settings.live.mode = "live"
     trader = LiveTrader(settings.live, PROJECT_ROOT / "signals")
     funder = settings.live.funder or ""
     live = trader.funder_cash_usdc()
